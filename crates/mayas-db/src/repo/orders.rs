@@ -35,6 +35,11 @@ pub struct Order {
     pub status: String,
     pub notes: String,
     pub discount_cents: i64,
+    /// Cupom aplicado (MK-08) e o desconto dele (ao vivo na comanda aberta).
+    pub coupon_id: Option<Uuid>,
+    pub coupon_code: Option<String>,
+    pub coupon_name: Option<String>,
+    pub coupon_cents: i64,
     pub subtotal_cents: i64,
     pub item_discount_cents: i64,
     pub courtesy_cents: i64,
@@ -88,7 +93,8 @@ pub async fn list(
     Ok(sqlx::query_as!(
         Order,
         r#"SELECT o.id, o.unit_id, o.number, o.client_id, c.full_name AS "client_name?", c.phone AS "client_phone?",
-                  o.status, o.notes, o.discount_cents, o.subtotal_cents, o.item_discount_cents, o.courtesy_cents,
+                  o.status, o.notes, o.discount_cents, o.coupon_id, cp.code AS "coupon_code?", cp.name AS "coupon_name?",
+                  o.coupon_cents, o.subtotal_cents, o.item_discount_cents, o.courtesy_cents,
                   o.total_cents, o.tip_cents, o.change_cents, o.debt_cents, o.opened_by, ou.full_name AS "opened_by_name?",
                   o.billed_at, bu.full_name AS "billed_by_name?", o.cancelled_at, o.cancel_reason,
                   greatest(coalesce((SELECT sum(CASE WHEN i.courtesy THEN 0 ELSE
@@ -100,6 +106,7 @@ pub async fn list(
                   o.created_at, o.version
            FROM orders o
            LEFT JOIN clients c ON c.id = o.client_id
+           LEFT JOIN promotions cp ON cp.id = o.coupon_id
            LEFT JOIN users ou ON ou.id = o.opened_by
            LEFT JOIN users bu ON bu.id = o.billed_by
            WHERE ($1::uuid IS NULL OR o.id = $1)
@@ -228,6 +235,9 @@ pub struct OrderItem {
     /// Sessão de pacote usada neste serviço.
     pub package_item_id: Option<Uuid>,
     pub package_name: Option<String>,
+    /// Promoção automática que deu o desconto do item.
+    pub promotion_id: Option<Uuid>,
+    pub promotion_name: Option<String>,
     pub sort_order: i32,
     pub general_discount_cents: i64,
     pub net_cents: i64,
@@ -241,13 +251,15 @@ pub async fn items(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderItem>> {
         r#"SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,
                   p.display_name AS "professional_name?", i.assistant_id, a.display_name AS "assistant_name?",
                   i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,
-                  i.package_template_id, i.package_item_id, cp.name AS "package_name?", i.sort_order,
+                  i.package_template_id, i.package_item_id, cp.name AS "package_name?",
+                  i.promotion_id, pr.name AS "promotion_name?", i.sort_order,
                   i.general_discount_cents, i.net_cents, i.cost_cents, i.version
            FROM order_items i
            LEFT JOIN professionals p ON p.id = i.professional_id
            LEFT JOIN professionals a ON a.id = i.assistant_id
            LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id
            LEFT JOIN client_packages cp ON cp.id = cpi.package_id
+           LEFT JOIN promotions pr ON pr.id = i.promotion_id
            WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at"#,
         order
     )
@@ -270,6 +282,7 @@ pub struct ItemFields<'a> {
     pub appointment_item_id: Option<Uuid>,
     pub package_template_id: Option<Uuid>,
     pub package_item_id: Option<Uuid>,
+    pub promotion_id: Option<Uuid>,
 }
 
 pub async fn insert_item(
@@ -282,8 +295,8 @@ pub async fn insert_item(
     sqlx::query!(
         r#"INSERT INTO order_items (tenant_id, id, order_id, kind, service_id, product_id, description, professional_id,
                assistant_id, qty_milli, unit_price_cents, discount_cents, courtesy, appointment_item_id,
-               package_template_id, package_item_id, sort_order)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+               package_template_id, package_item_id, promotion_id, sort_order)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
                    coalesce((SELECT max(sort_order) + 1 FROM order_items WHERE order_id = $3), 0))"#,
         tenant,
         id,
@@ -300,7 +313,8 @@ pub async fn insert_item(
         f.courtesy,
         f.appointment_item_id,
         f.package_template_id,
-        f.package_item_id
+        f.package_item_id,
+        f.promotion_id
     )
     .execute(tx.conn())
     .await
@@ -311,7 +325,8 @@ pub async fn insert_item(
 pub async fn update_item(tx: &mut TenantTx, id: Uuid, f: &ItemFields<'_>) -> DbResult<()> {
     let n = sqlx::query!(
         r#"UPDATE order_items SET description = $2, professional_id = $3, assistant_id = $4, qty_milli = $5,
-                  unit_price_cents = $6, discount_cents = $7, courtesy = $8, package_item_id = $9
+                  unit_price_cents = $6, discount_cents = $7, courtesy = $8, package_item_id = $9,
+                  promotion_id = $10
            WHERE id = $1"#,
         id,
         f.description,
@@ -321,7 +336,8 @@ pub async fn update_item(tx: &mut TenantTx, id: Uuid, f: &ItemFields<'_>) -> DbR
         f.unit_price_cents,
         f.discount_cents,
         f.courtesy,
-        f.package_item_id
+        f.package_item_id,
+        f.promotion_id
     )
     .execute(tx.conn())
     .await

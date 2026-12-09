@@ -10,6 +10,7 @@ pub mod health;
 pub mod me;
 pub mod orders;
 pub mod packages;
+pub mod promotions;
 pub mod seed;
 pub mod settings;
 pub mod stock;
@@ -217,6 +218,10 @@ pub fn router() -> Router<AppState> {
             put(orders::update_item).delete(orders::delete_item),
         )
         .route("/orders/{id}/bill", post(orders::bill))
+        .route(
+            "/orders/{id}/coupon",
+            post(orders::apply_coupon).delete(orders::remove_coupon),
+        )
         .route("/orders/{id}/cancel", post(orders::cancel))
         .route("/orders/{id}/reopen", post(orders::reopen))
         .route("/orders/{id}/receipt", post(orders::receipt))
@@ -345,6 +350,12 @@ pub fn router() -> Router<AppState> {
         )
         .route("/stock/purchases/{id}/receive", post(stock::receive))
         .route("/stock/purchases/{id}/cancel", post(stock::cancel))
+        // Promoções e cupons
+        .route(
+            "/promotions",
+            get(promotions::list).post(promotions::create),
+        )
+        .route("/promotions/{id}", put(promotions::update))
         // Pacotes
         .route(
             "/packages/templates",

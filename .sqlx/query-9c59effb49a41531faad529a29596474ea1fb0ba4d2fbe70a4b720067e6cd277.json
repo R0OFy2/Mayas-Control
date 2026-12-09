@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT o.id, o.unit_id, o.number, o.client_id, c.full_name AS \"client_name?\", c.phone AS \"client_phone?\",\n                  o.status, o.notes, o.discount_cents, o.subtotal_cents, o.item_discount_cents, o.courtesy_cents,\n                  o.total_cents, o.tip_cents, o.change_cents, o.debt_cents, o.opened_by, ou.full_name AS \"opened_by_name?\",\n                  o.billed_at, bu.full_name AS \"billed_by_name?\", o.cancelled_at, o.cancel_reason,\n                  greatest(coalesce((SELECT sum(CASE WHEN i.courtesy THEN 0 ELSE\n                               round(i.unit_price_cents::numeric * i.qty_milli / 1000) - i.discount_cents END)\n                            FROM order_items i WHERE i.order_id = o.id), 0) - o.discount_cents, 0)::bigint AS \"items_cents!\",\n                  (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS \"items_count!\",\n                  coalesce((SELECT array_agg(DISTINCT p.display_name) FROM order_items i\n                            JOIN professionals p ON p.id = i.professional_id WHERE i.order_id = o.id), '{}') AS \"professional_names!\",\n                  o.created_at, o.version\n           FROM orders o\n           LEFT JOIN clients c ON c.id = o.client_id\n           LEFT JOIN users ou ON ou.id = o.opened_by\n           LEFT JOIN users bu ON bu.id = o.billed_by\n           WHERE ($1::uuid IS NULL OR o.id = $1)\n             AND ($2::text IS NULL OR o.status = $2)\n             AND ($3::date IS NULL OR coalesce(o.billed_at, o.created_at) >= ($3::date::timestamp AT TIME ZONE $9))\n             AND ($4::date IS NULL OR coalesce(o.billed_at, o.created_at) < (($4::date + 1)::timestamp AT TIME ZONE $9))\n             AND ($5::uuid IS NULL OR o.client_id = $5)\n             AND ($6::bigint IS NULL OR o.number = $6)\n             AND ($7::uuid IS NULL OR o.opened_by = $8 OR EXISTS (\n                    SELECT 1 FROM order_items i WHERE i.order_id = o.id AND (i.professional_id = $7 OR i.assistant_id = $7)))\n           ORDER BY CASE WHEN o.status = 'open' THEN o.created_at END ASC, coalesce(o.billed_at, o.created_at) DESC\n           LIMIT $10",
+  "query": "SELECT o.id, o.unit_id, o.number, o.client_id, c.full_name AS \"client_name?\", c.phone AS \"client_phone?\",\n                  o.status, o.notes, o.discount_cents, o.coupon_id, cp.code AS \"coupon_code?\", cp.name AS \"coupon_name?\",\n                  o.coupon_cents, o.subtotal_cents, o.item_discount_cents, o.courtesy_cents,\n                  o.total_cents, o.tip_cents, o.change_cents, o.debt_cents, o.opened_by, ou.full_name AS \"opened_by_name?\",\n                  o.billed_at, bu.full_name AS \"billed_by_name?\", o.cancelled_at, o.cancel_reason,\n                  greatest(coalesce((SELECT sum(CASE WHEN i.courtesy THEN 0 ELSE\n                               round(i.unit_price_cents::numeric * i.qty_milli / 1000) - i.discount_cents END)\n                            FROM order_items i WHERE i.order_id = o.id), 0) - o.discount_cents, 0)::bigint AS \"items_cents!\",\n                  (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS \"items_count!\",\n                  coalesce((SELECT array_agg(DISTINCT p.display_name) FROM order_items i\n                            JOIN professionals p ON p.id = i.professional_id WHERE i.order_id = o.id), '{}') AS \"professional_names!\",\n                  o.created_at, o.version\n           FROM orders o\n           LEFT JOIN clients c ON c.id = o.client_id\n           LEFT JOIN promotions cp ON cp.id = o.coupon_id\n           LEFT JOIN users ou ON ou.id = o.opened_by\n           LEFT JOIN users bu ON bu.id = o.billed_by\n           WHERE ($1::uuid IS NULL OR o.id = $1)\n             AND ($2::text IS NULL OR o.status = $2)\n             AND ($3::date IS NULL OR coalesce(o.billed_at, o.created_at) >= ($3::date::timestamp AT TIME ZONE $9))\n             AND ($4::date IS NULL OR coalesce(o.billed_at, o.created_at) < (($4::date + 1)::timestamp AT TIME ZONE $9))\n             AND ($5::uuid IS NULL OR o.client_id = $5)\n             AND ($6::bigint IS NULL OR o.number = $6)\n             AND ($7::uuid IS NULL OR o.opened_by = $8 OR EXISTS (\n                    SELECT 1 FROM order_items i WHERE i.order_id = o.id AND (i.professional_id = $7 OR i.assistant_id = $7)))\n           ORDER BY CASE WHEN o.status = 'open' THEN o.created_at END ASC, coalesce(o.billed_at, o.created_at) DESC\n           LIMIT $10",
   "describe": {
     "columns": [
       {
@@ -104,6 +104,50 @@
       },
       {
         "ordinal": 9,
+        "name": "coupon_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "coupon_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "coupon_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "coupon_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "coupon_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "coupon_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
         "name": "subtotal_cents",
         "type_info": "Int8",
         "origin": {
@@ -114,7 +158,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 14,
         "name": "item_discount_cents",
         "type_info": "Int8",
         "origin": {
@@ -125,7 +169,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 15,
         "name": "courtesy_cents",
         "type_info": "Int8",
         "origin": {
@@ -136,7 +180,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 16,
         "name": "total_cents",
         "type_info": "Int8",
         "origin": {
@@ -147,7 +191,7 @@
         }
       },
       {
-        "ordinal": 13,
+        "ordinal": 17,
         "name": "tip_cents",
         "type_info": "Int8",
         "origin": {
@@ -158,7 +202,7 @@
         }
       },
       {
-        "ordinal": 14,
+        "ordinal": 18,
         "name": "change_cents",
         "type_info": "Int8",
         "origin": {
@@ -169,7 +213,7 @@
         }
       },
       {
-        "ordinal": 15,
+        "ordinal": 19,
         "name": "debt_cents",
         "type_info": "Int8",
         "origin": {
@@ -180,7 +224,7 @@
         }
       },
       {
-        "ordinal": 16,
+        "ordinal": 20,
         "name": "opened_by",
         "type_info": "Uuid",
         "origin": {
@@ -191,7 +235,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 21,
         "name": "opened_by_name?",
         "type_info": "Text",
         "origin": {
@@ -202,7 +246,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 22,
         "name": "billed_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -213,7 +257,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 23,
         "name": "billed_by_name?",
         "type_info": "Text",
         "origin": {
@@ -224,7 +268,7 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 24,
         "name": "cancelled_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -235,7 +279,7 @@
         }
       },
       {
-        "ordinal": 21,
+        "ordinal": 25,
         "name": "cancel_reason",
         "type_info": "Text",
         "origin": {
@@ -246,25 +290,25 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 26,
         "name": "items_cents!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 23,
+        "ordinal": 27,
         "name": "items_count!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 24,
+        "ordinal": 28,
         "name": "professional_names!",
         "type_info": "TextArray",
         "origin": "Expression"
       },
       {
-        "ordinal": 25,
+        "ordinal": 29,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -275,7 +319,7 @@
         }
       },
       {
-        "ordinal": 26,
+        "ordinal": 30,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -310,6 +354,10 @@
       false,
       false,
       false,
+      true,
+      true,
+      false,
+      false,
       false,
       false,
       false,
@@ -330,5 +378,5 @@
       false
     ]
   },
-  "hash": "3750dfbbd5e894017f64c203f87a59eb03dc9c50c2c8b3062112fee50db75080"
+  "hash": "9c59effb49a41531faad529a29596474ea1fb0ba4d2fbe70a4b720067e6cd277"
 }

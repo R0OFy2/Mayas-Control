@@ -138,7 +138,7 @@ export type PublicOffer = { salon: string; client_first_name: string; service: s
 // ---- Comandas ----
 export type Order = {
 	id: string; unit_id: string; number: number; client_id: string | null; client_name: string | null; client_phone: string | null;
-	status: 'open' | 'billed' | 'cancelled'; notes: string; discount_cents: number; subtotal_cents: number; item_discount_cents: number;
+	status: 'open' | 'billed' | 'cancelled'; notes: string; discount_cents: number; coupon_id: string | null; coupon_code: string | null; coupon_name: string | null; coupon_cents: number; subtotal_cents: number; item_discount_cents: number;
 	courtesy_cents: number; total_cents: number; tip_cents: number; change_cents: number; debt_cents: number; opened_by: string | null;
 	opened_by_name: string | null; billed_at: string | null; billed_by_name: string | null; cancelled_at: string | null; cancel_reason: string | null;
 	items_cents: number; items_count: number; professional_names: string[]; created_at: string; version: number;
@@ -146,6 +146,7 @@ export type Order = {
 export type OrderItem = {
 	id: string; order_id: string; kind: 'service' | 'product' | 'package'; service_id: string | null; product_id: string | null; description: string;
 	package_template_id: string | null; package_item_id: string | null; package_name: string | null;
+	promotion_id: string | null; promotion_name: string | null;
 	professional_id: string | null; professional_name: string | null; assistant_id: string | null; assistant_name: string | null;
 	qty_milli: number; unit_price_cents: number; discount_cents: number; courtesy: boolean; appointment_item_id: string | null;
 	sort_order: number; general_discount_cents: number; net_cents: number; cost_cents: number; version: number;
@@ -166,6 +167,7 @@ export type CommissionEntry = {
 	base_cents: number; rate_bp: number; amount_cents: number; status: string; detail: Record<string, unknown>;
 };
 export type OrderDetail = Order & {
+	coupon_error: string | null;
 	items: OrderItem[]; tips: { professional_id: string; professional_name: string; amount_cents: number }[]; payments: OrderPayment[];
 	totals: Totals | null; wallet: Balances | null; transactions: Transaction[]; commissions: CommissionEntry[]; appointment_ids: string[];
 };
@@ -303,4 +305,13 @@ export type PackageDetail = ClientPackage & { items: PackageItem[]; movements: P
 export type PackageAvailable = {
 	package_id: string; package_item_id: string; package_name: string; service_id: string; service_name: string; remaining: number; sessions: number;
 	expires_on: string; expired: boolean;
+};
+
+// ---- Marketing ----
+export type PromotionTarget = { service_id: string | null; product_id: string | null; name: string };
+export type Promotion = {
+	id: string; name: string; code: string | null; discount_kind: 'percent' | 'fixed'; discount_bp: number; discount_cents: number;
+	starts_on: string | null; ends_on: string | null; weekdays: number; applies_all: boolean; commission_full_price: boolean;
+	max_uses: number | null; max_per_client: number | null; min_order_cents: number; active: boolean; uses: number;
+	discount_given_cents: number; version: number; targets: PromotionTarget[];
 };

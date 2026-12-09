@@ -152,6 +152,23 @@
 		}, 180);
 		return () => clearTimeout(t);
 	});
+	let couponCode = $state('');
+	async function applyCoupon() {
+		if (!cur || !couponCode.trim()) return;
+		const c = cur;
+		const d = await run(() => post<OrderDetail>(`/orders/${c.id}/coupon`, { code: couponCode }));
+		if (d) {
+			apply(d);
+			couponCode = '';
+			toasts.show(`Cupom ${d.coupon_code}: − ${brl(d.coupon_cents)}`);
+		}
+	}
+	async function removeCoupon() {
+		if (!cur) return;
+		const c = cur;
+		const d = await run(() => del<OrderDetail>(`/orders/${c.id}/coupon`));
+		if (d) apply(d);
+	}
 	async function header(patch: { client_id?: string | null; discount_cents?: number }) {
 		if (!cur) return;
 		const c = cur;
@@ -407,6 +424,7 @@
 												<small>
 													{it.professional_name ?? 'Balcão'}{it.assistant_name ? ` com ${it.assistant_name}` : ''}
 													{#if it.package_item_id} · sessão de pacote{/if}
+													{#if it.promotion_name} · promoção {it.promotion_name}{/if}
 													{#if it.kind === 'package'} · o saldo nasce ao faturar{/if}
 													{#if it.courtesy} · cortesia{/if}
 													{#if it.discount_cents} · desconto {brl(it.discount_cents)}{/if}
@@ -464,6 +482,21 @@
 									</div>
 								{:else if c.totals?.general_discount_cents}
 									<div class="li"><div class="grow">Desconto geral</div><span class="v money">− {brl(c.totals.general_discount_cents)}</span></div>
+								{/if}
+								{#if c.coupon_id}
+									<div class="li">
+										<div class="grow">Cupom {c.coupon_code}<small>{c.coupon_name}{#if c.coupon_error} · <span class="neg">{c.coupon_error}</span>{/if}</small></div>
+										<span class="v money">− {brl(c.coupon_cents)}</span>
+										{#if isOpen && canEdit}<button class="btn icon ghost" disabled={busy} onclick={removeCoupon} aria-label="Tirar cupom"><Icon name="x" /></button>{/if}
+									</div>
+								{:else if isOpen && canEdit}
+									<div class="li">
+										<div class="grow"><label for="cm-cupom">Cupom</label></div>
+										<form class="row-flex" onsubmit={(e) => { e.preventDefault(); applyCoupon(); }}>
+											<input class="inp" id="cm-cupom" style="width:130px;text-transform:uppercase" placeholder="Código" bind:value={couponCode} maxlength="20" />
+											<button class="btn" disabled={busy || !couponCode.trim()}>Aplicar</button>
+										</form>
+									</div>
 								{/if}
 								{#if c.tip_cents}<div class="li"><div class="grow">Gorjeta</div><span class="v money">{brl(c.tip_cents)}</span></div>{/if}
 								<div class="li tot"><div class="grow">Total</div><span class="v money">{brl((c.totals?.total_cents ?? c.total_cents) + c.tip_cents)}</span></div>

@@ -115,7 +115,20 @@ pub fn allocate(amount: i64, weights: &[i64]) -> Vec<i64> {
 /// Totais da comanda. Cortesia zera a linha; o desconto geral é rateado
 /// entre as linhas cobradas (base da comissão de cada uma).
 pub fn totals(lines: &[Line], general_discount_cents: i64) -> Result<Totals, SaleError> {
-    if general_discount_cents < 0 {
+    totals_with(lines, general_discount_cents, &[])
+}
+
+/// Como [`totals`], com um desconto extra já repartido por linha (cupom que
+/// só alcança alguns itens). `extra` vazio = sem desconto extra.
+///
+/// # Errors
+/// Valores negativos, desconto maior que o item ou que o total.
+pub fn totals_with(
+    lines: &[Line],
+    general_discount_cents: i64,
+    extra: &[i64],
+) -> Result<Totals, SaleError> {
+    if general_discount_cents < 0 || extra.iter().any(|e| *e < 0) {
         return Err(SaleError::Negative);
     }
     let mut after: Vec<i64> = Vec::with_capacity(lines.len());
@@ -136,7 +149,20 @@ pub fn totals(lines: &[Line], general_discount_cents: i64) -> Result<Totals, Sal
     if general_discount_cents > chargeable {
         return Err(SaleError::GeneralDiscount);
     }
-    let shares = allocate(general_discount_cents, &after);
+    let mut shares = allocate(general_discount_cents, &after);
+    let extra_total: i64 = extra.iter().sum();
+    for (i, e) in extra.iter().enumerate() {
+        if let Some(s) = shares.get_mut(i) {
+            *s += e;
+            if *s > after[i] {
+                return Err(SaleError::GeneralDiscount);
+            }
+        }
+    }
+    let general_discount_cents = general_discount_cents + extra_total;
+    if general_discount_cents > chargeable {
+        return Err(SaleError::GeneralDiscount);
+    }
     let mut out = Totals {
         subtotal_cents: 0,
         item_discount_cents: 0,
@@ -437,5 +463,21 @@ mod tests {
             commission(0, Commission::Fixed { cents: 1_500 }, 1_000, false, 0).amount_cents,
             0
         );
+    }
+
+    #[test]
+    fn cupom_so_nos_itens_alcancados() {
+        let l = |g| Line {
+            gross_cents: g,
+            discount_cents: 0,
+            courtesy: false,
+        };
+        // Desconto geral 30 rateado em 200/100; cupom 20 só no primeiro.
+        let t = totals_with(&[l(20_000), l(10_000)], 3_000, &[2_000, 0]).unwrap();
+        assert_eq!(t.general_discount_cents, 5_000);
+        assert_eq!(t.total_cents, 25_000);
+        assert_eq!(t.lines[0].general_discount_cents, 4_000);
+        assert_eq!(t.lines[1].general_discount_cents, 1_000);
+        assert!(totals_with(&[l(1_000)], 500, &[600]).is_err());
     }
 }

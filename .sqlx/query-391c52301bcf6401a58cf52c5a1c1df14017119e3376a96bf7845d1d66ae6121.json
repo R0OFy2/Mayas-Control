@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,\n                  p.display_name AS \"professional_name?\", i.assistant_id, a.display_name AS \"assistant_name?\",\n                  i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,\n                  i.package_template_id, i.package_item_id, cp.name AS \"package_name?\", i.sort_order,\n                  i.general_discount_cents, i.net_cents, i.cost_cents, i.version\n           FROM order_items i\n           LEFT JOIN professionals p ON p.id = i.professional_id\n           LEFT JOIN professionals a ON a.id = i.assistant_id\n           LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id\n           LEFT JOIN client_packages cp ON cp.id = cpi.package_id\n           WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at",
+  "query": "SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,\n                  p.display_name AS \"professional_name?\", i.assistant_id, a.display_name AS \"assistant_name?\",\n                  i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,\n                  i.package_template_id, i.package_item_id, cp.name AS \"package_name?\",\n                  i.promotion_id, pr.name AS \"promotion_name?\", i.sort_order,\n                  i.general_discount_cents, i.net_cents, i.cost_cents, i.version\n           FROM order_items i\n           LEFT JOIN professionals p ON p.id = i.professional_id\n           LEFT JOIN professionals a ON a.id = i.assistant_id\n           LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id\n           LEFT JOIN client_packages cp ON cp.id = cpi.package_id\n           LEFT JOIN promotions pr ON pr.id = i.promotion_id\n           WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at",
   "describe": {
     "columns": [
       {
@@ -203,6 +203,28 @@
       },
       {
         "ordinal": 18,
+        "name": "promotion_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "promotion_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "promotion_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
         "name": "sort_order",
         "type_info": "Int4",
         "origin": {
@@ -213,7 +235,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 21,
         "name": "general_discount_cents",
         "type_info": "Int8",
         "origin": {
@@ -224,7 +246,7 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 22,
         "name": "net_cents",
         "type_info": "Int8",
         "origin": {
@@ -235,7 +257,7 @@
         }
       },
       {
-        "ordinal": 21,
+        "ordinal": 23,
         "name": "cost_cents",
         "type_info": "Int8",
         "origin": {
@@ -246,7 +268,7 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 24,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -281,6 +303,8 @@
       true,
       true,
       false,
+      true,
+      false,
       false,
       false,
       false,
@@ -288,5 +312,5 @@
       false
     ]
   },
-  "hash": "0f0e26783a578cffebb6f45f151932da34969af5da23da8c897b245d99d3536a"
+  "hash": "391c52301bcf6401a58cf52c5a1c1df14017119e3376a96bf7845d1d66ae6121"
 }

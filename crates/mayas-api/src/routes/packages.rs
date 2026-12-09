@@ -377,6 +377,7 @@ pub async fn sell(
             appointment_item_id: None,
             package_template_id: Some(t.id),
             package_item_id: None,
+            promotion_id: None,
         },
     )
     .await?;

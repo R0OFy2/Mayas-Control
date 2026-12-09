@@ -18,6 +18,7 @@ pub mod money;
 pub mod package;
 pub mod people;
 pub mod pix;
+pub mod promo;
 pub mod sales;
 pub mod schedule;
 pub mod settings;

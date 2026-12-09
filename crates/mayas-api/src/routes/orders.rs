@@ -16,12 +16,14 @@ use mayas_db::repo::orders::{
     OrderItem, OrderPayment, Tip,
 };
 use mayas_db::repo::packages::{self as pkg_repo, NewMove, NewPackage};
+use mayas_db::repo::promotions::{self as promo_repo, Promotion};
 use mayas_db::repo::stock::{self, NewMovement};
 use mayas_db::repo::{cash, catalog, clients, commissions, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::catalog::Commission;
 use mayas_domain::commission as cdom;
 use mayas_domain::package as pdom;
+use mayas_domain::promo::{self as mdom, Discount, Promo};
 use mayas_domain::sales::{self as dom, Line, Payment, Totals};
 use serde::{Deserialize, Serialize};
 use time::Duration;
@@ -83,6 +85,103 @@ fn sale_error(e: dom::SaleError) -> ApiError {
     }
 }
 
+// ---- Promoções e cupons (MK-08) ----
+
+pub(crate) fn promo_rules(p: &Promotion) -> Promo {
+    Promo {
+        active: p.active,
+        discount: promo_discount(p),
+        starts_on: p.starts_on,
+        ends_on: p.ends_on,
+        weekdays: p.weekdays,
+        max_uses: p.max_uses,
+        max_per_client: p.max_per_client,
+        min_order_cents: p.min_order_cents,
+    }
+}
+
+pub(crate) fn promo_discount(p: &Promotion) -> Discount {
+    if p.discount_kind == "fixed" {
+        Discount::Fixed {
+            cents: p.discount_cents,
+        }
+    } else {
+        Discount::Percent { bp: p.discount_bp }
+    }
+}
+
+/// Cupom da comanda: valor ao vivo e a parte de cada item.
+struct CouponCalc {
+    promo: Promotion,
+    cents: i64,
+    shares: Vec<i64>,
+}
+
+async fn coupon_calc(
+    ctx: &mut Ctx,
+    order: &Order,
+    items: &[OrderItem],
+) -> ApiResult<Option<Result<CouponCalc, mdom::PromoError>>> {
+    let Some(cid) = order.coupon_id else {
+        return Ok(None);
+    };
+    let Some(promo) = promo_repo::get(&mut ctx.tx, cid).await? else {
+        return Ok(Some(Err(mdom::PromoError::NotFound)));
+    };
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
+    let mut eligible = Vec::with_capacity(items.len());
+    for it in items {
+        let net = if it.courtesy {
+            0
+        } else {
+            dom::line_gross(it.unit_price_cents, it.qty_milli) - it.discount_cents
+        };
+        let ok = it.kind != "package"
+            && it.package_item_id.is_none()
+            && promo_repo::covers(&mut ctx.tx, cid, it.service_id, it.product_id).await?;
+        eligible.push((net, ok));
+    }
+    let (total, by_client) = promo_repo::usage(&mut ctx.tx, cid, order.client_id, order.id).await?;
+    Ok(Some(
+        mdom::coupon_value(
+            &promo_rules(&promo),
+            today,
+            mdom::Usage { total, by_client },
+            order.client_id.is_some(),
+            &eligible,
+        )
+        .map(|(cents, shares)| CouponCalc {
+            promo,
+            cents,
+            shares,
+        }),
+    ))
+}
+
+/// Promoção automática de maior desconto que vale hoje para o item.
+async fn auto_promo(ctx: &mut Ctx, kind: &str, f: &mut ItemFieldsOwned) -> ApiResult<()> {
+    if kind == "package" || f.package_item_id.is_some() || f.courtesy || f.discount_cents > 0 {
+        return Ok(());
+    }
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
+    let gross = dom::line_gross(f.unit_price_cents, f.qty_milli);
+    let best = promo_repo::auto_for(&mut ctx.tx, f.service_id, f.product_id)
+        .await?
+        .into_iter()
+        .filter(|p| promo_rules(p).valid_on(today))
+        .map(|p| (promo_discount(&p).on(gross), p.id))
+        .max_by_key(|x| x.0);
+    if let Some((d, id)) = best
+        && d > 0
+    {
+        f.discount_cents = d;
+        f.promotion_id = Some(id);
+    }
+    Ok(())
+}
+
 // ---- Leitura ----
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -107,12 +206,48 @@ pub struct OrderDetail {
     pub commissions: Vec<CommissionEntry>,
     /// Agendamentos ligados a esta comanda.
     pub appointment_ids: Vec<Uuid>,
+    /// Cupom aplicado que deixou de valer (motivo).
+    pub coupon_error: Option<String>,
 }
 
 async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
-    let order = load_visible(ctx, id).await?;
+    let mut order = load_visible(ctx, id).await?;
     let items = repo::items(&mut ctx.tx, id).await?;
-    let totals = dom::totals(&lines(&items), order.discount_cents).ok();
+    let mut coupon_error = None;
+    let mut shares = Vec::new();
+    if order.status == "open" {
+        match coupon_calc(ctx, &order, &items).await? {
+            Some(Ok(c)) => {
+                order.coupon_cents = c.cents;
+                shares = c.shares;
+            }
+            Some(Err(e)) => {
+                order.coupon_cents = 0;
+                coupon_error = Some(e.to_string());
+            }
+            None => {}
+        }
+    } else if order.coupon_cents > 0 {
+        // Faturada: reparte o cupom gravado pelos itens alcançados.
+        let mut w = Vec::with_capacity(items.len());
+        for it in &items {
+            let ok = match order.coupon_id {
+                Some(c) => {
+                    it.kind != "package"
+                        && it.package_item_id.is_none()
+                        && promo_repo::covers(&mut ctx.tx, c, it.service_id, it.product_id).await?
+                }
+                None => false,
+            };
+            w.push(if ok && !it.courtesy {
+                dom::line_gross(it.unit_price_cents, it.qty_milli) - it.discount_cents
+            } else {
+                0
+            });
+        }
+        shares = dom::allocate(order.coupon_cents, &w);
+    }
+    let totals = dom::totals_with(&lines(&items), order.discount_cents, &shares).ok();
     let wallet = match order.client_id {
         Some(c) => {
             let b = clients::balances(&mut ctx.tx, c).await?;
@@ -156,6 +291,7 @@ async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
         transactions,
         commissions,
         appointment_ids,
+        coupon_error,
     })
 }
 
@@ -401,6 +537,7 @@ async fn item_fields(
             appointment_item_id: appointment_item,
             package_template_id: template_id,
             package_item_id: i.package_item_id,
+            promotion_id: None,
         },
     ))
 }
@@ -418,6 +555,7 @@ struct ItemFieldsOwned {
     appointment_item_id: Option<Uuid>,
     package_template_id: Option<Uuid>,
     package_item_id: Option<Uuid>,
+    promotion_id: Option<Uuid>,
 }
 
 impl ItemFieldsOwned {
@@ -436,6 +574,7 @@ impl ItemFieldsOwned {
             appointment_item_id: self.appointment_item_id,
             package_template_id: self.package_template_id,
             package_item_id: self.package_item_id,
+            promotion_id: self.promotion_id,
         }
     }
 }
@@ -459,7 +598,8 @@ pub async fn create(
     let id = i.id.unwrap_or_else(Uuid::now_v7);
     let number = open_order(&mut ctx, id, i.client_id, i.notes.trim()).await?;
     for it in &i.items {
-        let (kind, f) = item_fields(&mut ctx, it, None, i.client_id).await?;
+        let (kind, mut f) = item_fields(&mut ctx, it, None, i.client_id).await?;
+        auto_promo(&mut ctx, &kind, &mut f).await?;
         repo::insert_item(
             &mut ctx.tx,
             id,
@@ -539,7 +679,8 @@ pub async fn from_appointment(
             courtesy: false,
             description: None,
         };
-        let (kind, f) = item_fields(&mut ctx, &input, Some(it.id), a.client_id).await?;
+        let (kind, mut f) = item_fields(&mut ctx, &input, Some(it.id), a.client_id).await?;
+        auto_promo(&mut ctx, &kind, &mut f).await?;
         if let Some(pi) = f.package_item_id
             && let Some(x) = pkg_avail.iter_mut().find(|x| x.package_item_id == pi)
         {
@@ -618,8 +759,15 @@ pub async fn update(
         return Err(ApiError::invalid("discount_cents", "Desconto inválido."));
     }
     let items = repo::items(&mut ctx.tx, id).await?;
-    dom::totals(&lines(&items), i.discount_cents).map_err(sale_error)?;
     let before = repo::get(&mut ctx.tx, id).await?;
+    let shares = match &before {
+        Some(b) => match coupon_calc(&mut ctx, b, &items).await? {
+            Some(Ok(c)) => c.shares,
+            _ => Vec::new(),
+        },
+        None => Vec::new(),
+    };
+    dom::totals_with(&lines(&items), i.discount_cents, &shares).map_err(sale_error)?;
     if before.as_ref().is_some_and(|b| b.client_id != i.client_id)
         && items.iter().any(|x| x.package_item_id.is_some())
     {
@@ -660,7 +808,8 @@ pub async fn add_item(
     ctx.require(Module::Sales, Action::Edit)?;
     require_open(&mut ctx, id).await?;
     let client = repo::get(&mut ctx.tx, id).await?.and_then(|o| o.client_id);
-    let (kind, f) = item_fields(&mut ctx, &i, None, client).await?;
+    let (kind, mut f) = item_fields(&mut ctx, &i, None, client).await?;
+    auto_promo(&mut ctx, &kind, &mut f).await?;
     let item = i.id.unwrap_or_else(Uuid::now_v7);
     repo::insert_item(&mut ctx.tx, id, item, &f.as_fields(&kind)).await?;
     repo::touch(&mut ctx.tx, id).await?;
@@ -702,7 +851,18 @@ pub async fn update_item(
         ..i
     };
     let client = repo::get(&mut ctx.tx, id).await?.and_then(|o| o.client_id);
-    let (kind, f) = item_fields(&mut ctx, &input, cur.appointment_item_id, client).await?;
+    let (kind, mut f) = item_fields(&mut ctx, &input, cur.appointment_item_id, client).await?;
+    // Promoção continua se o desconto não foi mexido (recalcula na nova
+    // quantidade ou preço); desconto editado à mão tira a promoção.
+    if let Some(pid) = cur.promotion_id
+        && input.discount_cents == cur.discount_cents
+        && !f.courtesy
+        && f.package_item_id.is_none()
+        && let Some(p) = promo_repo::get(&mut ctx.tx, pid).await?
+    {
+        f.discount_cents = promo_discount(&p).on(dom::line_gross(f.unit_price_cents, f.qty_milli));
+        f.promotion_id = Some(pid);
+    }
     repo::update_item(&mut ctx.tx, item, &f.as_fields(&kind)).await?;
     repo::touch(&mut ctx.tx, id).await?;
     ctx.audit(
@@ -746,6 +906,72 @@ pub async fn delete_item(
         Some(&serde_json::json!({
             "item": item, "description": cur.description, "unit_price_cents": cur.unit_price_cents
         })),
+        NONE,
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+// ---- Cupom (MK-08, CM-02) ----
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct CouponInput {
+    pub code: String,
+}
+
+#[utoipa::path(post, path = "/api/orders/{id}/coupon", tag = "orders", request_body = CouponInput,
+    responses((status = 200, body = OrderDetail), (status = 400)))]
+pub async fn apply_coupon(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<CouponInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    let code = mdom::normalize_code(&i.code);
+    let cid = promo_repo::by_code(&mut ctx.tx, &code)
+        .await?
+        .ok_or_else(|| ApiError::invalid("code", mdom::PromoError::NotFound.to_string()))?;
+    let mut order = repo::get(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let items = repo::items(&mut ctx.tx, id).await?;
+    order.coupon_id = Some(cid);
+    let calc = coupon_calc(&mut ctx, &order, &items)
+        .await?
+        .unwrap_or(Err(mdom::PromoError::NotFound))
+        .map_err(|e| ApiError::invalid("code", e.to_string()))?;
+    dom::totals_with(&lines(&items), order.discount_cents, &calc.shares).map_err(sale_error)?;
+    promo_repo::set_coupon(&mut ctx.tx, id, Some(cid)).await?;
+    ctx.audit(
+        "order.coupon_applied",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"code": code, "discount_cents": calc.cents})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+#[utoipa::path(delete, path = "/api/orders/{id}/coupon", tag = "orders",
+    responses((status = 200, body = OrderDetail)))]
+pub async fn remove_coupon(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    let before = repo::get(&mut ctx.tx, id).await?;
+    promo_repo::set_coupon(&mut ctx.tx, id, None).await?;
+    ctx.audit(
+        "order.coupon_removed",
+        "order",
+        Some(id),
+        before
+            .map(|b| serde_json::json!({"code": b.coupon_code}))
+            .as_ref(),
         NONE,
     )
     .await?;
@@ -824,10 +1050,28 @@ pub async fn bill(
             "Todo serviço precisa de uma profissional.",
         ));
     }
-    let totals = dom::totals(&lines(&items), order.discount_cents).map_err(sale_error)?;
+    // Cupom (MK-08): confere de novo na hora de faturar.
+    let coupon = match coupon_calc(&mut ctx, &order, &items).await? {
+        Some(Ok(c)) => Some(c),
+        Some(Err(e)) => {
+            return Err(ApiError::invalid(
+                "coupon",
+                format!("{e} Tire o cupom para faturar."),
+            ));
+        }
+        None => None,
+    };
+    let coupon_cents = coupon.as_ref().map_or(0, |c| c.cents);
+    let totals = dom::totals_with(
+        &lines(&items),
+        order.discount_cents,
+        coupon.as_ref().map_or(&[][..], |c| &c.shares[..]),
+    )
+    .map_err(sale_error)?;
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
     let by = Some(ctx.user.id.into_uuid());
+    let mut promo_full: HashMap<Uuid, bool> = HashMap::new();
 
     // Pacotes (PC-01/PC-02): venda exige cliente; sessões conferem saldo
     // com o pacote travado, somando as linhas da mesma comanda.
@@ -1167,7 +1411,8 @@ pub async fn bill(
         order_fee_cents,
         &totals.lines.iter().map(|l| l.net_cents).collect::<Vec<_>>(),
     );
-    for ((it, net), fee_share) in items.iter().zip(&totals.lines).zip(fee_shares) {
+    for (ix, ((it, net), fee_share)) in items.iter().zip(&totals.lines).zip(fee_shares).enumerate()
+    {
         let mut extra_cost = 0_i64;
         let mut products_cost = 0_i64;
         let mut cost = 0_i64;
@@ -1305,18 +1550,44 @@ pub async fn bill(
             cdom::Basis::Billing => today,
             cdom::Basis::Receipt => last_due,
         };
+        // Promoção ou cupom com "comissão sobre o preço cheio": o desconto
+        // dele não reduz a base.
+        let mut item_discount = net.discount_cents;
+        if let Some(pid) = it.promotion_id {
+            let full = match promo_full.get(&pid) {
+                Some(v) => *v,
+                None => {
+                    let v = promo_repo::get(&mut ctx.tx, pid)
+                        .await?
+                        .is_some_and(|p| p.commission_full_price);
+                    promo_full.insert(pid, v);
+                    v
+                }
+            };
+            if full {
+                item_discount = 0;
+            }
+        }
+        let mut general_discount = net.general_discount_cents;
+        if let Some(c) = &coupon
+            && c.promo.commission_full_price
+        {
+            // A parte do cupom no desconto geral rateado deste item.
+            let share = c.shares.get(ix).copied().unwrap_or(0);
+            general_discount = (general_discount - share).max(0);
+        }
         // Sessão de pacote: a comissão sai sobre o valor da sessão no pacote.
         let facts = cdom::Item {
             gross_cents: session_value.unwrap_or(net.gross_cents),
             item_discount_cents: if session_value.is_some() {
                 0
             } else {
-                net.discount_cents
+                item_discount
             },
             general_discount_cents: if session_value.is_some() {
                 0
             } else {
-                net.general_discount_cents
+                general_discount
             },
             courtesy: it.courtesy,
             qty_milli: it.qty_milli,
@@ -1404,6 +1675,7 @@ pub async fn bill(
         .await?;
     }
 
+    promo_repo::set_coupon_cents(&mut ctx.tx, id, coupon_cents).await?;
     repo::mark_billed(
         &mut ctx.tx,
         id,
