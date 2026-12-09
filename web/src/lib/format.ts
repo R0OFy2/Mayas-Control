@@ -62,3 +62,22 @@ export function downloadCsv(name: string, rows: (string | number | null | undefi
 	a.click();
 	URL.revokeObjectURL(a.href);
 }
+
+/** Quantidade em milésimos -> "30", "30,5" (até 3 casas). */
+export const qty = (milli: number | null | undefined) =>
+	((milli ?? 0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+
+/** "30,5" -> 30500. */
+export function parseQty(s: string): number | null {
+	const raw = s.trim();
+	if (!raw) return null;
+	const t = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.') : raw;
+	const n = Number(t);
+	return Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) : null;
+}
+
+/** Minutos -> "1h30", "45 min". */
+export const duration = (min: number) => {
+	const h = Math.floor(min / 60), m = min % 60;
+	return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
+};

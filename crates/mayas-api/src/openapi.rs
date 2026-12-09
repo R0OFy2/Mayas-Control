@@ -2,7 +2,7 @@
 
 use utoipa::OpenApi;
 
-use crate::routes::{audit, auth, clients, health, me, settings, team};
+use crate::routes::{audit, auth, catalog, clients, health, me, settings, team};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -43,6 +43,32 @@ use crate::routes::{audit, auth, clients, health, me, settings, team};
         team::update_professional,
         team::delete_professional,
         audit::search,
+        catalog::list_categories,
+        catalog::create_category,
+        catalog::update_category,
+        catalog::delete_category,
+        catalog::list_brands,
+        catalog::create_brand,
+        catalog::delete_brand,
+        catalog::list_resources,
+        catalog::create_resource,
+        catalog::update_resource,
+        catalog::delete_resource,
+        catalog::list_services,
+        catalog::get_service,
+        catalog::create_service,
+        catalog::update_service,
+        catalog::delete_service,
+        catalog::service_photo,
+        catalog::list_products,
+        catalog::get_product,
+        catalog::create_product,
+        catalog::update_product,
+        catalog::delete_product,
+        catalog::product_photo,
+        catalog::bulk_services,
+        catalog::bulk_products,
+        catalog::import,
         clients::list,
         clients::create,
         clients::get,

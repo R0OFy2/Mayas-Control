@@ -8,6 +8,7 @@
 pub mod access;
 pub mod account;
 pub mod br;
+pub mod catalog;
 pub mod clients;
 pub mod id;
 pub mod money;

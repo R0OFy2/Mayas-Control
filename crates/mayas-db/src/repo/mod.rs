@@ -3,6 +3,7 @@
 
 pub mod access_profiles;
 pub mod audit;
+pub mod catalog;
 pub mod clients;
 pub mod notifications;
 pub mod professionals;

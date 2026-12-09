@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products SET\n               category_id = CASE WHEN $2 THEN $3 ELSE category_id END,\n               brand_id = CASE WHEN $4 THEN $5 ELSE brand_id END,\n               active = COALESCE($6, active)\n           WHERE id = ANY($1) AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Bool",
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27785c1f48134eabd3ce2ab7bdf08e5d9b5685571b71ad370f837db6dc61f2fb"
+}

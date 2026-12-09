@@ -1,0 +1,287 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.category_id, p.brand_id, b.name AS \"brand_name?\", p.name, p.description,\n                  p.sale_price_cents, p.cost_cents, p.professional_price_cents, p.measure, p.content_milli,\n                  p.min_stock_milli, p.barcode, p.sku, p.sellable, p.for_use, p.commission_bp,\n                  p.photo_file_id, p.fiscal AS \"fiscal: Json<serde_json::Value>\", p.active,\n                  (SELECT count(*) FROM service_products sp WHERE sp.product_id = p.id) AS \"used_by_services!\",\n                  p.created_at, p.version\n           FROM products p LEFT JOIN brands b ON b.id = p.brand_id\n           WHERE p.id = $1 AND p.deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "category_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "category_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "brand_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "brand_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "brand_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brands",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sale_price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "sale_price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "professional_price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "professional_price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "content_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "min_stock_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "min_stock_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "barcode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "barcode"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "sku",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "sku"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "sellable",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "sellable"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "for_use",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "for_use"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "commission_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "commission_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "photo_file_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "photo_file_id"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "fiscal: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "fiscal"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "used_by_services!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 21,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "c5aff1692e5164010bcbd1c8237f4cac69b3b5ae60945b3c4e4e93464974a8bd"
+}

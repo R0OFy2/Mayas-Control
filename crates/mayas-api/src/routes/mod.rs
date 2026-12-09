@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod auth;
+pub mod catalog;
 pub mod clients;
 pub mod health;
 pub mod me;
@@ -110,6 +111,63 @@ pub fn router() -> Router<AppState> {
             "/files/{id}",
             get(clients::download).delete(clients::delete_file),
         )
+        // Catálogo
+        .route(
+            "/catalog/categories",
+            get(catalog::list_categories).post(catalog::create_category),
+        )
+        .route(
+            "/catalog/categories/{id}",
+            put(catalog::update_category).delete(catalog::delete_category),
+        )
+        .route(
+            "/catalog/brands",
+            get(catalog::list_brands).post(catalog::create_brand),
+        )
+        .route("/catalog/brands/{id}", delete(catalog::delete_brand))
+        .route(
+            "/catalog/resources",
+            get(catalog::list_resources).post(catalog::create_resource),
+        )
+        .route(
+            "/catalog/resources/{id}",
+            put(catalog::update_resource).delete(catalog::delete_resource),
+        )
+        .route(
+            "/catalog/services",
+            get(catalog::list_services).post(catalog::create_service),
+        )
+        .route("/catalog/services/bulk", post(catalog::bulk_services))
+        .route(
+            "/catalog/services/{id}",
+            get(catalog::get_service)
+                .put(catalog::update_service)
+                .delete(catalog::delete_service),
+        )
+        .route(
+            "/catalog/services/{id}/photo",
+            post(catalog::service_photo).layer(axum::extract::DefaultBodyLimit::max(
+                crate::storage::MAX_UPLOAD + 64 * 1024,
+            )),
+        )
+        .route(
+            "/catalog/products",
+            get(catalog::list_products).post(catalog::create_product),
+        )
+        .route("/catalog/products/bulk", post(catalog::bulk_products))
+        .route(
+            "/catalog/products/{id}",
+            get(catalog::get_product)
+                .put(catalog::update_product)
+                .delete(catalog::delete_product),
+        )
+        .route(
+            "/catalog/products/{id}/photo",
+            post(catalog::product_photo).layer(axum::extract::DefaultBodyLimit::max(
+                crate::storage::MAX_UPLOAD + 64 * 1024,
+            )),
+        )
+        .route("/catalog/import", post(catalog::import))
         // Auditoria
         .route("/audit", get(audit::search))
 }

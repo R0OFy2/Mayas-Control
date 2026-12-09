@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products SET brand_id = NULL WHERE brand_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "979f3a033afe3efb7b7eba22ead0918590e9e3fba46bff6ecee22ca8c831d84b"
+}

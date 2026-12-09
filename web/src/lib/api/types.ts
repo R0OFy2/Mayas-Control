@@ -76,3 +76,29 @@ export type LedgerRow = { id: string; wallet: 'credit' | 'cashback' | 'debt'; am
 export type FileRow = { id: string; kind: string; name: string; content_type: string; size_bytes: number; created_at: string };
 export type DuplicatePair = { a: Client; b: Client; reasons: string[] };
 export type ImportReport = { created: number; skipped_duplicates: number; errors: { row: number; message: string }[] };
+
+export type Category = { id: string; kind: 'service' | 'product'; name: string; color: string | null; sort_order: number; items: number; version: number };
+export type Brand = { id: string; name: string; products: number };
+export type Resource = { id: string; unit_id: string | null; name: string; kind: 'station' | 'room' | 'equipment'; quantity: number; active: boolean; version: number };
+export type Fiscal = { service_code?: string | null; municipal_code?: string | null; cnae?: string | null; nbs?: string | null; ncm?: string | null; cest?: string | null; cfop?: string | null; approx_tax_bp?: number | null };
+export type Service = {
+	id: string; category_id: string | null; name: string; description: string; price_type: 'fixed' | 'from' | 'on_request';
+	price_cents: number; additional_cost_cents: number; duration_min: number; processing_min: number; processing_offset_min: number;
+	commission_kind: 'percent' | 'fixed'; commission_bp: number; commission_cents: number; commission_deducts_cost: boolean;
+	bookable_online: boolean; photo_file_id: string | null; pre_care: string; post_care: string; return_days: number | null;
+	return_message: string; fiscal: Fiscal; active: boolean; sort_order: number; products_cost_cents: number; created_at: string; version: number;
+};
+export type ServicePro = {
+	professional_id: string; professional_name?: string | null; enabled: boolean; price_cents: number | null; duration_min: number | null;
+	additional_cost_cents: number | null; commission_bp: number | null; bookable_online: boolean | null;
+	effective?: { price_cents: number; duration_min: number; additional_cost_cents: number; bookable_online: boolean };
+};
+export type ServiceProduct = { product_id: string; name: string; measure: string; qty_milli: number; cost_cents: number };
+export type Margin = { price_cents: number; products_cents: number; additional_cost_cents: number; commission_cents: number; fee_cents: number; margin_cents: number; margin_bp: number };
+export type ServiceDetail = Service & { public_price: string; professionals: ServicePro[]; products: ServiceProduct[]; resource_ids: string[]; margin: Margin | null };
+export type Product = {
+	id: string; category_id: string | null; brand_id: string | null; brand_name: string | null; name: string; description: string;
+	sale_price_cents: number; cost_cents: number; professional_price_cents: number | null; measure: 'g' | 'ml' | 'un';
+	content_milli: number; min_stock_milli: number; barcode: string | null; sku: string | null; sellable: boolean; for_use: boolean;
+	commission_bp: number; photo_file_id: string | null; fiscal: Fiscal; active: boolean; used_by_services: number; created_at: string; version: number;
+};
