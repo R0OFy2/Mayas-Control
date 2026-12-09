@@ -1,3 +1,8 @@
+<script lang="ts" module>
+	// Vários inspetores na mesma tela: a classe só sai quando nenhum está aberto.
+	let openCount = 0;
+</script>
+
 <script lang="ts">
 	// Inspetor lateral de 420 px, não bloqueante (seção 3.2): a tela de fundo
 	// continua usável. Esc fecha.
@@ -28,8 +33,16 @@
 	}
 
 	$effect(() => {
-		document.documentElement.classList.toggle('insp-open', open);
-		return () => document.documentElement.classList.remove('insp-open');
+		if (!open) return;
+		openCount++;
+		document.documentElement.classList.add('insp-open');
+		return () => {
+			openCount--;
+			if (openCount <= 0) {
+				openCount = 0;
+				document.documentElement.classList.remove('insp-open');
+			}
+		};
 	});
 
 	function onkey(e: KeyboardEvent) {

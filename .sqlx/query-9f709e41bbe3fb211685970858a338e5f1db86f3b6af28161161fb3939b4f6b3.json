@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stock_balances (tenant_id, unit_id, product_id, qty_milli) VALUES ($1, $2, $3, 0)\n         ON CONFLICT (tenant_id, unit_id, product_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9f709e41bbe3fb211685970858a338e5f1db86f3b6af28161161fb3939b4f6b3"
+}

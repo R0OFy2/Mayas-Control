@@ -20,6 +20,7 @@ pub mod pix;
 pub mod sales;
 pub mod schedule;
 pub mod settings;
+pub mod stock;
 pub mod version;
 
 pub use id::*;

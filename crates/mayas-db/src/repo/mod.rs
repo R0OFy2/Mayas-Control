@@ -13,6 +13,7 @@ pub mod notifications;
 pub mod orders;
 pub mod pix;
 pub mod professionals;
+pub mod purchases;
 pub mod sessions;
 pub mod stock;
 pub mod subscriptions;

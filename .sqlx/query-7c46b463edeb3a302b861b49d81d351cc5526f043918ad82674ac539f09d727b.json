@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT qty_milli FROM stock_balances WHERE unit_id = $1 AND product_id = $2 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stock_balances",
+            "name": "qty_milli"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7c46b463edeb3a302b861b49d81d351cc5526f043918ad82674ac539f09d727b"
+}

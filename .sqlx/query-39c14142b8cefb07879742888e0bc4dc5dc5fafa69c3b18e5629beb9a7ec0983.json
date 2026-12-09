@@ -1,0 +1,251 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.unit_id, un.name AS unit_name, m.product_id, p.name AS product_name, p.measure, m.qty_milli,\n                  m.reason, m.unit_cost_cents, m.order_id, o.number AS \"order_number?\", m.purchase_id,\n                  pu.number AS \"purchase_number?\", pr.display_name AS \"professional_name?\", m.lot, m.expires_on, m.notes,\n                  u.full_name AS \"created_by_name?\", m.created_at\n           FROM stock_movements m\n           JOIN products p ON p.id = m.product_id\n           JOIN units un ON un.id = m.unit_id\n           LEFT JOIN orders o ON o.id = m.order_id\n           LEFT JOIN purchases pu ON pu.id = m.purchase_id\n           LEFT JOIN professionals pr ON pr.id = m.professional_id\n           LEFT JOIN users u ON u.id = m.created_by\n           WHERE ($1::uuid IS NULL OR m.product_id = $1)\n             AND ($2::uuid IS NULL OR m.unit_id = $2)\n             AND ($3::text IS NULL OR m.reason = $3)\n             AND ($4::uuid IS NULL OR m.purchase_id = $4)\n             AND ($5::date IS NULL OR (m.created_at AT TIME ZONE $7)::date >= $5)\n             AND ($6::date IS NULL OR (m.created_at AT TIME ZONE $7)::date <= $6)\n           ORDER BY m.created_at DESC, m.id DESC\n           LIMIT LEAST(COALESCE($8::bigint, 300), 1000)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "unit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "product_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "unit_cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "unit_cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "purchase_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "purchase_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "purchase_number?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "purchases",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "lot",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "lot"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Date",
+        "Date",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "39c14142b8cefb07879742888e0bc4dc5dc5fafa69c3b18e5629beb9a7ec0983"
+}

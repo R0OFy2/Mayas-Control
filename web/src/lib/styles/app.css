@@ -379,6 +379,7 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .fin-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .fin-bar .inp{width:auto}
 .fin-bar .grow{flex:1;min-width:180px}
+.fin-bar .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.fin-bar .seg button{flex:none}
 .tbl tr.off td{color:var(--text2)}
 .tbl tr.off td:first-child{text-decoration:line-through}
 .count{display:grid;grid-template-columns:1fr 150px;gap:8px 12px;align-items:center}

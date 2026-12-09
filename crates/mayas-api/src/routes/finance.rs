@@ -448,6 +448,23 @@ async fn closing_guard(ctx: &mut Ctx, id: Uuid) -> ApiResult<()> {
     Ok(())
 }
 
+/// Conta a pagar de compra muda pela compra (valor e cancelamento).
+async fn purchase_guard(ctx: &mut Ctx, id: Uuid) -> ApiResult<()> {
+    let n: Option<i32> = sqlx::query_scalar(
+        "SELECT p.number FROM transactions t JOIN purchases p ON p.id = t.purchase_id WHERE t.id = $1",
+    )
+    .bind(id)
+    .fetch_optional(ctx.tx.conn())
+    .await
+    .map_err(mayas_db::DbError::from)?;
+    if let Some(n) = n {
+        return Err(ApiError::rule(format!(
+            "Esta conta veio da compra nº {n}. Para mudar valor ou cancelar, cancele a compra no Estoque."
+        )));
+    }
+    Ok(())
+}
+
 /// Caixa do operador em que um lançamento em dinheiro deve entrar.
 pub(crate) async fn cash_link(
     ctx: &mut Ctx,
@@ -663,6 +680,7 @@ async fn editable(ctx: &mut Ctx, today: Date, id: Uuid, rules: &FinanceRules) ->
         .await?
         .ok_or(ApiError::NotFound)?;
     closing_guard(ctx, id).await?;
+    purchase_guard(ctx, id).await?;
     if e.order_id.is_some() {
         return Err(ApiError::rule(
             "Lançamento de comanda muda pela comanda: reabra a comanda para corrigir.",
@@ -898,6 +916,7 @@ pub async fn cancel_entry(
         .await?
         .ok_or(ApiError::NotFound)?;
     closing_guard(&mut ctx, id).await?;
+    purchase_guard(&mut ctx, id).await?;
     if e.order_id.is_some() {
         return Err(ApiError::rule(
             "Lançamento de comanda sai pela comanda: reabra ou cancele a comanda.",

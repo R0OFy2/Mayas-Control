@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.product_id, p.name AS product_name, p.measure, p.content_milli, i.qty_milli,\n                  i.unit_cost_cents, i.extras_cents, i.total_cents, i.lot, i.expires_on\n           FROM purchase_items i JOIN products p ON p.id = i.product_id\n           WHERE i.purchase_id = $1 ORDER BY i.sort_order, i.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "product_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "content_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "unit_cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "unit_cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "extras_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "extras_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "total_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "total_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "lot",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "lot"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "purchase_items",
+            "name": "expires_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "bf33ee4c988c352f58299b1f18a635a6671af576d8376975a25386e82d986a52"
+}

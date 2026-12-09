@@ -81,3 +81,11 @@ export const duration = (min: number) => {
 	const h = Math.floor(min / 60), m = min % 60;
 	return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m} min`;
 };
+
+/** Quantidade na unidade de consumo: "1,5 kg", "250 ml", "3 un". */
+export function measureQty(milli: number, measure: string): string {
+	const big = Math.abs(milli) >= 1_000_000;
+	if (measure === 'g' && big) return `${qty(milli / 1000)} kg`;
+	if (measure === 'ml' && big) return `${qty(milli / 1000)} l`;
+	return `${qty(milli)} ${measure}`;
+}

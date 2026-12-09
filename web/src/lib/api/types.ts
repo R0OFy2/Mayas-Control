@@ -253,3 +253,29 @@ export type PublicClosing = {
 	lines: { date: string; kind: string; description: string; amount_cents: number; steps: CommissionStep[] | null }[];
 	advances: AdvanceRow[]; signed_at: string | null; signed_name: string | null; signature: string | null; content_hash: string;
 };
+export type StockPosition = {
+	product_id: string; name: string; brand_name: string | null; measure: 'g' | 'ml' | 'un'; content_milli: number; cost_cents: number;
+	sale_price_cents: number; min_stock_milli: number; sellable: boolean; for_use: boolean; barcode: string | null; qty_milli: number;
+	value_cents: number; last_purchase_at: string | null; out_30d_milli: number;
+};
+export type StockMovement = {
+	id: string; unit_id: string; unit_name: string; product_id: string; product_name: string; measure: string; qty_milli: number;
+	reason: 'sale' | 'consumption' | 'purchase' | 'adjust' | 'reversal' | 'transfer' | 'loss' | 'internal_sale'; unit_cost_cents: number;
+	order_id: string | null; order_number: number | null; purchase_id: string | null; purchase_number: number | null;
+	professional_name: string | null; lot: string; expires_on: string | null; notes: string; created_by_name: string | null; created_at: string;
+};
+export type Supplier = {
+	id: string; name: string; document: string | null; phone: string | null; email: string | null; contact: string; notes: string;
+	active: boolean; purchases: number; version: number;
+};
+export type Purchase = {
+	id: string; number: number; unit_id: string; unit_name: string; supplier_id: string | null; supplier_name: string | null; document: string;
+	issued_on: string; status: 'draft' | 'received' | 'cancelled'; items_cents: number; freight_cents: number; other_cents: number;
+	discount_cents: number; total_cents: number; update_cost: boolean; notes: string; item_count: number; open_cents: number; paid_cents: number;
+	received_at: string | null; received_by_name: string | null; cancel_reason: string | null; created_by_name: string | null; created_at: string; version: number;
+};
+export type PurchaseItem = {
+	id: string; product_id: string; product_name: string; measure: string; content_milli: number; qty_milli: number; unit_cost_cents: number;
+	extras_cents: number; total_cents: number; lot: string; expires_on: string | null;
+};
+export type PurchaseDetail = Purchase & { items: PurchaseItem[]; payables: Entry[] };

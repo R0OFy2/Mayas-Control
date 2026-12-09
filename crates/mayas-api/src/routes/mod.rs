@@ -11,6 +11,7 @@ pub mod me;
 pub mod orders;
 pub mod seed;
 pub mod settings;
+pub mod stock;
 pub mod team;
 
 use axum::Router;
@@ -319,6 +320,30 @@ pub fn router() -> Router<AppState> {
             "/public/commission-receipt/{token}/sign",
             post(commissions::public_sign),
         )
+        // Estoque e compras
+        .route("/stock/positions", get(stock::positions))
+        .route("/stock/movements", get(stock::movements))
+        .route("/stock/adjustments", post(stock::adjust))
+        .route("/stock/transfers", post(stock::transfer))
+        .route(
+            "/stock/suppliers",
+            get(stock::suppliers).post(stock::create_supplier),
+        )
+        .route(
+            "/stock/suppliers/{id}",
+            put(stock::update_supplier).delete(stock::delete_supplier),
+        )
+        .route(
+            "/stock/purchases",
+            get(stock::purchases).post(stock::create_purchase),
+        )
+        .route("/stock/purchases/split", get(stock::split))
+        .route(
+            "/stock/purchases/{id}",
+            get(stock::purchase).put(stock::update_purchase),
+        )
+        .route("/stock/purchases/{id}/receive", post(stock::receive))
+        .route("/stock/purchases/{id}/cancel", post(stock::cancel))
         // Auditoria
         .route("/audit", get(audit::search))
 }
