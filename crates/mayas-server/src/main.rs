@@ -1,28 +1,74 @@
 //! Binário do Mayas Control.
 //!
-//! Variáveis de ambiente:
-//! - `DATABASE_URL` (obrigatória)
-//! - `BIND_ADDR` (padrão `0.0.0.0:8080`)
-//! - `DATABASE_MAX_CONNECTIONS` (padrão 10)
-//! - `RUN_MIGRATIONS` (padrão `true`)
-//! - `LOG_FORMAT` = `json` | `pretty` (padrão `pretty`)
-//! - `RUST_LOG` (padrão `info,mayas=debug`)
+//! Uso:
+//! - `mayas-server` roda em primeiro plano (console).
+//! - `mayas-server service install|uninstall|start|stop` gerencia o serviço
+//!   do Windows (só no Windows; precisa de prompt de administrador).
+//!
+//! Configuração: variáveis de ambiente ou o arquivo `mayas.env` ao lado do
+//! executável (variáveis do ambiente têm precedência). Veja `config.rs`.
 
 mod config;
+#[cfg(windows)]
+mod service;
 mod spa;
+
+use std::future::Future;
 
 use anyhow::Context;
 use tokio::net::TcpListener;
 use tower_http::compression::CompressionLayer;
+use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::EnvFilter;
 
 use crate::config::Config;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let config = Config::from_env()?;
-    init_tracing(&config);
+fn main() -> anyhow::Result<()> {
+    config::load_env_file();
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => run_console(),
+        Some("service") => service_command(&args[1..]),
+        Some("--version" | "-V") => {
+            println!("mayas-server {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        Some(other) => anyhow::bail!(
+            "comando desconhecido: {other}\nuso: mayas-server [service install|uninstall|start|stop]"
+        ),
+    }
+}
 
+#[cfg(windows)]
+fn service_command(args: &[String]) -> anyhow::Result<()> {
+    service::command(args)
+}
+
+#[cfg(not(windows))]
+fn service_command(_args: &[String]) -> anyhow::Result<()> {
+    anyhow::bail!(
+        "o modo serviço só existe no Windows; aqui rode `mayas-server` direto (systemd, etc.)"
+    )
+}
+
+fn run_console() -> anyhow::Result<()> {
+    let config = Config::from_env()?;
+    let _guard = init_tracing(&config)?;
+    runtime()?.block_on(serve(config, shutdown_signal()))
+}
+
+pub(crate) fn runtime() -> anyhow::Result<tokio::runtime::Runtime> {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .context("falha ao iniciar o runtime")
+}
+
+/// Conecta, migra e serve até `shutdown` completar.
+pub(crate) async fn serve(
+    config: Config,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> anyhow::Result<()> {
     let pool = mayas_db::connect(&config.db)
         .await
         .context("falha ao conectar no Postgres")?;
@@ -43,19 +89,37 @@ async fn main() -> anyhow::Result<()> {
         .with_context(|| format!("falha ao abrir {}", config.bind_addr))?;
     tracing::info!(addr = %config.bind_addr, "Mayas Control no ar");
     axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(shutdown)
         .await?;
+    tracing::info!("encerrado");
     Ok(())
 }
 
-fn init_tracing(config: &Config) {
+/// Logs no console ou, com `LOG_DIR`, em arquivo diário (`mayas.log.AAAA-MM-DD`).
+/// O guard precisa viver até o fim do processo para não perder linhas.
+pub(crate) fn init_tracing(config: &Config) -> anyhow::Result<Option<WorkerGuard>> {
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info,mayas=debug,tower_http=info"));
     let builder = tracing_subscriber::fmt().with_env_filter(filter);
-    if config.json_logs {
-        builder.json().init();
+    if let Some(dir) = &config.log_dir {
+        std::fs::create_dir_all(dir)
+            .with_context(|| format!("falha ao criar a pasta de logs {}", dir.display()))?;
+        let appender = tracing_appender::rolling::daily(dir, "mayas.log");
+        let (writer, guard) = tracing_appender::non_blocking(appender);
+        let builder = builder.with_writer(writer).with_ansi(false);
+        if config.json_logs {
+            builder.json().init();
+        } else {
+            builder.init();
+        }
+        Ok(Some(guard))
     } else {
-        builder.init();
+        if config.json_logs {
+            builder.json().init();
+        } else {
+            builder.init();
+        }
+        Ok(None)
     }
 }
 

@@ -1,0 +1,4 @@
+# CRT estático no Windows: o .exe roda no Windows Server 2016 sem precisar
+# instalar o Visual C++ Redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
