@@ -2,7 +2,7 @@
 
 use utoipa::OpenApi;
 
-use crate::routes::{audit, auth, health, me, settings, team};
+use crate::routes::{audit, auth, clients, health, me, settings, team};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -43,6 +43,32 @@ use crate::routes::{audit, auth, health, me, settings, team};
         team::update_professional,
         team::delete_professional,
         audit::search,
+        clients::list,
+        clients::create,
+        clients::get,
+        clients::update,
+        clients::delete,
+        clients::tags,
+        clients::bulk_tag,
+        clients::duplicates,
+        clients::merge,
+        clients::consents,
+        clients::record_consent,
+        clients::export,
+        clients::anonymize,
+        clients::notes,
+        clients::add_note,
+        clients::delete_note,
+        clients::sheets,
+        clients::add_sheet,
+        clients::update_sheet,
+        clients::ledger,
+        clients::adjust_ledger,
+        clients::files,
+        clients::upload,
+        clients::download,
+        clients::delete_file,
+        clients::import,
     ),
     components(schemas(health::Health))
 )]

@@ -1,0 +1,136 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.professional_id, p.display_name AS \"professional_name?\", s.title, s.formula,\n                  s.products AS \"products: Json<serde_json::Value>\", s.processing_minutes, s.notes,\n                  s.applied_on, s.version\n           FROM technical_sheets s LEFT JOIN professionals p ON p.id = s.professional_id\n           WHERE s.client_id = $1 AND s.deleted_at IS NULL\n           ORDER BY s.applied_on DESC, s.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "formula",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "formula"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "products: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "products"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "processing_minutes",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "processing_minutes"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "applied_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "applied_on"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "technical_sheets",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f3a36c21b7c4b0fad5d0e6fb8b7b88095b295da3cea969a7c1095b64875565e0"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE technical_sheets SET professional_id = $3, title = $4, formula = $5, products = $6,\n                       processing_minutes = $7, notes = $8, applied_on = $9\n                   WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int4",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c0da2ca3297ff870304f5a1dfc02036200d8bdaac21ecbf99cbd639d336974ac"
+}

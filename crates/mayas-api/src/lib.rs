@@ -10,6 +10,7 @@ mod error;
 pub mod extract;
 mod openapi;
 mod routes;
+pub mod storage;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -34,6 +35,8 @@ pub struct ApiConfig {
     pub trial_days: i64,
     /// Domínio base da página pública (`<slug>.<domínio>`).
     pub public_domain: String,
+    /// Pasta dos arquivos enviados (fotos, documentos).
+    pub storage_dir: std::path::PathBuf,
 }
 
 impl Default for ApiConfig {
@@ -42,6 +45,7 @@ impl Default for ApiConfig {
             cookie_secure: true,
             trial_days: 14,
             public_domain: "mayascontrol.com.br".into(),
+            storage_dir: std::env::temp_dir().join("mayas-files"),
         }
     }
 }
@@ -53,6 +57,7 @@ pub struct AppState {
     pub version: &'static str,
     pub config: Arc<ApiConfig>,
     pub login_limiter: Arc<auth::Limiter>,
+    pub storage: storage::Storage,
 }
 
 impl AppState {
@@ -61,6 +66,7 @@ impl AppState {
         Self {
             pool,
             version,
+            storage: storage::Storage::local(config.storage_dir.clone()),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
         }

@@ -49,6 +49,8 @@ impl Config {
                     .unwrap_or(14),
                 public_domain: std::env::var("PUBLIC_DOMAIN")
                     .unwrap_or_else(|_| "mayascontrol.com.br".into()),
+                storage_dir: std::env::var("STORAGE_DIR")
+                    .map_or_else(|_| std::path::PathBuf::from("data/arquivos"), Into::into),
             },
             log_dir,
         })

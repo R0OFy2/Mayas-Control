@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod auth;
+pub mod clients;
 pub mod health;
 pub mod me;
 pub mod seed;
@@ -63,6 +64,51 @@ pub fn router() -> Router<AppState> {
             get(team::get_professional)
                 .put(team::update_professional)
                 .delete(team::delete_professional),
+        )
+        // Clientes
+        .route("/clients", get(clients::list).post(clients::create))
+        .route("/clients/tags", get(clients::tags))
+        .route("/clients/bulk-tag", post(clients::bulk_tag))
+        .route("/clients/duplicates", get(clients::duplicates))
+        .route("/clients/import", post(clients::import))
+        .route(
+            "/clients/{id}",
+            get(clients::get)
+                .put(clients::update)
+                .delete(clients::delete),
+        )
+        .route("/clients/{id}/merge", post(clients::merge))
+        .route("/clients/{id}/export", get(clients::export))
+        .route("/clients/{id}/anonymize", post(clients::anonymize))
+        .route(
+            "/clients/{id}/consents",
+            get(clients::consents).post(clients::record_consent),
+        )
+        .route(
+            "/clients/{id}/notes",
+            get(clients::notes).post(clients::add_note),
+        )
+        .route("/clients/{id}/notes/{note}", delete(clients::delete_note))
+        .route(
+            "/clients/{id}/sheets",
+            get(clients::sheets).post(clients::add_sheet),
+        )
+        .route("/clients/{id}/sheets/{sheet}", put(clients::update_sheet))
+        .route(
+            "/clients/{id}/ledger",
+            get(clients::ledger).post(clients::adjust_ledger),
+        )
+        .route(
+            "/clients/{id}/files",
+            get(clients::files)
+                .post(clients::upload)
+                .layer(axum::extract::DefaultBodyLimit::max(
+                    crate::storage::MAX_UPLOAD + 64 * 1024,
+                )),
+        )
+        .route(
+            "/files/{id}",
+            get(clients::download).delete(clients::delete_file),
         )
         // Auditoria
         .route("/audit", get(audit::search))

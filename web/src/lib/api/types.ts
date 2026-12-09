@@ -47,3 +47,32 @@ export type AuditEntry = {
 };
 
 export type Notification = { id: string; event: string; title: string; body: string; link: string | null; read_at: string | null; created_at: string };
+
+export type Address = { cep?: string; street?: string; number?: string; complement?: string; district?: string; city?: string; state?: string };
+
+export type Client = {
+	id: string; full_name: string; nickname: string | null; phone: string | null; phone2: string | null;
+	email: string | null; birthday: string | null; gender: string | null; document: string | null; rg: string | null;
+	address: Address; instagram: string | null; facebook: string | null; profession: string | null;
+	referred_by_id: string | null; guardian_id: string | null; tags: string[]; default_discount_bp: number;
+	notes: string; origin: string; blocked: boolean; anonymized_at: string | null; created_at: string; version: number;
+};
+export type Balances = { credit_cents: number; cashback_cents: number; debt_cents: number };
+export type ClientMetrics = {
+	days_since_last_visit: number | null; visits: number; revenue_cents: number; average_ticket_cents: number;
+	cancellation_rate_bp: number; return_rate_bp: number;
+};
+export type Note = { id: string; author_id: string | null; author_name: string | null; body: string; pinned: boolean; created_at: string };
+export type Sheet = {
+	id: string; professional_id: string | null; professional_name: string | null; title: string; formula: string;
+	products: { name: string; qty: string }[]; processing_minutes: number | null; notes: string; applied_on: string; version: number;
+};
+export type ConsentState = { purpose: string; label: string; granted: boolean };
+export type ClientDetail = Client & {
+	balances: Balances; metrics: ClientMetrics; dependents: Client[]; guardian: Client | null; referred_by: Client | null;
+	last_sheet: Sheet | null; pinned_notes: Note[]; consents: ConsentState[];
+};
+export type LedgerRow = { id: string; wallet: 'credit' | 'cashback' | 'debt'; amount_cents: number; expires_on: string | null; reason: string; source_type: string | null; created_at: string };
+export type FileRow = { id: string; kind: string; name: string; content_type: string; size_bytes: number; created_at: string };
+export type DuplicatePair = { a: Client; b: Client; reasons: string[] };
+export type ImportReport = { created: number; skipped_duplicates: number; errors: { row: number; message: string }[] };
