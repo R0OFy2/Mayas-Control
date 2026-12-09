@@ -365,3 +365,25 @@ button.li:hover{background:var(--fill)}
 @media (max-width:700px){.md{min-height:64px;padding:6px}.md .sec{display:none}}
 .ag-date{width:auto}
 @media (max-width:700px){.ag-date{display:none}}
+/* financeiro e caixa */
+.kpi{display:grid;gap:2px;padding:14px 16px;border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow);border:0;text-align:left;color:inherit;font:inherit}
+:root[data-mode=dark] .kpi{box-shadow:0 0 0 1px var(--sep)}
+button.kpi{cursor:pointer}
+button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi small{font-size:12px;color:var(--text2)}
+.kpi.alert .v{color:var(--danger)}
+.neg{color:var(--danger)}
+.pos{color:var(--st-fat)}
+.fin-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.fin-bar .inp{width:auto}
+.fin-bar .grow{flex:1;min-width:180px}
+.tbl tr.off td{color:var(--text2)}
+.tbl tr.off td:first-child{text-decoration:line-through}
+.count{display:grid;grid-template-columns:1fr 150px;gap:8px 12px;align-items:center}
+.count .inp{text-align:right}
+.diff{font-variant-numeric:tabular-nums;font-weight:600}
+.qr{display:grid;justify-items:center;gap:8px;padding:12px;border-radius:var(--r-card);background:#fff;color:#000}
+.qr svg{width:200px;height:200px}
+.copy{display:flex;gap:6px;width:100%}
+.copy .inp{flex:1;font-size:12px;font-family:ui-monospace,monospace}

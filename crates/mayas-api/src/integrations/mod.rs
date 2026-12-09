@@ -3,3 +3,4 @@
 //! (decisões em aberto da seção 10.3).
 
 pub mod messaging;
+pub mod pix;

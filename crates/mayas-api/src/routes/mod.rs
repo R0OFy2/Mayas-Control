@@ -1,8 +1,10 @@
 pub mod agenda;
 pub mod audit;
 pub mod auth;
+pub mod cash;
 pub mod catalog;
 pub mod clients;
+pub mod finance;
 pub mod health;
 pub mod me;
 pub mod orders;
@@ -216,7 +218,62 @@ pub fn router() -> Router<AppState> {
         .route("/orders/{id}/reopen", post(orders::reopen))
         .route("/orders/{id}/receipt", post(orders::receipt))
         .route("/public/receipt/{token}", get(orders::public_receipt))
-        .route("/finance/payment-methods", get(orders::payment_methods))
+        // Financeiro
+        .route(
+            "/finance/accounts",
+            get(finance::accounts).post(finance::create_account),
+        )
+        .route(
+            "/finance/accounts/{id}",
+            put(finance::update_account).delete(finance::delete_account),
+        )
+        .route(
+            "/finance/payment-methods",
+            get(finance::payment_methods).post(finance::create_method),
+        )
+        .route(
+            "/finance/payment-methods/{id}",
+            put(finance::update_method).delete(finance::delete_method),
+        )
+        .route(
+            "/finance/categories",
+            get(finance::categories).post(finance::create_category),
+        )
+        .route(
+            "/finance/categories/{id}",
+            put(finance::update_category).delete(finance::delete_category),
+        )
+        .route(
+            "/finance/entries",
+            get(finance::entries).post(finance::create_entry),
+        )
+        .route(
+            "/finance/entries/{id}",
+            get(finance::entry)
+                .put(finance::update_entry)
+                .delete(finance::cancel_entry),
+        )
+        .route("/finance/entries/{id}/settle", post(finance::settle))
+        .route("/finance/entries/{id}/unsettle", post(finance::unsettle))
+        .route("/finance/entries/{id}/check", post(finance::check_entry))
+        .route("/finance/transfers", post(finance::transfer))
+        .route("/finance/summary", get(finance::summary))
+        .route(
+            "/finance/settings",
+            get(finance::get_settings).put(finance::put_settings),
+        )
+        .route("/orders/{id}/pix", post(finance::create_pix))
+        .route("/pix/charges/{id}", get(finance::get_pix))
+        .route("/pix/charges/{id}/simulate", post(finance::simulate_pix))
+        .route("/public/pix/webhook", post(finance::pix_webhook))
+        // Caixa
+        .route("/cash/current", get(cash::current))
+        .route("/cash/sessions", get(cash::list).post(cash::open))
+        .route("/cash/sessions/{id}", get(cash::get))
+        .route("/cash/sessions/{id}/moves", post(cash::add_move))
+        .route("/cash/sessions/{id}/close", post(cash::close))
+        .route("/cash/sessions/{id}/check", post(cash::check))
+        .route("/cash/sessions/{id}/reopen", post(cash::reopen))
         // Auditoria
         .route("/audit", get(audit::search))
 }

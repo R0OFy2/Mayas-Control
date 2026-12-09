@@ -333,6 +333,8 @@ const GLOBAL_TABLES: &[&str] = &[
     "tenant_directory",
     "sessions",
     "public_tokens",
+    // Webhook Pix chega sem sessão: txid → salão.
+    "pix_directory",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]

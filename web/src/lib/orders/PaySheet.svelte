@@ -1,20 +1,61 @@
 <script lang="ts">
 	// Folha de pagamento (CM-02 a CM-04): gorjeta, várias formas, parcelas,
 	// crédito e cashback do cliente, troco e débito.
-	import { ApiError, post } from '#lib/api/client.ts';
-	import type { OrderDetail, PaymentMethod } from '#lib/api/types.ts';
+	import { ApiError, get, post } from '#lib/api/client.ts';
+	import type { FinSettings, OrderDetail, PaymentMethod, PixCharge } from '#lib/api/types.ts';
+	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { brl, moneyInput, parseMoney } from '#lib/format.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 
 	let { order, methods, open = $bindable(false), onbilled }: { order: OrderDetail; methods: PaymentMethod[]; open: boolean; onbilled: (d: OrderDetail) => void } = $props();
 
-	type Pay = { kind: 'method' | 'credit' | 'cashback'; method?: PaymentMethod; amount: number; installments: number; payer: string };
+	type Pay = { kind: 'method' | 'credit' | 'cashback'; method?: PaymentMethod; amount: number; installments: number; payer: string; charge?: PixCharge };
 	let pays = $state<Pay[]>([]);
 	let tips = $state<Record<string, number>>({});
 	let leaveDebt = $state(false);
 	let sendReceipt = $state(true);
 	let busy = $state(false);
 	let error = $state('');
+
+	let pixCfg = $state<FinSettings | null>(null);
+	$effect(() => {
+		if (open && !pixCfg) get<FinSettings>('/finance/settings').then((c) => (pixCfg = c)).catch(() => {});
+	});
+	// Acompanha as cobranças Pix pendentes enquanto a folha está aberta.
+	$effect(() => {
+		if (!open || !pays.some((p) => p.charge?.status === 'pending')) return;
+		const t = setInterval(async () => {
+			for (const p of pays) {
+				if (p.charge?.status !== 'pending') continue;
+				const c = await get<PixCharge>(`/pix/charges/${p.charge.id}`).catch(() => null);
+				if (c && c.status !== p.charge.status) {
+					p.charge = c;
+					if (c.status === 'paid') toasts.show(`Pix de ${brl(c.amount_cents)} recebido${c.payer_name ? ` de ${c.payer_name}` : ''}`);
+				}
+			}
+		}, 2500);
+		return () => clearInterval(t);
+	});
+	async function makePix(p: Pay) {
+		if (!p.method || p.amount <= 0) return;
+		pixBusy = true;
+		error = '';
+		try {
+			p.charge = await post<PixCharge>(`/orders/${order.id}/pix`, { method_id: p.method.id, amount_cents: p.amount });
+		} catch (e) {
+			error = e instanceof ApiError ? e.message : 'Não foi possível gerar o Pix.';
+		} finally {
+			pixBusy = false;
+		}
+	}
+	async function simulate(p: Pay) {
+		if (!p.charge) return;
+		p.charge = await post<PixCharge>(`/pix/charges/${p.charge.id}/simulate`, {}).catch((e) => {
+			toasts.error(e);
+			return p.charge;
+		});
+	}
+	let pixBusy = $state(false);
 
 	$effect(() => {
 		if (open) {
@@ -60,7 +101,8 @@
 				version: order.version,
 				tips: Object.entries(tips).filter(([, v]) => v > 0).map(([professional_id, amount_cents]) => ({ professional_id, amount_cents })),
 				payments: pays.filter((p) => p.amount > 0).map((p) => ({
-					kind: p.kind, method_id: p.method?.id ?? null, amount_cents: p.amount, installments: p.installments, payer_name: p.payer || null
+					kind: p.kind, method_id: p.method?.id ?? null, amount_cents: p.amount, installments: p.installments, payer_name: p.payer || null,
+					pix_charge_id: p.charge?.status === 'paid' ? p.charge.id : null
 				})),
 				leave_debt: leaveDebt && rest > 0,
 				send_receipt: sendReceipt
@@ -129,14 +171,39 @@
 						class="inp"
 						inputmode="decimal"
 						aria-label="Valor"
+						disabled={!!p.charge && p.charge.status !== 'expired'}
 						value={moneyInput(p.amount)}
 						onchange={(e) => {
 							p.amount = Math.max(0, parseMoney(e.currentTarget.value) ?? 0);
 							e.currentTarget.value = moneyInput(p.amount);
 						}}
 					/>
-					<button class="btn icon ghost" onclick={() => pays.splice(ix, 1)} aria-label="Remover forma"><Icon name="x" /></button>
+					<button class="btn icon ghost" onclick={() => pays.splice(ix, 1)} aria-label="Remover forma" disabled={p.charge?.status === 'paid'}><Icon name="x" /></button>
 				</div>
+				{#if p.method?.kind === 'pix'}
+					<div class="li" style="display:block">
+						{#if !p.charge || p.charge.status === 'expired'}
+							<button class="btn" disabled={pixBusy || p.amount <= 0} onclick={() => makePix(p)}><Icon name="qr" />{p.charge ? 'Gerar novo QR (o anterior expirou)' : 'Gerar QR Pix'}</button>
+							<span class="help" style="margin-left:8px">ou confirme que o cliente pagou na sua chave</span>
+						{:else if p.charge.status === 'pending'}
+							<div class="qr">
+								<!-- eslint-disable-next-line svelte/no-at-html-tags -- SVG gerado pelo servidor a partir do código Pix -->
+								{@html p.charge.qr_svg}
+								<span style="font-size:13px">Aguardando pagamento de {brl(p.charge.amount_cents)}…</span>
+							</div>
+							<div class="copy" style="margin-top:8px">
+								<input class="inp" readonly value={p.charge.payload} aria-label="Pix copia e cola" />
+								<button class="btn" onclick={() => navigator.clipboard?.writeText(p.charge!.payload).then(() => toasts.show('Código Pix copiado'))}><Icon name="copy" />Copiar</button>
+							</div>
+							{#if pixCfg?.pix_simulated}
+								<button class="btn" style="margin-top:8px" onclick={() => simulate(p)}><Icon name="check" />Simular pagamento</button>
+								<span class="help">Banco não conectado: use para testar.</span>
+							{/if}
+						{:else}
+							<span class="tag"><i style="background:var(--st-fat)"></i>Pix recebido{p.charge.payer_name ? ` de ${p.charge.payer_name}` : ''}</span>
+						{/if}
+					</div>
+				{/if}
 			{/each}
 		</div>
 		<p class="sec" style="margin:8px 4px 0">Para dividir, toque em outra forma: ela recebe o que falta.</p>

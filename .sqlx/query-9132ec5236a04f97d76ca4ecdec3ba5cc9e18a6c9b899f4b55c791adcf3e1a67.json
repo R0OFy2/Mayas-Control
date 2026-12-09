@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_methods SET name = $2, kind = $3, fees = $4, settle_days = $5, max_installments = $6,\n               auto_settle = $7, account_id = $8, active = $9, sort_order = $10\n           WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int4",
+        "Int4",
+        "Bool",
+        "Uuid",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9132ec5236a04f97d76ca4ecdec3ba5cc9e18a6c9b899f4b55c791adcf3e1a67"
+}

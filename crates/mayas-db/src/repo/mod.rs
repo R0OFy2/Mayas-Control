@@ -4,11 +4,13 @@
 pub mod access_profiles;
 pub mod agenda;
 pub mod audit;
+pub mod cash;
 pub mod catalog;
 pub mod clients;
 pub mod finance;
 pub mod notifications;
 pub mod orders;
+pub mod pix;
 pub mod professionals;
 pub mod sessions;
 pub mod stock;

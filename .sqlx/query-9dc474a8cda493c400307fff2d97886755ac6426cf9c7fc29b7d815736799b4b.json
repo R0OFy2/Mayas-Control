@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE finance_categories SET deleted_at = now(), active = false WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9dc474a8cda493c400307fff2d97886755ac6426cf9c7fc29b7d815736799b4b"
+}

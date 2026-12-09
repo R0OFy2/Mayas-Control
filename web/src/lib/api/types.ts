@@ -177,3 +177,41 @@ export type PublicReceipt = {
 	items: { description: string; professional: string | null; qty_milli: number; gross_cents: number; net_cents: number }[];
 	subtotal_cents: number; discount_cents: number; total_cents: number; tip_cents: number; change_cents: number; debt_cents: number; payments: [string, number][];
 };
+
+// ---- Financeiro e caixa ----
+export type Account = {
+	id: string; unit_id: string | null; name: string; kind: 'cash' | 'bank' | 'acquirer' | 'other'; opening_cents: number; active: boolean;
+	balance_cents: number; forecast_cents: number; version: number;
+};
+export type FinCategory = { id: string; direction: 'in' | 'out'; name: string; parent_id: string | null; system_key: string | null; active: boolean; uses: number; version: number };
+export type Entry = {
+	id: string; kind: 'sale' | 'entry' | 'advance' | 'transfer' | 'supply' | 'bleed' | 'adjust'; direction: 'in' | 'out'; status: 'open' | 'settled' | 'cancelled';
+	description: string; category_id: string | null; category_name: string | null; account_id: string | null; account_name: string | null;
+	method_id: string | null; method_name: string | null; gross_cents: number; fee_cents: number; net_cents: number; due_on: string; competence_on: string;
+	settled_on: string | null; order_id: string | null; order_number: number | null; installment: number; installments: number; client_id: string | null;
+	client_name: string | null; professional_id: string | null; professional_name: string | null; counterparty: string; notes: string; document: string;
+	recurrence_id: string | null; transfer_id: string | null; cash_session_id: string | null; checked_at: string | null; created_by_name: string | null;
+	created_at: string; version: number;
+};
+export type FinSummary = {
+	receivable_today_cents: number; payable_today_cents: number; overdue_receivable_cents: number; overdue_payable_cents: number; overdue_count: number;
+	period_in_cents: number; period_out_cents: number; period_fees_cents: number;
+};
+export type FinOverview = { summary: FinSummary; accounts: Account[]; today: string };
+export type FinSettings = {
+	require_open_cash: boolean; backdate_days: number; lock_checked: boolean; multiple_cash: boolean; blind_close: boolean;
+	pix_key: string | null; pix_provider: string; pix_simulated: boolean;
+};
+export type CloseRow = { key: string; label: string; expected_cents: number; counted_cents: number; diff_cents: number };
+export type CashSession = {
+	id: string; unit_id: string; account_id: string; account_name: string; operator_id: string; operator_name: string; status: 'open' | 'closed';
+	opened_at: string; opening_cents: number; closed_at: string | null; closed_by_name: string | null; lines: CloseRow[]; diff_cents: number; notes: string;
+	checked_at: string | null; checked_by_name: string | null; version: number;
+};
+export type CashFlow = { key: string; label: string; in_cents: number; out_cents: number; supplies_cents: number; bleeds_cents: number; count: number };
+export type CashDetail = { session: CashSession; flows: CashFlow[]; expected_cash_cents: number | null; blind: boolean; entries: Entry[]; methods: PaymentMethod[] };
+export type CashCurrent = { detail: CashDetail | null; require_open_cash: boolean };
+export type PixCharge = {
+	id: string; txid: string; order_id: string | null; method_id: string; amount_cents: number; status: 'pending' | 'paid' | 'expired' | 'used';
+	payload: string; provider: string; expires_at: string; paid_at: string | null; end_to_end_id: string | null; payer_name: string | null; qr_svg: string;
+};

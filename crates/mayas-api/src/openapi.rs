@@ -2,7 +2,9 @@
 
 use utoipa::OpenApi;
 
-use crate::routes::{agenda, audit, auth, catalog, clients, health, me, orders, settings, team};
+use crate::routes::{
+    agenda, audit, auth, cash, catalog, clients, finance, health, me, orders, settings, team,
+};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -115,7 +117,6 @@ use crate::routes::{agenda, audit, auth, catalog, clients, health, me, orders, s
         agenda::public_accept,
         orders::list,
         orders::get,
-        orders::payment_methods,
         orders::create,
         orders::from_appointment,
         orders::update,
@@ -127,6 +128,42 @@ use crate::routes::{agenda, audit, auth, catalog, clients, health, me, orders, s
         orders::reopen,
         orders::receipt,
         orders::public_receipt,
+        finance::accounts,
+        finance::create_account,
+        finance::update_account,
+        finance::delete_account,
+        finance::payment_methods,
+        finance::create_method,
+        finance::update_method,
+        finance::delete_method,
+        finance::categories,
+        finance::create_category,
+        finance::update_category,
+        finance::delete_category,
+        finance::entries,
+        finance::entry,
+        finance::create_entry,
+        finance::update_entry,
+        finance::settle,
+        finance::unsettle,
+        finance::cancel_entry,
+        finance::check_entry,
+        finance::transfer,
+        finance::summary,
+        finance::get_settings,
+        finance::put_settings,
+        finance::create_pix,
+        finance::get_pix,
+        finance::simulate_pix,
+        finance::pix_webhook,
+        cash::current,
+        cash::list,
+        cash::get,
+        cash::open,
+        cash::add_move,
+        cash::close,
+        cash::check,
+        cash::reopen,
     ),
     components(schemas(health::Health))
 )]

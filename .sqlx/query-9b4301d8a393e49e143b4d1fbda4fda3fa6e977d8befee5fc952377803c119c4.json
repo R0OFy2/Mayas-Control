@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE cash_sessions SET status = 'closed', closed_at = now(), closed_by = $2, lines = $3, diff_cents = $4, notes = $5\n           WHERE id = $1 AND status = 'open'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9b4301d8a393e49e143b4d1fbda4fda3fa6e977d8befee5fc952377803c119c4"
+}

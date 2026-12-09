@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             coalesce(sum(net_cents) FILTER (WHERE status = 'open' AND direction = 'in' AND due_on = $1), 0)::bigint AS \"receivable_today_cents!\",\n             coalesce(sum(net_cents) FILTER (WHERE status = 'open' AND direction = 'out' AND due_on = $1), 0)::bigint AS \"payable_today_cents!\",\n             coalesce(sum(net_cents) FILTER (WHERE status = 'open' AND direction = 'in' AND due_on < $1), 0)::bigint AS \"overdue_receivable_cents!\",\n             coalesce(sum(net_cents) FILTER (WHERE status = 'open' AND direction = 'out' AND due_on < $1), 0)::bigint AS \"overdue_payable_cents!\",\n             count(*) FILTER (WHERE status = 'open' AND due_on < $1) AS \"overdue_count!\",\n             coalesce(sum(gross_cents) FILTER (WHERE status = 'settled' AND direction = 'in' AND kind NOT IN ('transfer', 'supply', 'bleed')\n                 AND settled_on BETWEEN $2 AND $3), 0)::bigint AS \"period_in_cents!\",\n             coalesce(sum(gross_cents) FILTER (WHERE status = 'settled' AND direction = 'out' AND kind NOT IN ('transfer', 'supply', 'bleed')\n                 AND settled_on BETWEEN $2 AND $3), 0)::bigint AS \"period_out_cents!\",\n             coalesce(sum(fee_cents) FILTER (WHERE status = 'settled' AND settled_on BETWEEN $2 AND $3), 0)::bigint AS \"period_fees_cents!\"\n           FROM transactions",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "receivable_today_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "payable_today_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "overdue_receivable_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "overdue_payable_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "overdue_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "period_in_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "period_out_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "period_fees_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "65d2815d2ea4238315ff78bb51e86bf22b4d018f8ac86c53263e8e1baef08424"
+}

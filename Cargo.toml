@@ -10,6 +10,7 @@ license = "UNLICENSED"
 publish = false
 
 [workspace.dependencies]
+qrcode = { version = "0.15", default-features = false, features = ["std", "svg"] }
 mayas-domain = { path = "crates/mayas-domain" }
 mayas-db = { path = "crates/mayas-db" }
 mayas-api = { path = "crates/mayas-api" }

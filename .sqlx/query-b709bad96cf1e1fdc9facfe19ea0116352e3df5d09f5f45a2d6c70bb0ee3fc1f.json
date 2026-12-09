@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE finance_accounts SET name = $2, kind = $3, opening_cents = $4, active = $5 WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b709bad96cf1e1fdc9facfe19ea0116352e3df5d09f5f45a2d6c70bb0ee3fc1f"
+}

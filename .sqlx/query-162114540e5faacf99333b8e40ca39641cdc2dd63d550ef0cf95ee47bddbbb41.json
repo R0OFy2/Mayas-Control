@@ -1,0 +1,450 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.kind, t.direction, t.status, t.description, t.category_id, c.name AS \"category_name?\",\n                  t.account_id, a.name AS \"account_name?\", t.method_id, m.name AS \"method_name?\", t.gross_cents,\n                  t.fee_cents, t.net_cents, t.due_on, t.competence_on, t.settled_on, t.order_id, o.number AS \"order_number?\",\n                  t.installment, t.installments, t.client_id, cl.full_name AS \"client_name?\", t.professional_id,\n                  p.display_name AS \"professional_name?\", t.counterparty, t.notes, t.document, t.recurrence_id,\n                  t.transfer_id, t.cash_session_id, t.checked_at, u.full_name AS \"created_by_name?\", t.created_at, t.version\n           FROM transactions t\n           LEFT JOIN finance_categories c ON c.id = t.category_id\n           LEFT JOIN finance_accounts a ON a.id = t.account_id\n           LEFT JOIN payment_methods m ON m.id = t.method_id\n           LEFT JOIN orders o ON o.id = t.order_id\n           LEFT JOIN clients cl ON cl.id = t.client_id\n           LEFT JOIN professionals p ON p.id = t.professional_id\n           LEFT JOIN users u ON u.id = t.created_by\n           WHERE ($1::uuid IS NULL OR t.id = $1)\n             AND ($2::text IS NULL OR t.direction = $2)\n             AND ($3::text IS NULL OR (CASE WHEN $3 = 'overdue' THEN t.status = 'open' AND t.due_on < $4\n                                            ELSE t.status = $3 END))\n             AND ($3::text IS NOT NULL OR t.status <> 'cancelled')\n             AND ($5::text IS NULL OR t.kind = $5)\n             AND ($7::date IS NULL OR (CASE $6 WHEN 'competence' THEN t.competence_on WHEN 'settled' THEN t.settled_on\n                                            ELSE t.due_on END) >= $7)\n             AND ($8::date IS NULL OR (CASE $6 WHEN 'competence' THEN t.competence_on WHEN 'settled' THEN t.settled_on\n                                            ELSE t.due_on END) <= $8)\n             AND ($9::uuid IS NULL OR t.account_id = $9)\n             AND ($10::uuid IS NULL OR t.category_id = $10)\n             AND ($11::uuid IS NULL OR t.professional_id = $11)\n             AND ($12::uuid IS NULL OR t.cash_session_id = $12)\n             AND ($13::uuid IS NULL OR t.recurrence_id = $13)\n             AND ($14::text IS NULL OR t.description ILIKE $14 OR t.counterparty ILIKE $14 OR t.document ILIKE $14\n                  OR cl.full_name ILIKE $14)\n           ORDER BY (CASE $6 WHEN 'competence' THEN t.competence_on WHEN 'settled' THEN t.settled_on ELSE t.due_on END),\n                    t.created_at, t.installment\n           LIMIT $15",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "direction",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "category_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "category_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "category_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "account_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "method_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "method_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "method_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "gross_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "gross_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "fee_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "fee_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "net_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "net_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "due_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "competence_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "competence_on"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "settled_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "settled_on"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "installment",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "installment"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "installments",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "installments"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "counterparty",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "counterparty"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 28,
+        "name": "recurrence_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "recurrence_id"
+          }
+        }
+      },
+      {
+        "ordinal": 29,
+        "name": "transfer_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "transfer_id"
+          }
+        }
+      },
+      {
+        "ordinal": 30,
+        "name": "cash_session_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "cash_session_id"
+          }
+        }
+      },
+      {
+        "ordinal": 31,
+        "name": "checked_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "checked_at"
+          }
+        }
+      },
+      {
+        "ordinal": 32,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 33,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 34,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Date",
+        "Date",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "162114540e5faacf99333b8e40ca39641cdc2dd63d550ef0cf95ee47bddbbb41"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET checked_at = CASE WHEN $3 THEN now() END, checked_by = CASE WHEN $3 THEN $2::uuid END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62813effc6406ec98fbd0c62057c301ebdd04140924b6b5635fa902be70ec29b"
+}

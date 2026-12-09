@@ -96,6 +96,23 @@ pub(crate) async fn serve(
             }
         });
     }
+    // Baixa automática dos recebíveis vencidos (cartões): de hora em hora.
+    {
+        let pool = state.pool.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(3600));
+            loop {
+                tick.tick().await;
+                match mayas_api::jobs::auto_settle_all(&pool).await {
+                    Ok(n) if n > 0 => {
+                        tracing::info!(baixados = n, "baixa automática de recebíveis")
+                    }
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "falha na baixa automática"),
+                }
+            }
+        });
+    }
     let app = mayas_api::router(state.clone())
         .fallback(spa::serve)
         .layer(CompressionLayer::new());

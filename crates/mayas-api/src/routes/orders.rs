@@ -16,7 +16,7 @@ use mayas_db::repo::orders::{
     OrderItem, OrderPayment, Tip,
 };
 use mayas_db::repo::stock::{self, NewMovement};
-use mayas_db::repo::{catalog, clients, professionals};
+use mayas_db::repo::{cash, catalog, clients, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::catalog::Commission;
 use mayas_domain::sales::{self as dom, Line, Payment, Totals};
@@ -169,14 +169,6 @@ pub async fn list(mut ctx: Ctx, Query(f): Query<OrderFilter>) -> ApiResult<Json<
 pub async fn get(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<OrderDetail>> {
     ctx.require(Module::Sales, Action::Access)?;
     Ok(Json(detail(&mut ctx, id).await?))
-}
-
-#[utoipa::path(get, path = "/api/finance/payment-methods", tag = "finance", responses((status = 200, body = [PaymentMethod])))]
-pub async fn payment_methods(mut ctx: Ctx) -> ApiResult<Json<Vec<PaymentMethod>>> {
-    if !ctx.can(Module::Sales, Action::Access) && !ctx.can(Module::Finance, Action::Access) {
-        return Err(ApiError::Forbidden);
-    }
-    Ok(Json(finance::payment_methods(&mut ctx.tx, true).await?))
 }
 
 // ---- Abrir e editar ----
@@ -661,6 +653,8 @@ pub struct PaymentInput {
     pub installments: u8,
     /// Quem pagou, quando várias pessoas dividem a conta.
     pub payer_name: Option<String>,
+    /// Cobrança Pix já paga (QR dinâmico) que quita esta parte.
+    pub pix_charge_id: Option<Uuid>,
 }
 const fn one() -> u8 {
     1
@@ -736,6 +730,16 @@ pub async fn bill(
     }
     let tip_total: i64 = tips.iter().map(|t| t.1).sum();
     let due = totals.total_cents + tip_total;
+
+    // Caixa do operador (FN-04/FN-06): os recebimentos entram nele.
+    let rules = finance::rules(&mut ctx.tx).await?;
+    let session = cash::open_of(&mut ctx.tx, ctx.user.id.into_uuid()).await?;
+    if session.is_none() && rules.require_open_cash && i.payments.iter().any(|p| p.kind == "method")
+    {
+        return Err(ApiError::rule(
+            mayas_domain::finance::FinanceError::CashClosed.to_string(),
+        ));
+    }
 
     // Formas de pagamento e carteira do cliente.
     let mut methods: HashMap<Uuid, PaymentMethod> = HashMap::new();
@@ -841,6 +845,24 @@ pub async fn bill(
                 if amount == 0 {
                     continue;
                 }
+                // Pix pago pelo QR: confere a cobrança e baixa na hora.
+                let mut pix_paid = false;
+                if let Some(cid) = p.pix_charge_id {
+                    let c = pix::get(&mut ctx.tx, cid)
+                        .await?
+                        .ok_or(ApiError::NotFound)?;
+                    if c.order_id != Some(id) || c.method_id != m.id || c.amount_cents != amount {
+                        return Err(ApiError::invalid(
+                            "payments",
+                            "A cobrança Pix não confere com este pagamento.",
+                        ));
+                    }
+                    if c.status != "paid" {
+                        return Err(ApiError::rule("O Pix desta cobrança ainda não foi pago."));
+                    }
+                    pix::mark_used(&mut ctx.tx, cid).await?;
+                    pix_paid = true;
+                }
                 let fee_bp = dom::fee_for(&m.fees.0, p.installments);
                 let parts = dom::installments(
                     amount,
@@ -866,11 +888,15 @@ pub async fn bill(
                         .filter(|s| !s.is_empty()),
                 )
                 .await?;
+                if let Some(cid) = p.pix_charge_id {
+                    pix::link_payment(&mut ctx.tx, pid, cid).await?;
+                }
                 for part in &parts {
                     let due_on = today
                         .checked_add(Duration::days(i64::from(part.due_in_days)))
                         .unwrap_or(today);
-                    let settled = (part.due_in_days == 0 && m.auto_settle).then_some(today);
+                    let settled =
+                        ((part.due_in_days == 0 && m.auto_settle) || pix_paid).then_some(today);
                     finance::insert_transaction(
                         &mut ctx.tx,
                         &NewTransaction {
@@ -897,6 +923,13 @@ pub async fn bill(
                             client_id: order.client_id,
                             professional_id: None,
                             created_by: by,
+                            kind: "sale",
+                            counterparty: "",
+                            notes: "",
+                            document: "",
+                            recurrence_id: None,
+                            transfer_id: None,
+                            cash_session_id: session,
                         },
                     )
                     .await?;
@@ -1265,6 +1298,7 @@ pub async fn reopen(
     let by = Some(ctx.user.id.into_uuid());
     let label = format!("Estorno da comanda nº {}", order.number);
     finance::cancel_order_transactions(&mut ctx.tx, id).await?;
+    pix::release_order(&mut ctx.tx, id).await?;
     for (unit, product, qty, cost, item) in stock::order_movements(&mut ctx.tx, id).await? {
         stock::add(
             &mut ctx.tx,

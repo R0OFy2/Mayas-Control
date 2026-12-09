@@ -11,6 +11,11 @@ pub mod extract;
 pub mod integrations;
 mod openapi;
 mod routes;
+
+/// Rotinas de fundo chamadas pelo servidor.
+pub mod jobs {
+    pub use crate::routes::finance::auto_settle_all;
+}
 pub mod storage;
 
 use std::sync::Arc;
@@ -38,6 +43,9 @@ pub struct ApiConfig {
     pub public_domain: String,
     /// Pasta dos arquivos enviados (fotos, documentos).
     pub storage_dir: std::path::PathBuf,
+    /// Segredo que o banco envia no cabeçalho `x-webhook-token` do webhook Pix.
+    /// Sem ele o webhook fica desligado.
+    pub pix_webhook_token: Option<String>,
 }
 
 impl Default for ApiConfig {
@@ -47,6 +55,7 @@ impl Default for ApiConfig {
             trial_days: 14,
             public_domain: "mayascontrol.com.br".into(),
             storage_dir: std::env::temp_dir().join("mayas-files"),
+            pix_webhook_token: None,
         }
     }
 }
@@ -60,6 +69,7 @@ pub struct AppState {
     pub login_limiter: Arc<auth::Limiter>,
     pub storage: storage::Storage,
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
+    pub pix: Arc<dyn integrations::pix::PixProvider>,
 }
 
 impl AppState {
@@ -70,6 +80,7 @@ impl AppState {
             version,
             storage: storage::Storage::local(config.storage_dir.clone()),
             messenger: Arc::new(integrations::messaging::SimulatedMessenger),
+            pix: Arc::new(integrations::pix::SimulatedPix),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
         }

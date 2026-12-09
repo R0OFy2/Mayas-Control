@@ -59,10 +59,16 @@ impl Resp {
 
 impl TestApp {
     pub fn new(pool: PgPool) -> Self {
-        let config = mayas_api::ApiConfig {
-            cookie_secure: false,
-            ..mayas_api::ApiConfig::default()
-        };
+        Self::with_config(
+            pool,
+            mayas_api::ApiConfig {
+                cookie_secure: false,
+                ..mayas_api::ApiConfig::default()
+            },
+        )
+    }
+
+    pub fn with_config(pool: PgPool, config: mayas_api::ApiConfig) -> Self {
         let state = mayas_api::AppState::new(pool.clone(), "test", config);
         Self {
             router: mayas_api::router(state),

@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET description = $2, category_id = $3, account_id = $4, gross_cents = $5, fee_cents = $6,\n               net_cents = $5::bigint - $6::bigint, due_on = $7, competence_on = $8, counterparty = $9, notes = $10,\n               document = $11, professional_id = $12\n           WHERE id = $1 AND version = $13",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Date",
+        "Date",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "126f8e5f90aa64c98a2d1ee7b1369019058978b1e92f180c8111fc273f358923"
+}

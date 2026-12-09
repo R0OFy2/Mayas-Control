@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_methods SET deleted_at = now(), active = false WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a62f96ecaf4f2e2d4edc74631d66b48a71afc7efba6d3ac1b9ea83f9d438c2c3"
+}
