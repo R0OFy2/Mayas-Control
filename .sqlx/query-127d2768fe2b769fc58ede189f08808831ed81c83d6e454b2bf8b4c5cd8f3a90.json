@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE sessions SET revoked_at = now()\n           WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL\n             AND ($3::uuid IS NULL OR id <> $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "127d2768fe2b769fc58ede189f08808831ed81c83d6e454b2bf8b4c5cd8f3a90"
+}

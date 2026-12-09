@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO users (tenant_id, id, email, full_name, role, password_hash)\n           VALUES ($1, $2, $3, $4, $5, $6)\n           RETURNING id, tenant_id, email, full_name, role, created_at, version",
+  "query": "SELECT id, name, base_role, matrix AS \"matrix: Json<PermissionMatrix>\",\n                  is_system, created_at, version\n           FROM access_profiles WHERE deleted_at IS NULL ORDER BY is_system DESC, name",
   "describe": {
     "columns": [
       {
@@ -9,52 +9,52 @@
         "type_info": "Uuid",
         "origin": {
           "Table": {
-            "table": "users",
+            "table": "access_profiles",
             "name": "id"
           }
         }
       },
       {
         "ordinal": 1,
-        "name": "tenant_id",
-        "type_info": "Uuid",
+        "name": "name",
+        "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "users",
-            "name": "tenant_id"
+            "table": "access_profiles",
+            "name": "name"
           }
         }
       },
       {
         "ordinal": 2,
-        "name": "email",
+        "name": "base_role",
         "type_info": "Text",
         "origin": {
           "Table": {
-            "table": "users",
-            "name": "email"
+            "table": "access_profiles",
+            "name": "base_role"
           }
         }
       },
       {
         "ordinal": 3,
-        "name": "full_name",
-        "type_info": "Text",
+        "name": "matrix: Json<PermissionMatrix>",
+        "type_info": "Jsonb",
         "origin": {
           "Table": {
-            "table": "users",
-            "name": "full_name"
+            "table": "access_profiles",
+            "name": "matrix"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "role",
-        "type_info": "Text",
+        "name": "is_system",
+        "type_info": "Bool",
         "origin": {
           "Table": {
-            "table": "users",
-            "name": "role"
+            "table": "access_profiles",
+            "name": "is_system"
           }
         }
       },
@@ -64,7 +64,7 @@
         "type_info": "Timestamptz",
         "origin": {
           "Table": {
-            "table": "users",
+            "table": "access_profiles",
             "name": "created_at"
           }
         }
@@ -75,21 +75,14 @@
         "type_info": "Int8",
         "origin": {
           "Table": {
-            "table": "users",
+            "table": "access_profiles",
             "name": "version"
           }
         }
       }
     ],
     "parameters": {
-      "Left": [
-        "Uuid",
-        "Uuid",
-        "Text",
-        "Text",
-        "Text",
-        "Text"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
@@ -101,5 +94,5 @@
       false
     ]
   },
-  "hash": "f36f33c53d6ace836826802615b19504fdd103e35200ac5f5a54f228d25468dd"
+  "hash": "b9a8cbfacbdcf7e5b120076193cd2f7319888f98070d1329f09b6ea4ed53db2e"
 }

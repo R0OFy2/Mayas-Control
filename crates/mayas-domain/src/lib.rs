@@ -5,10 +5,14 @@
 //! WebAssembly no navegador, para que a mesma conta dê o mesmo resultado
 //! online e offline (seção 4 do escopo).
 
+pub mod access;
 pub mod account;
+pub mod br;
 pub mod id;
 pub mod money;
 pub mod people;
+pub mod schedule;
+pub mod settings;
 pub mod version;
 
 pub use id::*;

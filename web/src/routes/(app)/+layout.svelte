@@ -1,0 +1,122 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { post, setUnauthorizedHandler } from '#lib/api/client.ts';
+	import { session } from '#lib/stores/session.svelte.ts';
+	import { NAV, READY } from '#lib/nav.ts';
+	import { initials } from '#lib/format.ts';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Seg from '#lib/ui/Seg.svelte';
+	import type { Snippet } from 'svelte';
+
+	let { children }: { children: Snippet } = $props();
+	let rail = $state(localStorage.getItem('rail') === '1');
+	let sideOpen = $state(false);
+	let prefsOpen = $state(false);
+
+	setUnauthorizedHandler(() => {
+		session.me = null;
+		goto(`/entrar?voltar=${encodeURIComponent(location.pathname)}`);
+	});
+
+	$effect(() => {
+		if (!session.me) {
+			session.load().then((me) => {
+				if (!me) goto(`/entrar?voltar=${encodeURIComponent(location.pathname)}`);
+			});
+		}
+	});
+
+	$effect(() => localStorage.setItem('rail', rail ? '1' : '0'));
+
+	const groups = $derived(
+		NAV.map(([g, items]) => [g, items.filter((i) => READY.has(i.href) && session.can(i.module))] as const).filter(
+			([, items]) => items.length
+		)
+	);
+
+	const roleLabel: Record<string, string> = {
+		owner: 'Proprietário', manager: 'Gerente', reception: 'Recepção',
+		professional: 'Profissional', stock: 'Estoquista', accountant: 'Contador'
+	};
+
+	async function logout() {
+		await post('/auth/logout');
+		session.me = null;
+		await goto('/entrar');
+	}
+
+	let theme = $state<'auto' | 'light' | 'dark'>('auto');
+	let density = $state<'comfortable' | 'compact'>('comfortable');
+	let lite = $state(false);
+	$effect(() => {
+		const p = session.me?.user.preferences;
+		if (p) { theme = p.theme; density = p.density; lite = p.light_mode; }
+	});
+	function savePrefs() {
+		session.savePreferences({ theme, density, light_mode: lite });
+	}
+
+	const status = $derived(session.me?.tenant.status);
+	const trialDays = $derived.by(() => {
+		const t = session.me?.tenant.trial_ends_at;
+		return t ? Math.max(0, Math.ceil((new Date(t).getTime() - Date.now()) / 86400000)) : null;
+	});
+</script>
+
+{#if session.me}
+	<div class="app" class:rail>
+		<aside class="side glass" class:open={sideOpen} aria-label="Navegação">
+			<div class="brand">
+				<span class="mark" aria-hidden="true">M</span>
+				<div><b>Mayas Control</b><span>{session.me.tenant.name}</span></div>
+			</div>
+			<nav>
+				{#each groups as [g, items] (g)}
+					<div class="grp">{g}</div>
+					{#each items as it (it.href)}
+						<a class="nav" href={it.href} title={it.label} onclick={() => (sideOpen = false)}
+							aria-current={page.url.pathname.startsWith(it.href) ? 'page' : undefined}>
+							<Icon name={it.icon} /><span class="lbl">{it.label}</span>
+						</a>
+					{/each}
+				{/each}
+			</nav>
+			<div class="side-foot">
+				<span class="av" aria-hidden="true">{initials(session.me.user.full_name)}</span>
+				<div class="who">{session.me.user.full_name}<span>{roleLabel[session.me.user.role]}</span></div>
+				<a class="btn icon ghost bell" href="/notificacoes" aria-label="Notificações">
+					<Icon name="bell" />{#if session.me.unread_notifications}<span class="dot"></span>{/if}
+				</a>
+				<button class="btn icon ghost" onclick={() => (prefsOpen = !prefsOpen)} aria-label="Aparência e conta" aria-expanded={prefsOpen}><Icon name="sliders" /></button>
+			</div>
+		</aside>
+		<main>
+			{#if status === 'past_due'}
+				<div class="banner warn" role="status"><Icon name="alert" />Assinatura em atraso: a agenda continua funcionando; o resto fica só leitura até o pagamento. <a href="/ajustes/assinatura">Regularizar</a></div>
+			{:else if status === 'read_only' || status === 'cancelled'}
+				<div class="banner err" role="status"><Icon name="lock" />Conta em modo leitura. Seus dados estão guardados. <a href="/ajustes/assinatura">Reativar</a></div>
+			{:else if status === 'trial' && trialDays !== null}
+				<div class="banner" role="status">Teste grátis: {trialDays} {trialDays === 1 ? 'dia restante' : 'dias restantes'}.</div>
+			{/if}
+			<button class="btn icon ghost menu-btn" style="position:fixed;top:10px;left:10px;z-index:16" onclick={() => (sideOpen = !sideOpen)} aria-label="Abrir menu"><Icon name="menu" /></button>
+			{@render children()}
+		</main>
+	</div>
+	{#if prefsOpen}
+		<div class="pop glass on" role="dialog" aria-label="Aparência">
+			<div class="hl">Aparência</div>
+			<div class="row"><span>Tema</span><Seg label="Tema" bind:value={theme} options={[['auto', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']]} /></div>
+			<div class="row"><span>Densidade</span><Seg label="Densidade" bind:value={density} options={[['comfortable', 'Confortável'], ['compact', 'Compacto']]} /></div>
+			<label class="row"><span>Modo leve<br /><span class="sec">Sem vidro nem animação, para máquinas fracas</span></span><input type="checkbox" class="sw" bind:checked={lite} /></label>
+			<label class="row"><span>Barra lateral recolhida</span><input type="checkbox" class="sw" bind:checked={rail} /></label>
+			<button class="btn pri" onclick={() => { savePrefs(); prefsOpen = false; }}>Salvar</button>
+			<div class="row" style="border-top:1px solid var(--sep);padding-top:10px">
+				<a href="/ajustes/seguranca" onclick={() => (prefsOpen = false)}>Senha e aparelhos</a>
+				<button class="btn danger" onclick={logout}><Icon name="out" />Sair</button>
+			</div>
+		</div>
+	{/if}
+{:else}
+	<div class="auth"><div class="skeleton" style="width:200px;height:24px"></div></div>
+{/if}

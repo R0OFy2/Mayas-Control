@@ -10,6 +10,7 @@
 //! Os repositórios recebem `&mut TenantTx` e não uma conexão solta, para que
 //! o compilador impeça consultar dados de negócio fora do contexto de tenant.
 
+pub mod fmt;
 pub mod repo;
 mod tenant_tx;
 

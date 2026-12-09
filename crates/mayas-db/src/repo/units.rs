@@ -3,13 +3,17 @@ use time::OffsetDateTime;
 
 use crate::{DbError, DbResult, TenantTx};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
 pub struct Unit {
+    #[schema(value_type = uuid::Uuid)]
     pub id: UnitId,
+    #[schema(value_type = uuid::Uuid)]
     pub tenant_id: TenantId,
     pub name: String,
     pub timezone: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+    #[schema(value_type = i64)]
     pub version: Version,
 }
 

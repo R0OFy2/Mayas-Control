@@ -1,12 +1,17 @@
 //! API HTTP do Mayas Control.
 //!
-//! Por enquanto só expõe saúde e o contrato OpenAPI. Os módulos funcionais
-//! (agenda, clientes, comandas...) entram como submódulos de `routes`, cada
-//! um abrindo uma [`mayas_db::TenantTx`] a partir do contexto autenticado.
+//! Cada módulo funcional é um submódulo de `routes`. Rotas autenticadas
+//! recebem um [`auth::Ctx`], que já traz a [`mayas_db::TenantTx`] do salão e
+//! as permissões efetivas; toda rota checa a permissão no servidor (seção
+//! 8.2) antes de tocar nos dados.
 
+pub mod auth;
 mod error;
+pub mod extract;
+mod openapi;
 mod routes;
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
@@ -16,24 +21,51 @@ use tower::ServiceBuilder;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
-use utoipa::OpenApi;
 
-pub use error::ApiError;
+pub use error::{ApiError, ApiResult};
+pub use openapi::ApiDoc;
+
+/// Configuração da API lida pelo binário.
+#[derive(Debug, Clone)]
+pub struct ApiConfig {
+    /// Cookie de sessão só por HTTPS. Desligue apenas em desenvolvimento.
+    pub cookie_secure: bool,
+    /// Dias de teste gratuito de um salão novo.
+    pub trial_days: i64,
+    /// Domínio base da página pública (`<slug>.<domínio>`).
+    pub public_domain: String,
+}
+
+impl Default for ApiConfig {
+    fn default() -> Self {
+        Self {
+            cookie_secure: true,
+            trial_days: 14,
+            public_domain: "mayascontrol.com.br".into(),
+        }
+    }
+}
 
 /// Estado compartilhado entre as rotas.
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub version: &'static str,
+    pub config: Arc<ApiConfig>,
+    pub login_limiter: Arc<auth::Limiter>,
 }
 
-#[derive(OpenApi)]
-#[openapi(
-    info(title = "Mayas Control API", description = "API do Mayas Control"),
-    paths(routes::health::health),
-    components(schemas(routes::health::Health))
-)]
-pub struct ApiDoc;
+impl AppState {
+    #[must_use]
+    pub fn new(pool: PgPool, version: &'static str, config: ApiConfig) -> Self {
+        Self {
+            pool,
+            version,
+            config: Arc::new(config),
+            login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
+        }
+    }
+}
 
 const REQUEST_ID: HeaderName = HeaderName::from_static("x-request-id");
 

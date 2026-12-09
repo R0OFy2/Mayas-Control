@@ -33,10 +33,7 @@ async fn main() -> anyhow::Result<()> {
         tracing::info!("migrações aplicadas");
     }
 
-    let state = mayas_api::AppState {
-        pool,
-        version: env!("CARGO_PKG_VERSION"),
-    };
+    let state = mayas_api::AppState::new(pool, env!("CARGO_PKG_VERSION"), config.api.clone());
     let app = mayas_api::router(state)
         .fallback(spa::serve)
         .layer(CompressionLayer::new());

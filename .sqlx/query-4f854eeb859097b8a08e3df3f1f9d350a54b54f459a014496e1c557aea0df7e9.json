@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET name = $2, legal_name = $3, document = $4, phone = $5, email = $6,\n                  address = $7, business_type = $8, country = $9, locale = $10, timezone = $11,\n                  default_theme = $12, default_density = $13, accent_color = $14\n           WHERE version = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Bpchar",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4f854eeb859097b8a08e3df3f1f9d350a54b54f459a014496e1c557aea0df7e9"
+}

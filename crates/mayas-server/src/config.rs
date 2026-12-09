@@ -6,6 +6,7 @@ pub struct Config {
     pub bind_addr: String,
     pub run_migrations: bool,
     pub json_logs: bool,
+    pub api: mayas_api::ApiConfig,
 }
 
 impl Config {
@@ -20,6 +21,15 @@ impl Config {
             bind_addr: std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into()),
             run_migrations: env_bool("RUN_MIGRATIONS", true),
             json_logs: std::env::var("LOG_FORMAT").is_ok_and(|v| v == "json"),
+            api: mayas_api::ApiConfig {
+                cookie_secure: env_bool("COOKIE_SECURE", true),
+                trial_days: std::env::var("TRIAL_DAYS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(14),
+                public_domain: std::env::var("PUBLIC_DOMAIN")
+                    .unwrap_or_else(|_| "mayascontrol.com.br".into()),
+            },
         })
     }
 }

@@ -41,6 +41,18 @@ impl Role {
     pub fn parse(s: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|v| v.as_str() == s)
     }
+
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Owner => "Proprietário",
+            Self::Manager => "Gerente",
+            Self::Reception => "Recepção",
+            Self::Professional => "Profissional",
+            Self::Stock => "Estoquista",
+            Self::Accountant => "Contador",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -86,9 +98,51 @@ impl From<Email> for String {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum PasswordError {
+    #[error("a senha precisa ter pelo menos 8 caracteres")]
+    TooShort,
+    #[error("a senha pode ter no máximo 128 caracteres")]
+    TooLong,
+    #[error("escolha uma senha menos óbvia")]
+    TooCommon,
+}
+
+/// Regra mínima de senha (seção 8.2). Passkeys e TOTP são o caminho
+/// preferido; a senha continua existindo para quem não tem passkey.
+pub fn validate_password(raw: &str) -> Result<(), PasswordError> {
+    const COMMON: &[&str] = &[
+        "12345678",
+        "123456789",
+        "password",
+        "senha123",
+        "qwertyui",
+        "00000000",
+        "11111111",
+    ];
+    let n = raw.chars().count();
+    if n < 8 {
+        return Err(PasswordError::TooShort);
+    }
+    if n > 128 {
+        return Err(PasswordError::TooLong);
+    }
+    if COMMON.contains(&raw.to_lowercase().as_str()) {
+        return Err(PasswordError::TooCommon);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn senha_minima() {
+        assert_eq!(validate_password("curta"), Err(PasswordError::TooShort));
+        assert_eq!(validate_password("12345678"), Err(PasswordError::TooCommon));
+        assert!(validate_password("ipê roxo 2026").is_ok());
+    }
 
     #[test]
     fn email_normaliza() {

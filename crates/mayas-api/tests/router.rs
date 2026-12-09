@@ -6,10 +6,11 @@ use tower::ServiceExt;
 fn app() -> axum::Router {
     // Pool preguiçoso: estes testes não tocam no banco.
     let pool = mayas_db::PgPool::connect_lazy("postgres://localhost/unused").unwrap();
-    mayas_api::router(mayas_api::AppState {
+    mayas_api::router(mayas_api::AppState::new(
         pool,
-        version: "test",
-    })
+        "test",
+        mayas_api::ApiConfig::default(),
+    ))
 }
 
 async fn get(uri: &str) -> (StatusCode, serde_json::Value, Option<String>) {

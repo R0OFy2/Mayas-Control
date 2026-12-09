@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET onboarding = onboarding || jsonb_build_object($1::text, now()) WHERE NOT onboarding ? $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aaa6807fde9adec2e51bb92ff4b32bb4aa9cb666687219c1af261afb6848b3f2"
+}
