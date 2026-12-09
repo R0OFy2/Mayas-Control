@@ -4,7 +4,7 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, cash, catalog, clients, commissions, finance, health, me, orders,
-    packages, promotions, settings, stock, team,
+    packages, promotions, reviews, settings, stock, team,
 };
 
 #[derive(OpenApi)]
@@ -199,6 +199,11 @@ use crate::routes::{
         stock::receive,
         stock::cancel,
         stock::split,
+        reviews::public_form,
+        reviews::public_submit,
+        reviews::list,
+        reviews::followup,
+        reviews::visibility,
         promotions::list,
         promotions::create,
         promotions::update,

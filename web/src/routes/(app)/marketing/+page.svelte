@@ -7,8 +7,9 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
 	import Promotions from '#lib/marketing/Promotions.svelte';
+	import Reviews from '#lib/marketing/Reviews.svelte';
 
-	type View = 'promocoes';
+	type View = 'promocoes' | 'avaliacoes';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
 	$effect(() => {
@@ -21,10 +22,11 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções e cupons']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções e cupons'], ['avaliacoes', 'Avaliações']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
 		{/if}
 	{/snippet}
-	{#if view === 'promocoes'}<Promotions newSignal={newPromo} />{/if}
+	{#if view === 'promocoes'}<Promotions newSignal={newPromo} />
+	{:else if view === 'avaliacoes'}<Reviews />{/if}
 </Page>

@@ -11,6 +11,7 @@ pub mod me;
 pub mod orders;
 pub mod packages;
 pub mod promotions;
+pub mod reviews;
 pub mod seed;
 pub mod settings;
 pub mod stock;
@@ -350,6 +351,14 @@ pub fn router() -> Router<AppState> {
         )
         .route("/stock/purchases/{id}/receive", post(stock::receive))
         .route("/stock/purchases/{id}/cancel", post(stock::cancel))
+        // Avaliações (MK-09)
+        .route(
+            "/public/review/{token}",
+            get(reviews::public_form).post(reviews::public_submit),
+        )
+        .route("/reviews", get(reviews::list))
+        .route("/reviews/{id}/followup", put(reviews::followup))
+        .route("/reviews/{id}/visibility", put(reviews::visibility))
         // Promoções e cupons
         .route(
             "/promotions",

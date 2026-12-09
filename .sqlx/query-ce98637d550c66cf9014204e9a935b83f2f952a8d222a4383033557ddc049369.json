@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.score, r.comment, split_part(coalesce(c.full_name, 'Cliente'), ' ', 1) AS \"first_name!\",\n                  p.display_name AS \"professional?\", r.created_at\n           FROM reviews r\n           LEFT JOIN clients c ON c.id = r.client_id\n           LEFT JOIN professionals p ON p.id = r.professional_id\n           WHERE r.allow_public AND NOT r.hidden AND r.score >= 7 AND length(trim(r.comment)) > 0\n           ORDER BY r.created_at DESC LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "score",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "comment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "comment"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "first_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "professional?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "ce98637d550c66cf9014204e9a935b83f2f952a8d222a4383033557ddc049369"
+}

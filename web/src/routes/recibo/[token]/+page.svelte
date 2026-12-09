@@ -45,6 +45,7 @@
 			{#if r.debt_cents}<div class="li"><div class="grow">Em aberto</div><span class="v money">{brl(r.debt_cents)}</span></div>{/if}
 		</div>
 		<p class="sec" style="margin-top:16px">Obrigado pela visita! Este recibo não é documento fiscal.</p>
+		<a class="btn pri" style="margin-top:8px" href="/avaliar/{encodeURIComponent(token)}">Avaliar o atendimento</a>
 	{:else if error}
 		<h1 class="tlg" style="font-size:24px">Recibo indisponível</h1>
 		<p>{error}</p>

@@ -315,3 +315,10 @@ export type Promotion = {
 	max_uses: number | null; max_per_client: number | null; min_order_cents: number; active: boolean; uses: number;
 	discount_given_cents: number; version: number; targets: PromotionTarget[];
 };
+export type Nps = { answers: number; promoters: number; passives: number; detractors: number; score: number; average_x10: number };
+export type Review = {
+	id: string; order_id: string; order_number: number; client_id: string | null; client_name: string | null; professional_id: string | null;
+	professional_name: string | null; score: number; comment: string; allow_public: boolean; hidden: boolean; followup: 'none' | 'open' | 'done';
+	followup_notes: string; followup_by_name: string | null; followup_at: string | null; created_at: string; version: number;
+};
+export type ReviewList = { reviews: Review[]; nps: Nps; by_professional: { professional_id: string; professional_name: string; nps: Nps }[]; open_followups: number };

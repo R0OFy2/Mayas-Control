@@ -2080,9 +2080,10 @@ async fn send_receipt_tx(ctx: &mut Ctx, id: Uuid) -> ApiResult<Option<String>> {
         .and_then(|n| n.split_whitespace().next())
         .unwrap_or("");
     let body = format!(
-        "Oi, {first}! Obrigado pela visita ao {salon}. Seu recibo da comanda nº {} ({}): {url}",
+        "Oi, {first}! Obrigado pela visita ao {salon}. Seu recibo da comanda nº {} ({}): {url}\n\nConte como foi o atendimento, leva 10 segundos: {}",
         order.number,
-        mayas_domain::catalog::brl(order.total_cents + order.tip_cents)
+        mayas_domain::catalog::brl(order.total_cents + order.tip_cents),
+        url.replacen("/recibo/", "/avaliar/", 1)
     );
     agenda_repo::enqueue_message(
         &mut ctx.tx,
