@@ -9,23 +9,33 @@
 -- Sem contexto, a função devolve NULL e nenhuma linha é visível.
 
 -- Papéis são globais no cluster; o bloco tolera execuções concorrentes
--- (testes criam vários bancos em paralelo).
+-- (testes criam vários bancos em paralelo). Se o usuário das migrações não
+-- puder criar o papel ou entrar nele, a migração para com instruções: em
+-- produção o papel é criado antes por `deploy/windows/setup-database.sql`.
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mayas_app') THEN
         CREATE ROLE mayas_app NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
     END IF;
-EXCEPTION WHEN duplicate_object OR unique_violation THEN
-    NULL;
+EXCEPTION
+    WHEN duplicate_object OR unique_violation THEN NULL;
+    WHEN insufficient_privilege THEN
+        RAISE EXCEPTION 'o papel mayas_app não existe e % não pode criá-lo', current_user
+            USING HINT = 'Rode deploy/windows/setup-database.sql como superusuário (postgres).';
 END
 $$;
 
 -- Quem roda as migrações (o dono das tabelas) precisa poder assumir o papel.
 DO $$
 BEGIN
-    EXECUTE format('GRANT mayas_app TO %I', current_user);
-EXCEPTION WHEN duplicate_object OR invalid_grant_operation OR unique_violation THEN
-    NULL;
+    IF NOT pg_has_role(current_user, 'mayas_app', 'MEMBER') THEN
+        EXECUTE format('GRANT mayas_app TO %I', current_user);
+    END IF;
+EXCEPTION
+    WHEN duplicate_object OR invalid_grant_operation OR unique_violation THEN NULL;
+    WHEN insufficient_privilege THEN
+        RAISE EXCEPTION '% precisa ser membro de mayas_app', current_user
+            USING HINT = 'Rode deploy/windows/setup-database.sql como superusuário (postgres).';
 END
 $$;
 

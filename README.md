@@ -12,7 +12,8 @@ pelo próprio binário.
 | `crates/mayas-domain` | Entidades, regras e cálculos puros. Sem banco nem rede. IDs UUID v7 tipados, `Money` em centavos, `Version`. |
 | `crates/mayas-db` | SQLx (consultas checadas em compilação), migrações versionadas, RLS por tenant via `TenantTx`. |
 | `crates/mayas-api` | Rotas Axum 0.8, erros padronizados, OpenAPI (utoipa) em `/api/openapi.json`. |
-| `crates/mayas-server` | Binário: lê configuração, aplica migrações, serve `/api` e a SPA embutida. |
+| `crates/mayas-server` | Binário: lê configuração (ambiente ou `mayas.env`), aplica migrações, serve `/api` e a SPA embutida. No Windows, roda como serviço. |
+| `deploy/windows/` | Instalação no Windows Server: preparo do banco, configuração e serviço. |
 | `web/` | SvelteKit em modo SPA (Svelte 5 + TypeScript) com os tokens da seção 3.3 em `src/lib/styles/tokens.css`. |
 | `scripts/check-bundle-size.mjs` | Orçamento de 150 KB (gzip) de JS inicial por rota. |
 | `.sqlx/` | Metadados das consultas para compilar sem banco (`SQLX_OFFLINE=true`). |
@@ -20,9 +21,20 @@ pelo próprio binário.
 As crates `mayas-realtime`, `mayas-jobs`, `mayas-integrations`, `mayas-sync` e
 `mayas-docs` da seção 4.2 entram junto com os módulos que precisam delas.
 
+## Produção: Windows Server
+
+O servidor de produção é um Windows Server 2016 com PostgreSQL instalado
+nativamente, sem Docker. O CI gera um pacote com `mayas-server.exe` (roda como
+serviço do Windows) e os scripts de instalação. Passo a passo em
+[`deploy/windows/LEIA-ME.md`](deploy/windows/LEIA-ME.md).
+
+O código é testado no CI contra PostgreSQL 15 (o mais novo com instalador
+oficial para o Windows Server 2016) e 17.
+
 ## Rodando localmente
 
-Pré-requisitos: Rust estável, Node 22 e Docker.
+Pré-requisitos: Rust estável, Node 22 e um PostgreSQL 13+ (o `docker-compose`
+é só uma conveniência para desenvolvimento).
 
 ```sh
 cp .env.example .env
@@ -67,7 +79,8 @@ SECURITY`, então nem o dono delas escapa. Os repositórios recebem
 dados de salão fora desse contexto.
 
 Em produção, a URL do banco deve usar um papel **sem** superusuário e sem
-`BYPASSRLS`; o `SET LOCAL ROLE` é uma segunda camada, não a única.
+`BYPASSRLS` (o `deploy/windows/setup-database.sql` cria o usuário `mayas`
+assim); o `SET LOCAL ROLE` é uma segunda camada, não a única.
 
 ## Convenções de dados (seção 7.1)
 
@@ -90,7 +103,8 @@ Em produção, a URL do banco deve usar um papel **sem** superusuário e sem
 
 ## CI
 
-`.github/workflows/ci.yml` roda fmt, clippy, testes com Postgres 17,
-verificação dos metadados SQLx, `cargo audit` e `cargo deny`, checagem de
+`.github/workflows/ci.yml` roda fmt, clippy, testes
+(PostgreSQL 15 e 17), verificação dos metadados SQLx, build e pacote do
+binário para Windows, `cargo audit` e `cargo deny`, checagem de
 tipos e build do front, o orçamento de 150 KB de JS inicial e o limite de
 40 MB da imagem.

@@ -16,11 +16,17 @@ env:
 
 jobs:
   rust:
-    name: Rust (fmt, clippy, testes)
+    name: Rust (fmt, clippy, testes, Postgres ${{ matrix.postgres }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 15 é o mais novo com instalador oficial para Windows Server 2016
+        # (servidor de produção); 17 é o do docker-compose.
+        postgres: ["15", "17"]
     services:
       postgres:
-        image: postgres:17-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_USER: mayas
           POSTGRES_PASSWORD: mayas
@@ -80,6 +86,51 @@ jobs:
       - run: npm run build
       - name: Orçamento de JS inicial (seção 8.1)
         run: npm run size
+
+  windows:
+    name: Windows (binário e pacote de instalação)
+    runs-on: windows-latest
+    env:
+      SQLX_OFFLINE: "true"
+      # RUSTFLAGS do ambiente substitui o .cargo/config.toml, então repete o CRT estático.
+      RUSTFLAGS: -D warnings -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build da SPA (embutida no binário)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked
+      - name: Testes sem banco
+        run: cargo test --locked -p mayas-domain -p mayas-api
+      - name: Build release
+        run: cargo build --release --locked -p mayas-server --target x86_64-pc-windows-msvc
+      - name: Montar pacote
+        shell: pwsh
+        run: |
+          $pkg = "mayas-control-windows-x64"
+          New-Item -ItemType Directory -Force $pkg | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/mayas-server.exe $pkg/
+          Copy-Item deploy/windows/* $pkg/
+          & "$pkg/mayas-server.exe" --version
+          $mb = [math]::Round((Get-Item "$pkg/mayas-server.exe").Length / 1MB, 1)
+          Write-Host "mayas-server.exe: $mb MB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mayas-control-windows-x64
+          path: mayas-control-windows-x64/
+          retention-days: 30
 
   image:
     name: Imagem do contêiner (até 40 MB)

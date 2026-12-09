@@ -1,26 +1,72 @@
+use std::path::PathBuf;
+
 use anyhow::Context;
 use mayas_db::DbConfig;
 
+/// Nome do arquivo de configuração procurado ao lado do executável.
+pub const ENV_FILE: &str = "mayas.env";
+
+/// Configuração lida do ambiente.
+///
+/// - `DATABASE_URL` (obrigatória)
+/// - `BIND_ADDR` (padrão `0.0.0.0:8080`)
+/// - `DATABASE_MAX_CONNECTIONS` (padrão 10)
+/// - `RUN_MIGRATIONS` (padrão `true`)
+/// - `LOG_FORMAT` = `json` | `pretty` (padrão `pretty`)
+/// - `LOG_DIR` grava logs em arquivo diário nessa pasta (relativa ao executável)
+/// - `RUST_LOG` (padrão `info,mayas=debug,tower_http=info`)
 pub struct Config {
     pub db: DbConfig,
     pub bind_addr: String,
     pub run_migrations: bool,
     pub json_logs: bool,
+    pub log_dir: Option<PathBuf>,
 }
 
 impl Config {
     pub fn from_env() -> anyhow::Result<Self> {
-        let url = std::env::var("DATABASE_URL").context("defina DATABASE_URL")?;
+        let url = std::env::var("DATABASE_URL")
+            .with_context(|| format!("defina DATABASE_URL no ambiente ou em {ENV_FILE}"))?;
         let mut db = DbConfig::new(url);
         if let Ok(v) = std::env::var("DATABASE_MAX_CONNECTIONS") {
             db.max_connections = v.parse().context("DATABASE_MAX_CONNECTIONS inválido")?;
         }
+        let log_dir = std::env::var("LOG_DIR")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| relative_to_exe(PathBuf::from(v)));
         Ok(Self {
             db,
             bind_addr: std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:8080".into()),
             run_migrations: env_bool("RUN_MIGRATIONS", true),
             json_logs: std::env::var("LOG_FORMAT").is_ok_and(|v| v == "json"),
+            log_dir,
         })
+    }
+}
+
+/// Carrega `mayas.env` da pasta do executável e, em seguida, da pasta atual.
+/// Um serviço do Windows roda com a pasta atual em `System32`, por isso a
+/// pasta do executável vem primeiro. Variáveis já definidas não são trocadas.
+pub fn load_env_file() {
+    if let Some(dir) = exe_dir() {
+        let _ = dotenvy::from_path(dir.join(ENV_FILE));
+    }
+    let _ = dotenvy::from_filename(ENV_FILE);
+    let _ = dotenvy::dotenv();
+}
+
+pub fn exe_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+}
+
+fn relative_to_exe(path: PathBuf) -> PathBuf {
+    if path.is_absolute() {
+        path
+    } else {
+        exe_dir().map_or(path.clone(), |d| d.join(&path))
     }
 }
 
