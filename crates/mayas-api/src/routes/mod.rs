@@ -1,6 +1,7 @@
 pub mod agenda;
 pub mod audit;
 pub mod auth;
+pub mod automations;
 pub mod cash;
 pub mod catalog;
 pub mod clients;
@@ -351,6 +352,21 @@ pub fn router() -> Router<AppState> {
         )
         .route("/stock/purchases/{id}/receive", post(stock::receive))
         .route("/stock/purchases/{id}/cancel", post(stock::cancel))
+        // Lembretes, automações e central de mensagens (MK-04 a MK-06)
+        .route("/automations", get(automations::list))
+        .route("/automations/run", post(automations::run_now))
+        .route("/automations/{kind}", put(automations::update))
+        .route("/messages", get(automations::messages))
+        .route("/messages/settings", put(automations::settings))
+        .route("/messages/{id}/resend", post(automations::resend))
+        .route(
+            "/public/appointment/{token}",
+            get(automations::public_appointment).post(automations::public_appointment_action),
+        )
+        .route(
+            "/public/messages/whatsapp",
+            get(automations::whatsapp_verify).post(automations::whatsapp_status),
+        )
         // Avaliações (MK-09)
         .route(
             "/public/review/{token}",

@@ -8,10 +8,13 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import Promotions from '#lib/marketing/Promotions.svelte';
 	import Reviews from '#lib/marketing/Reviews.svelte';
+	import Automations from '#lib/marketing/Automations.svelte';
+	import Messages from '#lib/marketing/Messages.svelte';
 
-	type View = 'promocoes' | 'avaliacoes';
+	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'avaliacoes';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
+	let runAuto = $state(0);
 	$effect(() => {
 		const u = new URL(page.url.href);
 		u.searchParams.set('visao', view);
@@ -22,11 +25,15 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções e cupons'], ['avaliacoes', 'Avaliações']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['avaliacoes', 'Avaliações']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
+		{:else if view === 'automacoes' && session.can('marketing', 'edit')}
+			<button class="btn" onclick={() => runAuto++}><Icon name="send" />Rodar agora</button>
 		{/if}
 	{/snippet}
 	{#if view === 'promocoes'}<Promotions newSignal={newPromo} />
+	{:else if view === 'automacoes'}<Automations runSignal={runAuto} />
+	{:else if view === 'mensagens'}<Messages />
 	{:else if view === 'avaliacoes'}<Reviews />{/if}
 </Page>

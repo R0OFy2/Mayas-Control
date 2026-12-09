@@ -301,3 +301,33 @@ impl TestApp {
         )
     }
 }
+
+impl TestApp {
+    /// Requisição com cabeçalhos próprios (webhooks). Devolve (status, corpo).
+    pub async fn hook(
+        &self,
+        method: Method,
+        uri: &str,
+        body: String,
+        headers: &[(&str, &str)],
+    ) -> (u16, Value) {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/json");
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let resp = self
+            .router
+            .clone()
+            .oneshot(req.body(Body::from(body)).unwrap())
+            .await
+            .unwrap();
+        let status = resp.status().as_u16();
+        let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+        let v = serde_json::from_slice(&bytes)
+            .unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&bytes).into_owned()));
+        (status, v)
+    }
+}

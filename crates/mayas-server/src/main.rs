@@ -96,11 +96,14 @@ pub(crate) async fn serve(
             }
         });
     }
-    // Baixa automática dos recebíveis vencidos (cartões) e aviso de pacotes: de hora em hora.
+    // Baixa automática dos recebíveis vencidos (cartões), aviso de pacotes e
+    // automações de mensagens (lembretes, aniversário...): de hora em hora.
     {
         let pool = state.pool.clone();
+        let domain = state.config.public_domain.clone();
         tokio::spawn(async move {
-            let mut tick = tokio::time::interval(std::time::Duration::from_secs(3600));
+            // A cada 15 min: o lembrete sai perto do prazo e as diárias na hora escolhida.
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(900));
             loop {
                 tick.tick().await;
                 match mayas_api::jobs::auto_settle_all(&pool).await {
@@ -111,10 +114,16 @@ pub(crate) async fn serve(
                     Err(e) => tracing::warn!(error = %e, "falha na baixa automática"),
                 }
                 // Aviso de pacote vencendo (PC-03).
-                match mayas_api::jobs::warn_expiring_all(&pool).await {
+                match mayas_api::jobs::warn_expiring_all(&pool, &domain).await {
                     Ok(n) if n > 0 => tracing::info!(avisos = n, "pacotes vencendo avisados"),
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha no aviso de pacotes"),
+                }
+                // Lembretes e automações (MK-04, MK-05).
+                match mayas_api::jobs::run_all(&pool, &domain).await {
+                    Ok(n) if n > 0 => tracing::info!(mensagens = n, "automações enfileiradas"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "falha nas automações"),
                 }
             }
         });

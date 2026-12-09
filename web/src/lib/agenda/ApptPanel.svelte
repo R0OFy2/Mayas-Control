@@ -127,7 +127,7 @@
 		}
 	}
 
-	type Snap = { status?: string; items?: { service: string; professional_id: string; day: string; start_min: number }[]; reason?: string | null };
+	type Snap = { status?: string; items?: { service: string; professional_id: string; day: string; start_min: number }[]; reason?: string | null; via?: string };
 	function describe(h: HistoryEntry): string {
 		const b = (h.before ?? {}) as Snap;
 		const a = (h.after ?? {}) as Snap;
@@ -145,8 +145,10 @@
 			case 'appointment.status': {
 				const f = STATUS[b.status as ApptStatus]?.label ?? b.status;
 				const t = STATUS[a.status as ApptStatus]?.label ?? a.status;
-				return `Status: ${f} → ${t}${a.reason ? ` (${a.reason})` : ''}`;
+				return `Status: ${f} → ${t}${a.reason ? ` (${a.reason})` : ''}${a.via === 'link' ? ' · pela cliente, no link do lembrete' : ''}`;
 			}
+			case 'appointment.reschedule_requested':
+				return 'A cliente pediu para remarcar pelo link do lembrete';
 			case 'appointment.deleted':
 				return 'Excluiu o agendamento';
 			default:
@@ -167,6 +169,9 @@
 			{#if first}<span class="sec">{ddmm(first.day)} · {hm(first.start_min)} · {pro(first.professional_id)}</span>{/if}
 			{#if d.recurrence_id}<span class="tag"><Icon name="repeat" />Repete</span>{/if}
 		</div>
+		{#if d.reschedule_requested_at && !isOff(d.status)}
+			<div class="banner warn" role="status" style="border-radius:10px"><Icon name="cal" />A cliente pediu para remarcar pelo link do lembrete. Combine o novo horário e arraste o agendamento.</div>
+		{/if}
 		<Seg label="Seções" bind:value={tab} options={[['at', 'Atendimento'], ['cl', 'Cliente'], ['hi', 'Histórico']]} />
 
 		{#if tab === 'at'}

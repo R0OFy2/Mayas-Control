@@ -267,6 +267,7 @@ details.why[open] summary .chev{transform:rotate(90deg)}
   .app .side .lbl,.app .side .grp,.app .side .cnt,.app .brand div,.app .side-foot .who{display:revert}
   .app .nav,.app .srch{justify-content:flex-start;padding:0 10px}.side-foot{flex-direction:row}
   .menu-btn{display:inline-flex}
+  main>.banner{padding-left:58px;min-height:52px}
   .insp{top:auto;left:0;right:0;bottom:0;width:auto;height:86vh;border-radius:var(--r-float) var(--r-float) 0 0;transform:translateY(105%)}
   .hero,.view{padding-left:16px;padding-right:16px}.bar{padding:8px 12px}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.total{font-size:36px}.methods{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -418,3 +419,4 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .nps-row button{height:40px;border-radius:8px;border:1px solid var(--sep, rgba(60,60,67,.18));background:var(--bg2, transparent);color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .nps-row button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .nps-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--text2, #6e6e73);margin-top:6px}
+.btn.sm{min-height:28px;height:28px;padding:0 10px;font-size:13px;border-radius:8px}

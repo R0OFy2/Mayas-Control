@@ -335,6 +335,8 @@ const GLOBAL_TABLES: &[&str] = &[
     "public_tokens",
     // Webhook Pix chega sem sessão: txid → salão.
     "pix_directory",
+    // Aviso de status do WhatsApp/SMS chega sem sessão: id do provedor → salão.
+    "message_directory",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]

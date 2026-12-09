@@ -54,6 +54,12 @@ impl Config {
                 pix_webhook_token: std::env::var("PIX_WEBHOOK_TOKEN")
                     .ok()
                     .filter(|v| v.len() >= 16),
+                whatsapp_app_secret: std::env::var("WHATSAPP_APP_SECRET")
+                    .ok()
+                    .filter(|v| !v.is_empty()),
+                whatsapp_verify_token: std::env::var("WHATSAPP_VERIFY_TOKEN")
+                    .ok()
+                    .filter(|v| !v.is_empty()),
             },
             log_dir,
         })

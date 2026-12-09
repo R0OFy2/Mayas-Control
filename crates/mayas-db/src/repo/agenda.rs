@@ -397,6 +397,9 @@ pub struct Appointment {
     pub recurrence_id: Option<Uuid>,
     pub order_id: Option<Uuid>,
     pub cancel_reason: Option<String>,
+    /// Cliente pediu para remarcar pelo link do lembrete.
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub reschedule_requested_at: Option<OffsetDateTime>,
     pub created_by: Option<Uuid>,
     pub created_by_name: Option<String>,
     #[serde(with = "time::serde::rfc3339")]
@@ -408,7 +411,7 @@ pub async fn appointment(tx: &mut TenantTx, id: Uuid) -> DbResult<Option<Appoint
     Ok(sqlx::query_as!(
         Appointment,
         r#"SELECT a.id, a.client_id, a.status, a.origin, a.notes, a.recurrence_id, a.order_id, a.cancel_reason,
-                  a.created_by, u.full_name AS "created_by_name?", a.created_at, a.version
+                  a.reschedule_requested_at, a.created_by, u.full_name AS "created_by_name?", a.created_at, a.version
            FROM appointments a LEFT JOIN users u ON u.id = a.created_by
            WHERE a.id = $1 AND a.deleted_at IS NULL"#,
         id
@@ -455,7 +458,7 @@ pub async fn update_appointment(
 /// Encosta no agendamento para subir a versão (remarcação de item).
 pub async fn touch(tx: &mut TenantTx, id: Uuid) -> DbResult<()> {
     sqlx::query!(
-        "UPDATE appointments SET updated_at = now() WHERE id = $1",
+        "UPDATE appointments SET updated_at = now(), reschedule_requested_at = NULL WHERE id = $1",
         id
     )
     .execute(tx.conn())

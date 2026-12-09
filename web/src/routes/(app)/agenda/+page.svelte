@@ -315,6 +315,19 @@
 			nw?.scrollIntoView({ block: 'center' });
 		});
 	});
+
+	// Link de notificação (/agenda?id=...): abre o agendamento no dia dele.
+	const linked = sp.get('id');
+	if (linked) {
+		get<{ items: { day: string }[] }>(`/agenda/appointments/${linked}`)
+			.then((d) => {
+				if (d.items[0]) date = d.items[0].day;
+				view = 'day';
+				selected = linked;
+				show('appt');
+			})
+			.catch(() => {});
+	}
 </script>
 
 <svelte:window onpointermove={move} onpointerup={up} />

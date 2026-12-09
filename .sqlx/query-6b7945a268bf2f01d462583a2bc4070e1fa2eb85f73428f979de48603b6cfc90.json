@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.client_id, a.status, a.origin, a.notes, a.recurrence_id, a.order_id, a.cancel_reason,\n                  a.created_by, u.full_name AS \"created_by_name?\", a.created_at, a.version\n           FROM appointments a LEFT JOIN users u ON u.id = a.created_by\n           WHERE a.id = $1 AND a.deleted_at IS NULL",
+  "query": "SELECT a.id, a.client_id, a.status, a.origin, a.notes, a.recurrence_id, a.order_id, a.cancel_reason,\n                  a.reschedule_requested_at, a.created_by, u.full_name AS \"created_by_name?\", a.created_at, a.version\n           FROM appointments a LEFT JOIN users u ON u.id = a.created_by\n           WHERE a.id = $1 AND a.deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -93,6 +93,17 @@
       },
       {
         "ordinal": 8,
+        "name": "reschedule_requested_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "reschedule_requested_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
         "name": "created_by",
         "type_info": "Uuid",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "created_by_name?",
         "type_info": "Text",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -152,9 +163,10 @@
       true,
       true,
       true,
+      true,
       false,
       false
     ]
   },
-  "hash": "b5c248303d45ff5ad304519af079a6795868d4c48c32369d16c4eb296bc2e06a"
+  "hash": "6b7945a268bf2f01d462583a2bc4070e1fa2eb85f73428f979de48603b6cfc90"
 }

@@ -672,30 +672,58 @@ pub async fn set_settings(
 
 /// Enfileira o WhatsApp de "pacote vencendo" para cada salão. Roda de hora
 /// em hora; cada pacote é avisado uma vez (estender a validade rearma).
-pub async fn warn_expiring_all(pool: &mayas_db::PgPool) -> Result<u64, mayas_db::DbError> {
+pub async fn warn_expiring_all(
+    pool: &mayas_db::PgPool,
+    domain: &str,
+) -> Result<u64, mayas_db::DbError> {
     let tenants: Vec<Uuid> = sqlx::query_scalar("SELECT tenant_id FROM tenant_directory")
         .fetch_all(pool)
         .await?;
     let mut n = 0;
     for t in tenants {
         let mut tx = TenantTx::begin(pool, t.into()).await?;
-        n += warn_expiring(&mut tx).await?;
+        n += warn_expiring(&mut tx, domain, None).await?;
         tx.commit().await?;
     }
     Ok(n)
 }
 
-pub async fn warn_expiring(tx: &mut TenantTx) -> Result<u64, mayas_db::DbError> {
+/// Avisa pacotes vencendo. `hour` força a hora local (testes); `None` usa o relógio.
+pub async fn warn_expiring(
+    tx: &mut TenantTx,
+    domain: &str,
+    hour: Option<i32>,
+) -> Result<u64, mayas_db::DbError> {
+    use mayas_domain::automation::{self as auto, Kind};
+    // Texto, liga/desliga e hora vêm da automação "Pacote vencendo" (MK-05).
+    let k = Kind::PackageExpiring;
+    mayas_db::repo::automations::ensure(
+        tx,
+        &[mayas_db::repo::automations::Default {
+            kind: k.as_str(),
+            enabled: k.default_enabled(),
+            template: k.default_template(),
+            offset: k.default_offset(),
+        }],
+    )
+    .await?;
+    let Some(a) = mayas_db::repo::automations::get(tx, k.as_str()).await? else {
+        return Ok(0);
+    };
     let days = repo::warn_days(tx).await?;
-    if days <= 0 {
+    if days <= 0 || !a.enabled {
         return Ok(0);
     }
     let tz = agenda_repo::timezone(tx).await?;
-    let today = agenda_repo::local_now(tx, &tz).await?.0;
+    let (today, now_min) = agenda_repo::local_now(tx, &tz).await?;
+    if !auto::in_window(k, a.send_hour, hour.unwrap_or(now_min / 60)) {
+        return Ok(0);
+    }
     let until = today
         .checked_add(time::Duration::days(i64::from(days)))
         .unwrap_or(today);
     let salon = agenda_repo::salon_name(tx).await?;
+    let slug = mayas_db::repo::automations::slug(tx).await?;
     let mut n = 0;
     for p in repo::to_warn(tx, today, until).await? {
         let remaining = i32::try_from(p.remaining).unwrap_or(0);
@@ -703,17 +731,24 @@ pub async fn warn_expiring(tx: &mut TenantTx) -> Result<u64, mayas_db::DbError> 
             continue;
         }
         if let Some(phone) = p.phone.as_deref() {
-            let first = p.client_name.split_whitespace().next().unwrap_or("");
             let s = if remaining == 1 {
                 "sessão"
             } else {
                 "sessões"
             };
-            let body = format!(
-                "Oi, {first}! Seu pacote {} no {salon} vence em {} e ainda tem {remaining} {s}. \
-                 Que tal agendar? É só responder esta mensagem.",
-                p.name,
-                mayas_db::fmt::br_date(p.expires_on)
+            let sessions = format!("{remaining} {s}");
+            let date = mayas_db::fmt::br_date(p.expires_on);
+            let link = format!("https://{domain}/s/{slug}");
+            let body = auto::render(
+                &a.template,
+                &[
+                    ("nome", auto::first_name(&p.client_name)),
+                    ("salao", &salon),
+                    ("pacote", &p.name),
+                    ("data", &date),
+                    ("sessoes", &sessions),
+                    ("link", &link),
+                ],
             );
             agenda_repo::enqueue_message(
                 tx,

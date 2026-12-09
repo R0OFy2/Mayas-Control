@@ -8,6 +8,7 @@
 pub mod access;
 pub mod account;
 pub mod agenda;
+pub mod automation;
 pub mod br;
 pub mod catalog;
 pub mod clients;

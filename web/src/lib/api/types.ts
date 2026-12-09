@@ -120,7 +120,7 @@ export type AgendaPro = { id: string; display_name: string; color: string; agend
 export type AgendaView = { items: AgendaItem[]; blocks: AgendaBlock[]; professionals: AgendaPro[]; settings: AgendaSettings; today: string; now_min: number };
 export type Appointment = {
 	id: string; client_id: string | null; status: ApptStatus; origin: string; notes: string; recurrence_id: string | null; order_id: string | null;
-	cancel_reason: string | null; created_by: string | null; created_by_name: string | null; created_at: string; version: number;
+	cancel_reason: string | null; reschedule_requested_at: string | null; created_by: string | null; created_by_name: string | null; created_at: string; version: number;
 };
 export type HistoryEntry = { action: string; actor_name: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; at: string };
 export type OutboundMessage = { id: string; channel: string; recipient: string; kind: string; body: string; status: string; created_at: string; sent_at: string | null };
@@ -322,3 +322,16 @@ export type Review = {
 	followup_notes: string; followup_by_name: string | null; followup_at: string | null; created_at: string; version: number;
 };
 export type ReviewList = { reviews: Review[]; nps: Nps; by_professional: { professional_id: string; professional_name: string; nps: Nps }[]; open_followups: number };
+export type Automation = {
+	id: string; kind: string; enabled: boolean; template: string; offset_value: number; send_hour: number; sent_30d: number; updated_at: string; version: number;
+	label: string; help: string; promotional: boolean; unit: 'hours_before' | 'hours_after' | 'days_before' | 'days_after' | 'days_without' | 'every_days' | 'none';
+	offset_min: number; offset_max: number; uses_send_hour: boolean; fields: string[]; default_template: string; preview: string;
+};
+export type AutomationList = { automations: Automation[]; simulated: boolean };
+export type OutMessage = {
+	id: string; channel: 'whatsapp' | 'sms' | 'email'; recipient: string; client_id: string | null; client_name: string | null; kind: string; body: string;
+	status: 'queued' | 'sent' | 'delivered' | 'read' | 'failed' | 'simulated'; error: string | null; attempts: number; resent_from: string | null; resent_at: string | null;
+	sent_at: string | null; delivered_at: string | null; read_at: string | null; failed_at: string | null; created_at: string;
+};
+export type MessageHealth = { total: number; queued: number; sent: number; delivered: number; read: number; failed: number; simulated: number; delivery_bp: number; failure_bp: number };
+export type MessageCenter = { health: MessageHealth; failures_by_kind: { kind: string; n: number }[]; items: OutMessage[]; sms_fallback: boolean; simulated: boolean };

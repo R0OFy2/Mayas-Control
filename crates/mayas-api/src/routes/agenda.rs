@@ -1353,11 +1353,25 @@ pub(crate) async fn offer_freed(
     professional: Uuid,
     day: Date,
 ) -> ApiResult<()> {
-    let (today, now) = repo::local_now(&mut ctx.tx, tz).await?;
+    let domain = ctx.state.config.public_domain.clone();
+    let actor = Some(ctx.user.id);
+    offer_freed_tx(&mut ctx.tx, &domain, actor, tz, professional, day).await
+}
+
+/// Igual a [`offer_freed`], para quem não tem sessão (link público, rotinas).
+pub(crate) async fn offer_freed_tx(
+    tx: &mut mayas_db::TenantTx,
+    domain: &str,
+    actor: Option<mayas_domain::UserId>,
+    tz: &str,
+    professional: Uuid,
+    day: Date,
+) -> ApiResult<()> {
+    let (today, now) = repo::local_now(tx, tz).await?;
     if day < today {
         return Ok(());
     }
-    let open: Vec<WaitEntry> = repo::waitlist(&mut ctx.tx, true, None)
+    let open: Vec<WaitEntry> = repo::waitlist(tx, true, None)
         .await?
         .into_iter()
         .filter(|w| w.status == "waiting")
@@ -1365,14 +1379,14 @@ pub(crate) async fn offer_freed(
     if open.is_empty() {
         return Ok(());
     }
-    let dc = day_ctx(&mut ctx.tx, tz, professional, day, None, None).await?;
+    let dc = day_ctx(tx, tz, professional, day, None, None).await?;
     let free = dom::availability(&dc.shifts, &dc.blocks, &dc.busy);
-    let settings = repo::settings(&mut ctx.tx).await?;
+    let settings = repo::settings(tx).await?;
     let not_before = if day == today { i64::from(now) + 60 } else { 0 };
     let day_n = i64::from(day.to_julian_day());
-    let salon = repo::salon_name(&mut ctx.tx).await?;
+    let salon = repo::salon_name(tx).await?;
     let slug: String = sqlx::query_scalar("SELECT slug FROM tenants")
-        .fetch_one(ctx.tx.conn())
+        .fetch_one(tx.conn())
         .await
         .map_err(mayas_db::DbError::from)?;
     let mut offered = 0;
@@ -1408,11 +1422,11 @@ pub(crate) async fn offer_freed(
             continue;
         };
         let start = i32::try_from(start).unwrap_or(0);
-        repo::offer_wait(&mut ctx.tx, tz, w.id, professional, day, start).await?;
+        repo::offer_wait(tx, tz, w.id, professional, day, start).await?;
         let token = crate::auth::new_token()?;
         let expires = time::OffsetDateTime::now_utc() + Duration::hours(24);
         repo::create_public_token(
-            &mut ctx.tx,
+            tx,
             &hex::encode(crate::auth::token_hash(&token)),
             "waitlist",
             w.id,
@@ -1428,10 +1442,10 @@ pub(crate) async fn offer_freed(
             day.month() as u8,
             start / 60,
             start % 60,
-            ctx.state.config.public_domain,
+            domain,
         );
         repo::enqueue_message(
-            &mut ctx.tx,
+            tx,
             "whatsapp",
             phone,
             Some(w.client_id),
@@ -1440,7 +1454,9 @@ pub(crate) async fn offer_freed(
             Some(("waitlist", w.id)),
         )
         .await?;
-        ctx.audit(
+        mayas_db::repo::audit::log(
+            tx,
+            actor,
             "waitlist.offered",
             "waitlist",
             Some(w.id),

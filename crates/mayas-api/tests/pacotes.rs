@@ -541,7 +541,12 @@ async fn validade_cancelamento_aviso_e_permissoes(pool: PgPool) {
     let mut tx = mayas_db::TenantTx::begin(&pool, tenant.into())
         .await
         .unwrap();
-    assert_eq!(mayas_api::jobs::warn_expiring(&mut tx).await.unwrap(), 0);
+    assert_eq!(
+        mayas_api::jobs::warn_expiring(&mut tx, "mayascontrol.com.br", Some(10))
+            .await
+            .unwrap(),
+        0
+    );
     tx.commit().await.unwrap();
     s.put(&app, "/api/packages/settings", json!({"warn_days": 7}))
         .await
@@ -549,8 +554,18 @@ async fn validade_cancelamento_aviso_e_permissoes(pool: PgPool) {
     let mut tx = mayas_db::TenantTx::begin(&pool, tenant.into())
         .await
         .unwrap();
-    assert_eq!(mayas_api::jobs::warn_expiring(&mut tx).await.unwrap(), 1);
-    assert_eq!(mayas_api::jobs::warn_expiring(&mut tx).await.unwrap(), 0);
+    assert_eq!(
+        mayas_api::jobs::warn_expiring(&mut tx, "mayascontrol.com.br", Some(10))
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        mayas_api::jobs::warn_expiring(&mut tx, "mayascontrol.com.br", Some(10))
+            .await
+            .unwrap(),
+        0
+    );
     let body: String =
         sqlx::query_scalar("SELECT body FROM outbound_messages WHERE kind = 'package_expiring'")
             .fetch_one(tx.conn())

@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id AS \"id!\", c.id AS \"client_id!\", c.full_name AS \"name!\", c.phone AS \"phone!\",\n                  s.name AS \"service!\", s.return_message AS \"custom!\"\n           FROM order_items i\n           JOIN orders o ON o.id = i.order_id\n           JOIN services s ON s.id = i.service_id\n           JOIN clients c ON c.id = o.client_id\n           WHERE o.status = 'billed' AND s.return_days IS NOT NULL\n             AND ((o.billed_at AT TIME ZONE $1)::date + s.return_days) BETWEEN $2::date - 2 AND $2::date\n             AND mayas_can_message(c, false)\n             AND NOT EXISTS (\n                 SELECT 1 FROM order_items i2 JOIN orders o2 ON o2.id = i2.order_id\n                 WHERE o2.client_id = c.id AND o2.status = 'billed' AND i2.service_id = i.service_id\n                   AND o2.billed_at > o.billed_at)\n             AND NOT EXISTS (\n                 SELECT 1 FROM appointments a JOIN appointment_items ai ON ai.appointment_id = a.id\n                 WHERE a.client_id = c.id AND a.deleted_at IS NULL\n                   AND a.status IN ('unconfirmed', 'confirmed') AND ai.starts_at > now())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "phone!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "service!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "custom!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "return_message"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "9094fecb28128d98b05229793d8a6b7c785a6dd40951b4125a5675bdec75f621"
+}

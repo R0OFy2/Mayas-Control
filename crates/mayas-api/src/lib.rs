@@ -14,6 +14,7 @@ mod routes;
 
 /// Rotinas de fundo chamadas pelo servidor.
 pub mod jobs {
+    pub use crate::routes::automations::{run, run_all};
     pub use crate::routes::finance::auto_settle_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
 }
@@ -47,6 +48,11 @@ pub struct ApiConfig {
     /// Segredo que o banco envia no cabeçalho `x-webhook-token` do webhook Pix.
     /// Sem ele o webhook fica desligado.
     pub pix_webhook_token: Option<String>,
+    /// Segredo do app na Meta: confere a assinatura `x-hub-signature-256` dos
+    /// avisos de status do WhatsApp. Sem ele o webhook fica desligado.
+    pub whatsapp_app_secret: Option<String>,
+    /// Texto combinado com a Meta para validar a URL do webhook.
+    pub whatsapp_verify_token: Option<String>,
 }
 
 impl Default for ApiConfig {
@@ -57,6 +63,8 @@ impl Default for ApiConfig {
             public_domain: "mayascontrol.com.br".into(),
             storage_dir: std::env::temp_dir().join("mayas-files"),
             pix_webhook_token: None,
+            whatsapp_app_secret: None,
+            whatsapp_verify_token: None,
         }
     }
 }

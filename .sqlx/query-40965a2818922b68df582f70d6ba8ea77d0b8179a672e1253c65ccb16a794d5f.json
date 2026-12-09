@@ -1,0 +1,79 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.id AS \"id!\", c.id AS \"client_id!\", c.full_name AS \"name!\", c.phone AS \"phone!\",\n                  string_agg(DISTINCT s.name, ' + ') AS \"services!\",\n                  string_agg(DISTINCT s.post_care, ' ') AS \"care!\"\n           FROM orders o\n           JOIN clients c ON c.id = o.client_id\n           JOIN order_items i ON i.order_id = o.id\n           JOIN services s ON s.id = i.service_id\n           WHERE o.status = 'billed' AND s.post_care <> ''\n             AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2::date - 1 AND $2::date\n             AND mayas_can_message(c, false)\n           GROUP BY o.id, c.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "phone!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "services!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "care!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "40965a2818922b68df582f70d6ba8ea77d0b8179a672e1253c65ccb16a794d5f"
+}
