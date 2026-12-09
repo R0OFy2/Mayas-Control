@@ -1,7 +1,7 @@
 -- Prepara o PostgreSQL existente para o Mayas Control.
 -- Rode UMA vez, como superusuário, no servidor:
 --
---   psql -U postgres -v senha="troque-esta-senha" -f setup-database.sql
+--   "C:\Program Files\PostgreSQL\18\bin\psql.exe" -p 5432 -U postgres -v senha="troque-esta-senha" -f setup-database.sql
 --
 -- Cria:
 --   mayas      usuário de login da aplicação, dono do banco, SEM superusuário
@@ -9,7 +9,7 @@
 --   mayas_app  papel sem login que a aplicação assume em cada transação
 --   mayas      banco de dados em UTF-8
 --
--- Requer PostgreSQL 13 ou mais novo (recomendado 15 no Windows Server 2016).
+-- Requer PostgreSQL 13 ou mais novo. O install.ps1 roda este arquivo sozinho.
 
 \set ON_ERROR_STOP on
 

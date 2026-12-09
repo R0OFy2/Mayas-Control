@@ -23,13 +23,12 @@ As crates `mayas-realtime`, `mayas-jobs`, `mayas-integrations`, `mayas-sync` e
 
 ## Produção: Windows Server
 
-O servidor de produção é um Windows Server 2016 com PostgreSQL instalado
-nativamente, sem Docker. O CI gera um pacote com `mayas-server.exe` (roda como
+O servidor de produção é um Windows Server 2016 com PostgreSQL 16 e 18
+instalados nativamente, sem Docker. O CI gera um pacote com `mayas-server.exe` (roda como
 serviço do Windows) e os scripts de instalação. Passo a passo em
 [`deploy/windows/LEIA-ME.md`](deploy/windows/LEIA-ME.md).
 
-O código é testado no CI contra PostgreSQL 15 (o mais novo com instalador
-oficial para o Windows Server 2016) e 17.
+O código é testado no CI contra PostgreSQL 16 e 18, as versões do servidor.
 
 ## Rodando localmente
 
@@ -38,7 +37,7 @@ Pré-requisitos: Rust estável, Node 22 e um PostgreSQL 13+ (o `docker-compose`
 
 ```sh
 cp .env.example .env
-docker compose up -d db                 # Postgres 17
+docker compose up -d db                 # Postgres 18
 
 cd web && npm install && npm run build  # gera web/build
 cd ..
@@ -104,7 +103,7 @@ assim); o `SET LOCAL ROLE` é uma segunda camada, não a única.
 ## CI
 
 `.github/workflows/ci.yml` roda fmt, clippy, testes
-(PostgreSQL 15 e 17), verificação dos metadados SQLx, build e pacote do
+(PostgreSQL 16 e 18), verificação dos metadados SQLx, build e pacote do
 binário para Windows, `cargo audit` e `cargo deny`, checagem de
 tipos e build do front, o orçamento de 150 KB de JS inicial e o limite de
 40 MB da imagem.
