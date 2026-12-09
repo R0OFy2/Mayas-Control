@@ -1,0 +1,35 @@
+# Desenvolvimento local.
+#   docker compose up -d db          # só o Postgres (para `cargo run` / testes)
+#   docker compose --profile app up  # Postgres + binário em contêiner
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mayas
+      POSTGRES_PASSWORD: mayas
+      POSTGRES_DB: mayas
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mayas -d mayas"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    profiles: ["app"]
+    build: .
+    environment:
+      DATABASE_URL: postgres://mayas:mayas@db:5432/mayas
+      RUST_LOG: info,mayas=debug
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

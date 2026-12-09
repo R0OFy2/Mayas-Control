@@ -1,0 +1,16 @@
+//! Núcleo de domínio do Mayas Control.
+//!
+//! Esta crate não faz I/O: nada de banco, rede ou sistema de arquivos. Ela é
+//! compilada no servidor, no app de recepção (Tauri) e, se preciso, em
+//! WebAssembly no navegador, para que a mesma conta dê o mesmo resultado
+//! online e offline (seção 4 do escopo).
+
+pub mod account;
+pub mod id;
+pub mod money;
+pub mod people;
+pub mod version;
+
+pub use id::*;
+pub use money::{Currency, Money, MoneyError};
+pub use version::Version;
