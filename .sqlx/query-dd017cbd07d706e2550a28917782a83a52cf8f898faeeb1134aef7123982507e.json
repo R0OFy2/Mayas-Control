@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, tenant_id, unit_id, user_id, display_name, takes_appointments,\n                  bookable_online, is_partner, receives_commission, is_stockist, active,\n                  phone, email, document, color, bio, sort_order,\n                  schedule AS \"schedule: Json<WeekSchedule>\", created_at, version\n           FROM professionals\n           WHERE deleted_at IS NULL\n             AND ($1::uuid IS NULL OR id = $1)\n             AND ($2::uuid IS NULL OR user_id = $2)\n           ORDER BY sort_order, display_name, id",
+  "query": "SELECT id, tenant_id, unit_id, user_id, display_name, takes_appointments,\n                  bookable_online, is_partner, receives_commission, is_stockist, active,\n                  phone, email, document, color, bio, sort_order, agenda_group,\n                  schedule AS \"schedule: Json<WeekSchedule>\", created_at, version\n           FROM professionals\n           WHERE deleted_at IS NULL\n             AND ($1::uuid IS NULL OR id = $1)\n             AND ($2::uuid IS NULL OR user_id = $2)\n           ORDER BY sort_order, display_name, id",
   "describe": {
     "columns": [
       {
@@ -192,6 +192,17 @@
       },
       {
         "ordinal": 17,
+        "name": "agenda_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "agenda_group"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
         "name": "schedule: Json<WeekSchedule>",
         "type_info": "Jsonb",
         "origin": {
@@ -202,7 +213,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -213,7 +224,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -248,10 +259,11 @@
       false,
       false,
       false,
+      true,
       false,
       false,
       false
     ]
   },
-  "hash": "4d92e3943b128a5c8df35ca551424fc2af6bf05d3e6c85af0e27345ba95e6087"
+  "hash": "dd017cbd07d706e2550a28917782a83a52cf8f898faeeb1134aef7123982507e"
 }

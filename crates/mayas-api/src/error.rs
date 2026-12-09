@@ -26,6 +26,8 @@ pub enum ApiError {
     Conflict,
     /// 409 com mensagem de negócio específica.
     Rule(Cow<'static, str>),
+    /// 409 de horário ocupado na agenda: o front oferece encaixe (AG-05).
+    Clash(Cow<'static, str>),
     /// 429: proteção contra força bruta / limite de taxa.
     TooManyRequests,
     Unavailable,
@@ -99,6 +101,7 @@ impl IntoResponse for ApiError {
                     None,
                 ),
                 Self::Rule(message) => (StatusCode::CONFLICT, "rule", message, None),
+                Self::Clash(message) => (StatusCode::CONFLICT, "clash", message, None),
                 Self::TooManyRequests => (
                     StatusCode::TOO_MANY_REQUESTS,
                     "too_many_requests",

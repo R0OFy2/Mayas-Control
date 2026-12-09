@@ -8,6 +8,7 @@
 pub mod auth;
 mod error;
 pub mod extract;
+pub mod integrations;
 mod openapi;
 mod routes;
 pub mod storage;
@@ -58,6 +59,7 @@ pub struct AppState {
     pub config: Arc<ApiConfig>,
     pub login_limiter: Arc<auth::Limiter>,
     pub storage: storage::Storage,
+    pub messenger: Arc<dyn integrations::messaging::Messenger>,
 }
 
 impl AppState {
@@ -67,6 +69,7 @@ impl AppState {
             pool,
             version,
             storage: storage::Storage::local(config.storage_dir.clone()),
+            messenger: Arc::new(integrations::messaging::SimulatedMessenger),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
         }

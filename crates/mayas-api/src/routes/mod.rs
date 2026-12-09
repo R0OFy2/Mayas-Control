@@ -1,3 +1,4 @@
+pub mod agenda;
 pub mod audit;
 pub mod auth;
 pub mod catalog;
@@ -168,6 +169,35 @@ pub fn router() -> Router<AppState> {
             )),
         )
         .route("/catalog/import", post(catalog::import))
+        // Agenda
+        .route("/agenda", get(agenda::view))
+        .route(
+            "/agenda/settings",
+            get(agenda::get_settings).put(agenda::put_settings),
+        )
+        .route("/agenda/appointments", post(agenda::create))
+        .route(
+            "/agenda/appointments/{id}",
+            get(agenda::get).put(agenda::update).delete(agenda::delete),
+        )
+        .route("/agenda/appointments/{id}/status", post(agenda::set_status))
+        .route("/agenda/items/{id}/move", post(agenda::move_item))
+        .route("/agenda/recurrence/preview", post(agenda::preview))
+        .route("/agenda/availability", get(agenda::availability))
+        .route("/agenda/blocks", post(agenda::create_block))
+        .route("/agenda/blocks/{id}", delete(agenda::delete_block))
+        .route(
+            "/agenda/waitlist",
+            get(agenda::list_waitlist).post(agenda::add_waitlist),
+        )
+        .route(
+            "/agenda/waitlist/{id}/status",
+            post(agenda::waitlist_status),
+        )
+        .route(
+            "/public/waitlist/{token}",
+            get(agenda::public_get).post(agenda::public_accept),
+        )
         // Auditoria
         .route("/audit", get(audit::search))
 }

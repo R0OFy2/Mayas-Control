@@ -2,6 +2,7 @@
 //! [`sessions`], que resolve o salão da requisição.
 
 pub mod access_profiles;
+pub mod agenda;
 pub mod audit;
 pub mod catalog;
 pub mod clients;

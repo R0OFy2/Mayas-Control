@@ -11,6 +11,14 @@
 	}: { title: string; subtitle?: string; actions?: Snippet; hero?: Snippet; children: Snippet } = $props();
 
 	let stuck = $state(false);
+	let bar = $state<HTMLElement>();
+	// A grade da agenda gruda o cabeçalho logo abaixo da barra, que pode quebrar em duas linhas.
+	$effect(() => {
+		if (!bar) return;
+		const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--barH', `${bar!.offsetHeight}px`));
+		ro.observe(bar);
+		return () => ro.disconnect();
+	});
 	let sentinel = $state<HTMLElement>();
 	$effect(() => {
 		if (!sentinel) return;
@@ -22,7 +30,7 @@
 
 <svelte:head><title>{title} · Mayas Control</title></svelte:head>
 
-<header class="bar glass" class:stuck>
+<header class="bar glass" class:stuck bind:this={bar}>
 	<span class="mini">{title}</span>
 	{#if !actions}<span class="sp"></span>{/if}
 	{#if actions}{@render actions()}{/if}

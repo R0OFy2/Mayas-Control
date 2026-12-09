@@ -102,3 +102,35 @@ export type Product = {
 	content_milli: number; min_stock_milli: number; barcode: string | null; sku: string | null; sellable: boolean; for_use: boolean;
 	commission_bp: number; photo_file_id: string | null; fiscal: Fiscal; active: boolean; used_by_services: number; created_at: string; version: number;
 };
+
+// ---- Agenda ----
+export type ApptStatus = 'unconfirmed' | 'confirmed' | 'waiting' | 'in_service' | 'billed' | 'cancelled' | 'no_show';
+export type AgendaSettings = {
+	slot_min: number; day_start_min: number; day_end_min: number; status_colors: Record<string, string>;
+	online_min_notice_min: number; online_max_days: number; online_cancel_hours: number;
+};
+export type AgendaItem = {
+	id: string; appointment_id: string; service_id: string; service_name: string; professional_id: string;
+	client_id: string | null; client_name: string | null; client_phone: string | null; status: ApptStatus; origin: string;
+	day: string; start_min: number; duration_min: number; processing_offset_min: number; processing_min: number;
+	price_cents: number; fit_in: boolean; notes: string; recurrence_id: string | null; order_id: string | null; appointment_version: number;
+};
+export type AgendaBlock = { id: string; professional_id: string | null; day: string; start_min: number; end_min: number; reason: string; recurrence_id: string | null };
+export type AgendaPro = { id: string; display_name: string; color: string; agenda_group: string | null; days: { day: string; shifts: Interval[]; occupancy_bp: number }[] };
+export type AgendaView = { items: AgendaItem[]; blocks: AgendaBlock[]; professionals: AgendaPro[]; settings: AgendaSettings; today: string; now_min: number };
+export type Appointment = {
+	id: string; client_id: string | null; status: ApptStatus; origin: string; notes: string; recurrence_id: string | null; order_id: string | null;
+	cancel_reason: string | null; created_by: string | null; created_by_name: string | null; created_at: string; version: number;
+};
+export type HistoryEntry = { action: string; actor_name: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; at: string };
+export type OutboundMessage = { id: string; channel: string; recipient: string; kind: string; body: string; status: string; created_at: string; sent_at: string | null };
+export type AppointmentDetail = Appointment & { items: AgendaItem[]; total_cents: number; history: HistoryEntry[]; messages: OutboundMessage[] };
+export type Recurrence = { frequency: 'weekly' | 'monthly'; interval: number; count: number };
+export type ProSlots = { professional_id: string; display_name: string; duration_min: number; price_cents: number; starts: number[] };
+export type WaitEntry = {
+	id: string; client_id: string; client_name: string; client_phone: string | null; service_id: string; service_name: string; duration_min: number;
+	professional_id: string | null; from_date: string; to_date: string; period: 'any' | 'morning' | 'afternoon' | 'evening'; notes: string;
+	status: 'waiting' | 'offered' | 'booked' | 'cancelled' | 'expired'; offered_at: string | null; offer_professional_id: string | null; offer_starts_at: string | null;
+	appointment_id: string | null; created_at: string;
+};
+export type PublicOffer = { salon: string; client_first_name: string; service: string; professional: string; date: string; start_min: number; duration_min: number; state: 'open' | 'taken' | 'booked' };

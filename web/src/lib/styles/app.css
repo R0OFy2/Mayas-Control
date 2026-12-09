@@ -339,3 +339,29 @@ textarea.inp{min-height:84px;resize:vertical}
 .tbl.fixed{table-layout:fixed}
 .insp-open .tbl .opt{display:none}
 p.help{font-size:12px;color:var(--text2);line-height:1.45}
+
+/* agenda: complementos da grade */
+.ag-scroll{padding:0 0 4px}
+.offh{position:absolute;left:0;right:0;background:var(--fill);pointer-events:none}
+button.blk{border:0;text-align:left;cursor:pointer;font:inherit;overflow:hidden}
+.ev .pause{position:absolute;left:3px;right:0;background:repeating-linear-gradient(135deg,var(--fill2) 0 4px,transparent 4px 8px);pointer-events:none}
+button.pro-h{background:none;border:0;border-left:1px solid var(--sep);font:inherit;color:inherit;text-align:left;cursor:pointer}
+.day-h.today b{color:var(--accent)}
+button.li{width:100%;background:none;border:0;border-top:1px solid var(--sep);font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.li:first-child{border-top:0}
+button.li:hover{background:var(--fill)}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;overflow:hidden}
+.month .mh{padding:8px 10px;border-bottom:1px solid var(--sep);text-transform:capitalize}
+.md{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:8px 10px;border:0;border-top:1px solid var(--sep);border-left:1px solid var(--sep);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.md:nth-child(7n+8){border-left:0}
+.md:hover{background:var(--fill)}
+.md.other{color:var(--text2)}
+.md.closed{background:repeating-linear-gradient(135deg,var(--fill) 0 6px,transparent 6px 12px)}
+.md .dn{font-weight:600;font-variant-numeric:tabular-nums}
+.md.today .dn{color:#fff;background:var(--now);border-radius:10px;padding:0 7px}
+.md .mc{font-size:13px}
+.offer{max-width:440px;margin:48px auto;padding:24px}
+@media (max-width:480px){.offer{margin:24px 12px}}
+@media (max-width:700px){.md{min-height:64px;padding:6px}.md .sec{display:none}}
+.ag-date{width:auto}
+@media (max-width:700px){.ag-date{display:none}}

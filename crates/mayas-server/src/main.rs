@@ -80,7 +80,23 @@ pub(crate) async fn serve(
     }
 
     let state = mayas_api::AppState::new(pool, env!("CARGO_PKG_VERSION"), config.api.clone());
-    let app = mayas_api::router(state)
+    // Fila de mensagens (WhatsApp/e-mail): entrega a cada 30 s.
+    {
+        let pool = state.pool.clone();
+        let messenger = state.messenger.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+            loop {
+                tick.tick().await;
+                if let Err(e) =
+                    mayas_api::integrations::messaging::deliver_pending(&pool, &messenger).await
+                {
+                    tracing::warn!(error = %e, "falha ao entregar mensagens");
+                }
+            }
+        });
+    }
+    let app = mayas_api::router(state.clone())
         .fallback(spa::serve)
         .layer(CompressionLayer::new());
 

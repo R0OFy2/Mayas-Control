@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE waitlist SET status = $2, appointment_id = coalesce($3, appointment_id) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4945ec30bb3aff5621a29789107237c861b57b65b7350cdbb3ca1c5646532e47"
+}

@@ -225,6 +225,7 @@ pub async fn signup(
         color: "#8E3B8A".into(),
         bio: String::new(),
         sort_order: 0,
+        agenda_group: None,
         schedule: WeekSchedule::standard(),
     };
     professionals::update(&mut tx, pro.id, &fields, Version::INITIAL).await?;

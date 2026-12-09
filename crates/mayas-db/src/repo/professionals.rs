@@ -32,6 +32,8 @@ pub struct Professional {
     pub color: String,
     pub bio: String,
     pub sort_order: i32,
+    /// Categoria de agenda (Cabelo, Unhas...) para filtrar colunas.
+    pub agenda_group: Option<String>,
     #[schema(value_type = Object)]
     pub schedule: WeekSchedule,
     #[serde(with = "time::serde::rfc3339")]
@@ -76,6 +78,8 @@ pub struct ProfessionalFields {
     pub bio: String,
     #[serde(default)]
     pub sort_order: i32,
+    #[serde(default)]
+    pub agenda_group: Option<String>,
     #[serde(default = "WeekSchedule::standard")]
     #[schema(value_type = Object)]
     pub schedule: WeekSchedule,
@@ -106,6 +110,7 @@ struct Row {
     color: String,
     bio: String,
     sort_order: i32,
+    agenda_group: Option<String>,
     schedule: Json<WeekSchedule>,
     created_at: OffsetDateTime,
     version: i64,
@@ -131,6 +136,7 @@ impl From<Row> for Professional {
             color: r.color,
             bio: r.bio,
             sort_order: r.sort_order,
+            agenda_group: r.agenda_group,
             schedule: r.schedule.0,
             created_at: r.created_at,
             version: Version::new(r.version),
@@ -147,7 +153,7 @@ async fn fetch(
         Row,
         r#"SELECT id, tenant_id, unit_id, user_id, display_name, takes_appointments,
                   bookable_online, is_partner, receives_commission, is_stockist, active,
-                  phone, email, document, color, bio, sort_order,
+                  phone, email, document, color, bio, sort_order, agenda_group,
                   schedule AS "schedule: Json<WeekSchedule>", created_at, version
            FROM professionals
            WHERE deleted_at IS NULL
@@ -210,7 +216,7 @@ pub async fn update(
         r#"UPDATE professionals SET display_name = $3, user_id = $4, takes_appointments = $5,
                   bookable_online = $6, is_partner = $7, receives_commission = $8,
                   is_stockist = $9, active = $10, phone = $11, email = $12, document = $13,
-                  color = $14, bio = $15, sort_order = $16, schedule = $17
+                  color = $14, bio = $15, sort_order = $16, schedule = $17, agenda_group = $18
            WHERE id = $1 AND version = $2 AND deleted_at IS NULL"#,
         id.into_uuid(),
         expected.get(),
@@ -229,6 +235,10 @@ pub async fn update(
         f.bio,
         f.sort_order,
         Json(&f.schedule) as Json<&WeekSchedule>,
+        f.agenda_group
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
     )
     .execute(tx.conn())
     .await

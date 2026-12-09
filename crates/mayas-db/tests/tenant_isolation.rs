@@ -328,7 +328,12 @@ async fn mesmo_email_pode_existir_em_saloes_diferentes(pool: PgPool) {
 /// Tabelas sem RLS de propósito: índices globais que descobrem o salão
 /// (login, sessão, página pública). Qualquer outra tabela com `tenant_id`
 /// precisa de RLS forçada e política de isolamento.
-const GLOBAL_TABLES: &[&str] = &["login_index", "tenant_directory", "sessions"];
+const GLOBAL_TABLES: &[&str] = &[
+    "login_index",
+    "tenant_directory",
+    "sessions",
+    "public_tokens",
+];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]
 async fn toda_tabela_com_tenant_tem_rls_forcada(pool: PgPool) {

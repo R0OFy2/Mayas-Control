@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (extract(epoch FROM (i.starts_at AT TIME ZONE $1) - $3::date::timestamp) / 60)::bigint AS \"s!\",\n                  (extract(epoch FROM i.ends_at - i.starts_at) / 60)::bigint AS \"d!\",\n                  i.processing_offset_min::bigint AS \"po!\", i.processing_min::bigint AS \"p!\"\n           FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id\n           WHERE a.deleted_at IS NULL AND a.status NOT IN ('cancelled', 'no_show')\n             AND i.professional_id = $2\n             AND i.starts_at < (($3::date + 1)::timestamp AT TIME ZONE $1)\n             AND i.ends_at > ($3::date::timestamp AT TIME ZONE $1)\n             AND ($4::uuid IS NULL OR a.id <> $4)\n             AND ($5::uuid IS NULL OR i.id <> $5)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "po!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "p!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2db8e3e84077273be88d749fe0682a1b0aeb8d974e4aec5b48f0de7fb630f4f7"
+}
