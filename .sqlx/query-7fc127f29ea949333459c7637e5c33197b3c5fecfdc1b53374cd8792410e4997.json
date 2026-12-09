@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT coalesce(sum(amount_cents), 0)::bigint AS \"rev!\", count(DISTINCT order_id) AS \"n!\"\n           FROM client_visits WHERE client_id = $1",
+  "query": "SELECT coalesce(sum(amount_cents), 0)::bigint AS \"rev!\",\n                  count(DISTINCT order_id) FILTER (WHERE amount_cents > 0) AS \"n!\"\n           FROM client_visits WHERE client_id = $1",
   "describe": {
     "columns": [
       {
@@ -26,5 +26,5 @@
       null
     ]
   },
-  "hash": "398a1d9106d22ab68cc3de1ce517c8d720045777a2400f4123ce9dbc98441490"
+  "hash": "7fc127f29ea949333459c7637e5c33197b3c5fecfdc1b53374cd8792410e4997"
 }

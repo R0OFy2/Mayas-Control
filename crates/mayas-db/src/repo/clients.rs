@@ -933,7 +933,8 @@ pub async fn visit_facts(tx: &mut TenantTx, client: Uuid) -> DbResult<VisitFacts
     .fetch_all(tx.conn())
     .await?;
     let money = sqlx::query!(
-        r#"SELECT coalesce(sum(amount_cents), 0)::bigint AS "rev!", count(DISTINCT order_id) AS "n!"
+        r#"SELECT coalesce(sum(amount_cents), 0)::bigint AS "rev!",
+                  count(DISTINCT order_id) FILTER (WHERE amount_cents > 0) AS "n!"
            FROM client_visits WHERE client_id = $1"#,
         client
     )

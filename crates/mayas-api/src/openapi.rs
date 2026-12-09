@@ -4,7 +4,7 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, cash, catalog, clients, commissions, finance, health, me, orders,
-    settings, stock, team,
+    packages, settings, stock, team,
 };
 
 #[derive(OpenApi)]
@@ -199,6 +199,18 @@ use crate::routes::{
         stock::receive,
         stock::cancel,
         stock::split,
+        packages::templates,
+        packages::create_template,
+        packages::update_template,
+        packages::list,
+        packages::get,
+        packages::available,
+        packages::sell,
+        packages::extend,
+        packages::adjust,
+        packages::cancel,
+        packages::settings,
+        packages::set_settings,
     ),
     components(schemas(health::Health))
 )]

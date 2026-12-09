@@ -11,6 +11,7 @@ pub mod commissions;
 pub mod finance;
 pub mod notifications;
 pub mod orders;
+pub mod packages;
 pub mod pix;
 pub mod professionals;
 pub mod purchases;

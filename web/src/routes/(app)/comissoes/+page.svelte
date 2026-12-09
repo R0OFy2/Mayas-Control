@@ -301,7 +301,7 @@
 		}
 	}
 
-	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', assistant: 'Auxiliar', tip: 'Gorjeta', bonus: 'Bonificação', deduction: 'Desconto' };
+	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', package: 'Venda de pacote', assistant: 'Auxiliar', tip: 'Gorjeta', bonus: 'Bonificação', deduction: 'Desconto' };
 	const STATUS: Record<string, string> = { closed: 'Fechado', paid: 'Pago', cancelled: 'Cancelado' };
 	const COLOR: Record<string, string> = { closed: 'var(--st-agu)', paid: 'var(--st-fat)', cancelled: 'var(--st-canc)' };
 	function lineTitle(l: CommissionLine) {

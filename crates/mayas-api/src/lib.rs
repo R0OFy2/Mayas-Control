@@ -15,6 +15,7 @@ mod routes;
 /// Rotinas de fundo chamadas pelo servidor.
 pub mod jobs {
     pub use crate::routes::finance::auto_settle_all;
+    pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
 }
 pub mod storage;
 

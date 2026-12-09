@@ -34,7 +34,7 @@
 			busy = false;
 		}
 	}
-	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', assistant: 'Auxiliar', tip: 'Gorjeta', bonus: 'Bonificação', deduction: 'Desconto' };
+	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', package: 'Venda de pacote', assistant: 'Auxiliar', tip: 'Gorjeta', bonus: 'Bonificação', deduction: 'Desconto' };
 </script>
 
 <svelte:head><title>{r ? `Comissões nº ${r.number} · ${r.salon}` : 'Recibo de comissões'}</title></svelte:head>

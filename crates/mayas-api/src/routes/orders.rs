@@ -15,11 +15,13 @@ use mayas_db::repo::orders::{
     self as repo, BillSnapshot, CommissionEntry, ItemFields, NewCommission, Order, OrderFilter,
     OrderItem, OrderPayment, Tip,
 };
+use mayas_db::repo::packages::{self as pkg_repo, NewMove, NewPackage};
 use mayas_db::repo::stock::{self, NewMovement};
 use mayas_db::repo::{cash, catalog, clients, commissions, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::catalog::Commission;
 use mayas_domain::commission as cdom;
+use mayas_domain::package as pdom;
 use mayas_domain::sales::{self as dom, Line, Payment, Totals};
 use serde::{Deserialize, Serialize};
 use time::Duration;
@@ -177,10 +179,16 @@ pub async fn get(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<OrderDeta
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 pub struct ItemInput {
     pub id: Option<Uuid>,
-    /// `service` ou `product`.
+    /// `service`, `product` ou `package` (venda de pacote).
     pub kind: String,
     pub service_id: Option<Uuid>,
     pub product_id: Option<Uuid>,
+    /// Modelo de pacote vendido (`kind = package`).
+    #[serde(default)]
+    pub package_template_id: Option<Uuid>,
+    /// Sessão de pacote do cliente que paga este serviço (CM-02).
+    #[serde(default)]
+    pub package_item_id: Option<Uuid>,
     pub professional_id: Option<Uuid>,
     pub assistant_id: Option<Uuid>,
     /// Milésimos (1000 = 1 unidade). Padrão 1.
@@ -232,6 +240,7 @@ async fn item_fields(
     ctx: &mut Ctx,
     i: &ItemInput,
     appointment_item: Option<Uuid>,
+    client: Option<Uuid>,
 ) -> ApiResult<(String, ItemFieldsOwned)> {
     let qty = i.qty_milli.unwrap_or(1000);
     if !(1..=1_000_000).contains(&qty) {
@@ -251,10 +260,70 @@ async fn item_fields(
     }
     check_pro(ctx, i.professional_id, "professional_id").await?;
     check_pro(ctx, i.assistant_id, "assistant_id").await?;
+    // Sessão de pacote: serviço vem do pacote, sem cobrança.
+    let mut use_pkg: Option<(Uuid, String)> = None;
+    if let Some(pi) = i.package_item_id {
+        if i.kind != "service" {
+            return Err(ApiError::invalid(
+                "package_item_id",
+                "Sessão de pacote só vale para serviço.",
+            ));
+        }
+        let item = pkg_repo::item(&mut ctx.tx, pi).await?.ok_or_else(|| {
+            ApiError::invalid("package_item_id", "Sessão de pacote não encontrada.")
+        })?;
+        let p = pkg_repo::get(&mut ctx.tx, item.package_id)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+        if client != Some(p.client_id) {
+            return Err(ApiError::invalid(
+                "package_item_id",
+                "O pacote é de outro cliente. Escolha o cliente da comanda primeiro.",
+            ));
+        }
+        if i.service_id.is_some_and(|s| s != item.service_id) {
+            return Err(ApiError::invalid(
+                "package_item_id",
+                "Esse pacote não cobre este serviço.",
+            ));
+        }
+        let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+        let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
+        let allow = ctx.can(Module::Packages, Action::Special);
+        pdom::check_use(
+            p.cancelled_at.is_some(),
+            p.expires_on,
+            today,
+            item.sessions - item.used,
+            i.qty_milli.unwrap_or(1000),
+            allow,
+        )
+        .map_err(|e| ApiError::invalid("package_item_id", e.to_string()))?;
+        use_pkg = Some((item.service_id, p.name));
+    }
+    let mut template_id = None;
     let (kind, desc, price, service_id, product_id) = match i.kind.as_str() {
+        "package" => {
+            let tid = i
+                .package_template_id
+                .ok_or_else(|| ApiError::invalid("package_template_id", "Escolha o pacote."))?;
+            let t = pkg_repo::template(&mut ctx.tx, tid)
+                .await?
+                .filter(|t| t.active)
+                .ok_or_else(|| {
+                    ApiError::invalid("package_template_id", "Pacote inativo ou inexistente.")
+                })?;
+            if i.qty_milli.unwrap_or(1000) != 1000 {
+                return Err(ApiError::invalid("qty_milli", "Venda um pacote por linha."));
+            }
+            template_id = Some(tid);
+            ("package", t.name, t.price_cents, None, None)
+        }
         "service" => {
-            let sid = i
-                .service_id
+            let sid = use_pkg
+                .as_ref()
+                .map(|u| u.0)
+                .or(i.service_id)
                 .ok_or_else(|| ApiError::invalid("service_id", "Escolha o serviço."))?;
             let s = catalog::service(&mut ctx.tx, sid)
                 .await?
@@ -290,8 +359,16 @@ async fn item_fields(
         }
         _ => return Err(ApiError::invalid("kind", "Tipo de item inválido.")),
     };
-    let unit_price = i.unit_price_cents.unwrap_or(price);
-    if i.discount_cents > dom::line_gross(unit_price, qty) {
+    let (unit_price, discount, courtesy) = if use_pkg.is_some() {
+        (0, 0, false)
+    } else {
+        (
+            i.unit_price_cents.unwrap_or(price),
+            i.discount_cents,
+            i.courtesy,
+        )
+    };
+    if discount > dom::line_gross(unit_price, qty) {
         return Err(ApiError::invalid(
             "discount_cents",
             "O desconto é maior que o valor do item.",
@@ -303,6 +380,12 @@ async fn item_fields(
         .map(str::trim)
         .filter(|d| !d.is_empty())
         .map_or(desc, str::to_owned);
+    let description = match &use_pkg {
+        Some((_, name)) if !description.contains(name.as_str()) => {
+            format!("{description} · {name}")
+        }
+        _ => description,
+    };
     Ok((
         kind.to_owned(),
         ItemFieldsOwned {
@@ -313,9 +396,11 @@ async fn item_fields(
             assistant_id: i.assistant_id,
             qty_milli: qty,
             unit_price_cents: unit_price,
-            discount_cents: i.discount_cents,
-            courtesy: i.courtesy,
+            discount_cents: discount,
+            courtesy,
             appointment_item_id: appointment_item,
+            package_template_id: template_id,
+            package_item_id: i.package_item_id,
         },
     ))
 }
@@ -331,6 +416,8 @@ struct ItemFieldsOwned {
     discount_cents: i64,
     courtesy: bool,
     appointment_item_id: Option<Uuid>,
+    package_template_id: Option<Uuid>,
+    package_item_id: Option<Uuid>,
 }
 
 impl ItemFieldsOwned {
@@ -347,6 +434,8 @@ impl ItemFieldsOwned {
             discount_cents: self.discount_cents,
             courtesy: self.courtesy,
             appointment_item_id: self.appointment_item_id,
+            package_template_id: self.package_template_id,
+            package_item_id: self.package_item_id,
         }
     }
 }
@@ -370,7 +459,7 @@ pub async fn create(
     let id = i.id.unwrap_or_else(Uuid::now_v7);
     let number = open_order(&mut ctx, id, i.client_id, i.notes.trim()).await?;
     for it in &i.items {
-        let (kind, f) = item_fields(&mut ctx, it, None).await?;
+        let (kind, f) = item_fields(&mut ctx, it, None, i.client_id).await?;
         repo::insert_item(
             &mut ctx.tx,
             id,
@@ -426,12 +515,22 @@ pub async fn from_appointment(
     }
     let id = Uuid::now_v7();
     let number = open_order(&mut ctx, id, a.client_id, "").await?;
+    let mut pkg_avail = match a.client_id {
+        Some(c) => pkg_repo::available(&mut ctx.tx, c, today).await?,
+        None => Vec::new(),
+    };
     for it in &items {
         let input = ItemInput {
             id: None,
             kind: "service".into(),
             service_id: Some(it.service_id),
             product_id: None,
+            package_template_id: None,
+            // Cliente com sessão do serviço no pacote: já usa (CM-02).
+            package_item_id: pkg_avail
+                .iter()
+                .find(|x| x.service_id == it.service_id && !x.expired)
+                .map(|x| x.package_item_id),
             professional_id: Some(it.professional_id),
             assistant_id: None,
             qty_milli: Some(1000),
@@ -440,7 +539,15 @@ pub async fn from_appointment(
             courtesy: false,
             description: None,
         };
-        let (kind, f) = item_fields(&mut ctx, &input, Some(it.id)).await?;
+        let (kind, f) = item_fields(&mut ctx, &input, Some(it.id), a.client_id).await?;
+        if let Some(pi) = f.package_item_id
+            && let Some(x) = pkg_avail.iter_mut().find(|x| x.package_item_id == pi)
+        {
+            x.remaining -= 1;
+            if x.remaining <= 0 {
+                x.expired = true;
+            }
+        }
         repo::insert_item(&mut ctx.tx, id, Uuid::now_v7(), &f.as_fields(&kind)).await?;
     }
     sqlx::query("UPDATE appointments SET order_id = $2 WHERE id = $1")
@@ -513,6 +620,14 @@ pub async fn update(
     let items = repo::items(&mut ctx.tx, id).await?;
     dom::totals(&lines(&items), i.discount_cents).map_err(sale_error)?;
     let before = repo::get(&mut ctx.tx, id).await?;
+    if before.as_ref().is_some_and(|b| b.client_id != i.client_id)
+        && items.iter().any(|x| x.package_item_id.is_some())
+    {
+        return Err(ApiError::invalid(
+            "client_id",
+            "A comanda usa sessão de pacote do cliente atual. Tire a sessão antes de trocar o cliente.",
+        ));
+    }
     repo::update_header(
         &mut ctx.tx,
         id,
@@ -544,7 +659,8 @@ pub async fn add_item(
 ) -> ApiResult<(StatusCode, Json<OrderDetail>)> {
     ctx.require(Module::Sales, Action::Edit)?;
     require_open(&mut ctx, id).await?;
-    let (kind, f) = item_fields(&mut ctx, &i, None).await?;
+    let client = repo::get(&mut ctx.tx, id).await?.and_then(|o| o.client_id);
+    let (kind, f) = item_fields(&mut ctx, &i, None, client).await?;
     let item = i.id.unwrap_or_else(Uuid::now_v7);
     repo::insert_item(&mut ctx.tx, id, item, &f.as_fields(&kind)).await?;
     repo::touch(&mut ctx.tx, id).await?;
@@ -581,10 +697,12 @@ pub async fn update_item(
         kind: cur.kind.clone(),
         service_id: cur.service_id,
         product_id: cur.product_id,
+        package_template_id: cur.package_template_id,
         unit_price_cents: i.unit_price_cents.or(Some(cur.unit_price_cents)),
         ..i
     };
-    let (kind, f) = item_fields(&mut ctx, &input, cur.appointment_item_id).await?;
+    let client = repo::get(&mut ctx.tx, id).await?.and_then(|o| o.client_id);
+    let (kind, f) = item_fields(&mut ctx, &input, cur.appointment_item_id, client).await?;
     repo::update_item(&mut ctx.tx, item, &f.as_fields(&kind)).await?;
     repo::touch(&mut ctx.tx, id).await?;
     ctx.audit(
@@ -710,6 +828,49 @@ pub async fn bill(
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
     let by = Some(ctx.user.id.into_uuid());
+
+    // Pacotes (PC-01/PC-02): venda exige cliente; sessões conferem saldo
+    // com o pacote travado, somando as linhas da mesma comanda.
+    if order.client_id.is_none() && items.iter().any(|x| x.kind == "package") {
+        return Err(ApiError::invalid(
+            "client_id",
+            "Venda de pacote exige cliente na comanda.",
+        ));
+    }
+    let mut pkg_use: HashMap<Uuid, i64> = HashMap::new();
+    for it in items.iter().filter(|x| x.package_item_id.is_some()) {
+        *pkg_use
+            .entry(it.package_item_id.unwrap_or_default())
+            .or_default() += it.qty_milli;
+    }
+    let allow_expired = ctx.can(Module::Packages, Action::Special);
+    for (pi, qty) in &pkg_use {
+        let item = pkg_repo::item(&mut ctx.tx, *pi)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+        pkg_repo::lock(&mut ctx.tx, item.package_id).await?;
+        let item = pkg_repo::item(&mut ctx.tx, *pi)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+        let p = pkg_repo::get(&mut ctx.tx, item.package_id)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+        if order.client_id != Some(p.client_id) {
+            return Err(ApiError::invalid(
+                "package_item_id",
+                "Há sessão de pacote de outro cliente nesta comanda.",
+            ));
+        }
+        pdom::check_use(
+            p.cancelled_at.is_some(),
+            p.expires_on,
+            today,
+            item.sessions - item.used,
+            *qty,
+            allow_expired,
+        )
+        .map_err(|e| ApiError::invalid("package_item_id", format!("{}: {e}", item.service_name)))?;
+    }
 
     // Gorjetas por profissional.
     let mut tips: Vec<(Uuid, i64)> = Vec::new();
@@ -1013,6 +1174,40 @@ pub async fn bill(
         let mut rule = Commission::Percent { bp: 0 };
         let mut deduct = false;
         let mut svc_name = String::new();
+        let mut session_value: Option<i64> = None;
+        if let Some(tid) = it.package_template_id {
+            let t = pkg_repo::template(&mut ctx.tx, tid)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            sell_package(&mut ctx, &order, it, net.net_cents, &t, today, by).await?;
+            rule = Commission::Percent {
+                bp: t.seller_commission_bp,
+            };
+        }
+        if let Some(pi) = it.package_item_id {
+            let item = pkg_repo::item(&mut ctx.tx, pi)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            let n = i32::try_from(it.qty_milli / 1000).unwrap_or(1);
+            let value = pdom::session_value(item.value_cents, item.sessions, item.used, n);
+            pkg_repo::add_move(
+                &mut ctx.tx,
+                &NewMove {
+                    package_id: item.package_id,
+                    package_item_id: pi,
+                    kind: "use",
+                    sessions: -n,
+                    value_cents: value,
+                    order_id: Some(id),
+                    order_item_id: Some(it.id),
+                    professional_id: it.professional_id,
+                    notes: &label,
+                    created_by: by,
+                },
+            )
+            .await?;
+            session_value = Some(value);
+        }
         if let Some(sid) = it.service_id {
             let s = catalog::service(&mut ctx.tx, sid)
                 .await?
@@ -1110,10 +1305,19 @@ pub async fn bill(
             cdom::Basis::Billing => today,
             cdom::Basis::Receipt => last_due,
         };
+        // Sessão de pacote: a comissão sai sobre o valor da sessão no pacote.
         let facts = cdom::Item {
-            gross_cents: net.gross_cents,
-            item_discount_cents: net.discount_cents,
-            general_discount_cents: net.general_discount_cents,
+            gross_cents: session_value.unwrap_or(net.gross_cents),
+            item_discount_cents: if session_value.is_some() {
+                0
+            } else {
+                net.discount_cents
+            },
+            general_discount_cents: if session_value.is_some() {
+                0
+            } else {
+                net.general_discount_cents
+            },
             courtesy: it.courtesy,
             qty_milli: it.qty_milli,
             additional_cost_cents: extra_cost,
@@ -1239,6 +1443,96 @@ pub async fn bill(
     let d = detail(&mut ctx, id).await?;
     ctx.commit().await?;
     Ok(Json(d))
+}
+
+/// Cria o pacote do cliente a partir do modelo vendido na comanda: o valor
+/// pago (já com descontos) é repartido entre os serviços pelo preço de tabela.
+async fn sell_package(
+    ctx: &mut Ctx,
+    order: &Order,
+    it: &OrderItem,
+    paid_cents: i64,
+    t: &pkg_repo::Template,
+    today: time::Date,
+    by: Option<Uuid>,
+) -> ApiResult<()> {
+    let client = order.client_id.ok_or(ApiError::NotFound)?;
+    let lines = pkg_repo::template_items(&mut ctx.tx, t.id).await?;
+    if lines.is_empty() {
+        return Err(ApiError::rule(format!(
+            "O pacote {} não tem serviços.",
+            t.name
+        )));
+    }
+    let parts = pdom::split_price(
+        paid_cents,
+        &lines
+            .iter()
+            .map(|l| pdom::TemplateLine {
+                list_price_cents: l.list_price_cents,
+                sessions: l.sessions,
+            })
+            .collect::<Vec<_>>(),
+    );
+    let pid = Uuid::now_v7();
+    pkg_repo::insert(
+        &mut ctx.tx,
+        &NewPackage {
+            id: pid,
+            client_id: client,
+            template_id: Some(t.id),
+            name: &t.name,
+            price_cents: paid_cents,
+            sold_on: today,
+            expires_on: pdom::expires_on(today, t.validity_days),
+            seller_id: it.professional_id,
+            order_id: Some(order.id),
+            order_item_id: Some(it.id),
+            created_by: by,
+        },
+    )
+    .await?;
+    for (n, (l, value)) in lines.iter().zip(parts).enumerate() {
+        let iid = Uuid::now_v7();
+        pkg_repo::insert_item(
+            &mut ctx.tx,
+            pid,
+            iid,
+            l.service_id,
+            l.sessions,
+            value,
+            i32::try_from(n).unwrap_or(0),
+        )
+        .await?;
+        pkg_repo::add_move(
+            &mut ctx.tx,
+            &NewMove {
+                package_id: pid,
+                package_item_id: iid,
+                kind: "sale",
+                sessions: l.sessions,
+                value_cents: value,
+                order_id: Some(order.id),
+                order_item_id: Some(it.id),
+                professional_id: it.professional_id,
+                notes: &format!("Comanda nº {}", order.number),
+                created_by: by,
+            },
+        )
+        .await?;
+    }
+    ctx.audit(
+        "package.sold",
+        "client_package",
+        Some(pid),
+        NONE,
+        Some(
+            &serde_json::json!({"client_id": client, "template": t.name, "price_cents": paid_cents,
+            "order_id": order.id}),
+        ),
+    )
+    .await?;
+    Ok(())
 }
 
 async fn pro_rules(
@@ -1368,6 +1662,47 @@ pub async fn reopen(
             },
         )
         .await?;
+    }
+    // Pacotes: devolve as sessões usadas e cancela os vendidos aqui, desde
+    // que nenhuma sessão deles tenha sido usada em outra comanda.
+    for pid in pkg_repo::sold_in_order(&mut ctx.tx, id).await? {
+        pkg_repo::lock(&mut ctx.tx, pid).await?;
+        let used_elsewhere: i64 = sqlx::query_scalar(
+            "SELECT coalesce(-sum(sessions), 0)::bigint FROM package_movements
+             WHERE package_id = $1 AND kind IN ('use', 'reversal') AND order_id IS DISTINCT FROM $2",
+        )
+        .bind(pid)
+        .bind(id)
+        .fetch_one(ctx.tx.conn())
+        .await
+        .map_err(mayas_db::DbError::from)?;
+        if used_elsewhere > 0 {
+            return Err(ApiError::rule(
+                "Um pacote vendido nesta comanda já teve sessão usada em outra comanda. Estorne essas sessões antes.",
+            ));
+        }
+    }
+    for (pkg, pi, sessions, value, item) in pkg_repo::order_uses(&mut ctx.tx, id).await? {
+        pkg_repo::lock(&mut ctx.tx, pkg).await?;
+        pkg_repo::add_move(
+            &mut ctx.tx,
+            &NewMove {
+                package_id: pkg,
+                package_item_id: pi,
+                kind: "reversal",
+                sessions: -sessions,
+                value_cents: -value,
+                order_id: Some(id),
+                order_item_id: item,
+                professional_id: None,
+                notes: &label,
+                created_by: by,
+            },
+        )
+        .await?;
+    }
+    for pid in pkg_repo::sold_in_order(&mut ctx.tx, id).await? {
+        pkg_repo::cancel(&mut ctx.tx, pid, &label, 0).await?;
     }
     if let Some(c) = order.client_id {
         for p in repo::payments(&mut ctx.tx, id)

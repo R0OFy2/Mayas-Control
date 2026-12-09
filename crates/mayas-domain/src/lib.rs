@@ -15,6 +15,7 @@ pub mod commission;
 pub mod finance;
 pub mod id;
 pub mod money;
+pub mod package;
 pub mod people;
 pub mod pix;
 pub mod sales;

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { get, post, put, del, api, ApiError } from '#lib/api/client.ts';
-	import type { ClientDetail, Note, Sheet, LedgerRow, FileRow, Balances } from '#lib/api/types.ts';
+	import type { ClientDetail, ClientPackage, Note, Sheet, LedgerRow, FileRow, Balances } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { dialog } from '#lib/stores/dialog.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
@@ -16,7 +16,7 @@
 	import ClientForm, { draftFrom, toBody, blankClient } from '#lib/clients/ClientForm.svelte';
 	import { FormState } from '#lib/ui/form.svelte.ts';
 
-	type Tab = 'historico' | 'anotacoes' | 'fichas' | 'carteira' | 'arquivos' | 'lgpd';
+	type Tab = 'historico' | 'anotacoes' | 'fichas' | 'carteira' | 'pacotes' | 'arquivos' | 'lgpd';
 	const id = $derived(page.params.id!);
 	let c = $state<ClientDetail | null>(null);
 	let missing = $state(false);
@@ -25,6 +25,7 @@
 	let sheets = $state<Sheet[]>([]);
 	let ledger = $state<LedgerRow[]>([]);
 	let files = $state<FileRow[]>([]);
+	let pkgs = $state<ClientPackage[] | null>(null);
 	const form = new FormState();
 
 	async function load() {
@@ -41,6 +42,7 @@
 		if (t === 'fichas') sheets = await get(`/clients/${id}/sheets`);
 		if (t === 'carteira') ledger = await get(`/clients/${id}/ledger`);
 		if (t === 'arquivos') files = await get(`/clients/${id}/files`);
+		if (t === 'pacotes') pkgs = await get<ClientPackage[]>(`/packages?client_id=${id}`).catch(() => []);
 	}
 	$effect(() => { void id; load(); });
 	$effect(() => { void id; loadTab(tab); });
@@ -169,7 +171,7 @@
 	const since = $derived(c ? new Date(c.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '');
 	const wa = $derived(c?.phone ? `https://wa.me/${c.phone.replace('+', '')}` : '');
 	const tabs = $derived<[Tab, string][]>([
-		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
+		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
 	]);
 </script>
 
@@ -264,6 +266,24 @@
 									<tr><td class="sec">{dateTimeBR(l.created_at)}</td><td>{WALLET[l.wallet]}</td>
 										<td>{l.reason}{#if l.expires_on}<div class="sec">Vence em {dateBR(l.expires_on)}</div>{/if}</td>
 										<td class="num money">{l.amount_cents > 0 ? '+' : '−'} {brl(Math.abs(l.amount_cents))}</td></tr>
+								{/each}
+							</tbody>
+						</table>
+					{/if}
+				{:else if tab === 'pacotes'}
+					{#if !pkgs}<div class="skeleton" style="height:120px"></div>
+					{:else if !pkgs.length}<Empty text="Nenhum pacote. Pacotes vendidos na comanda aparecem aqui com o saldo de sessões." />
+					{:else}
+						<table class="tbl">
+							<thead><tr><th>Pacote</th><th>Sessões</th><th>Vencimento</th><th>Situação</th></tr></thead>
+							<tbody>
+								{#each pkgs as p (p.id)}
+									<tr onclick={() => session.can('packages', 'access') && goto(`/pacotes?visao=vendidos&filtro=&id=${p.id}`)}>
+										<td>{p.name}<div class="sec" style="font-size:12px">Vendido em {dateBR(p.sold_on)}{p.order_number ? ` · comanda nº ${p.order_number}` : ''}</div></td>
+										<td>{p.sessions - p.used} de {p.sessions} restantes</td>
+										<td>{dateBR(p.expires_on)}</td>
+										<td>{({ active: p.expiring ? 'Vence em breve' : 'Ativo', exhausted: 'Concluído', expired: 'Vencido', cancelled: 'Cancelado' })[p.status]}</td>
+									</tr>
 								{/each}
 							</tbody>
 						</table>

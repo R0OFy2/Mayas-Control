@@ -178,7 +178,8 @@
 	function itemBody(it: OrderItem) {
 		return {
 			kind: it.kind, professional_id: it.professional_id, assistant_id: it.assistant_id, qty_milli: it.qty_milli,
-			unit_price_cents: it.unit_price_cents, discount_cents: it.discount_cents, courtesy: it.courtesy, description: it.description
+			unit_price_cents: it.unit_price_cents, discount_cents: it.discount_cents, courtesy: it.courtesy, description: it.description,
+			package_item_id: it.package_item_id, package_template_id: it.package_template_id
 		};
 	}
 	async function removeItem(it: OrderItem) {
@@ -276,8 +277,9 @@
 
 	const services_ = $derived(cur?.items.map((it, k) => ({ it, k })).filter((x) => x.it.kind === 'service') ?? []);
 	const products_ = $derived(cur?.items.map((it, k) => ({ it, k })).filter((x) => x.it.kind === 'product') ?? []);
+	const packages_ = $derived(cur?.items.map((it, k) => ({ it, k })).filter((x) => x.it.kind === 'package') ?? []);
 	const comTotal = $derived(cur?.commissions.reduce((s, c) => s + c.amount_cents, 0) ?? 0);
-	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', assistant: 'Auxiliar', tip: 'Gorjeta' };
+	const KIND: Record<string, string> = { service: 'Serviço', product: 'Produto', package: 'Venda de pacote', assistant: 'Auxiliar', tip: 'Gorjeta' };
 	const PAY: Record<string, string> = { credit: 'Crédito do cliente', cashback: 'Cashback', debt: 'Fica em débito', package: 'Pacote', coupon: 'Cupom' };
 	const lastPro = $derived(cur?.items.findLast((i) => i.professional_id)?.professional_id ?? '');
 	const money = (c: { amount_cents: number }) => brl(c.amount_cents);
@@ -390,7 +392,7 @@
 							{#if isOpen && canEdit}<div style="margin-top:12px"><button class="btn pri" onclick={() => (insp = 'add')}><Icon name="plus" />Adicionar serviço ou produto</button></div>{/if}
 						</div>
 					{/if}
-					{#each [['Serviços', services_], ['Produtos', products_]] as const as [label, rows] (label)}
+					{#each [['Serviços', services_], ['Produtos', products_], ['Pacotes vendidos', packages_]] as const as [label, rows] (label)}
 						{#if rows.length}
 							<div>
 								<div class="lh">{label}</div>
@@ -404,6 +406,8 @@
 												{:else}{it.description}{/if}
 												<small>
 													{it.professional_name ?? 'Balcão'}{it.assistant_name ? ` com ${it.assistant_name}` : ''}
+													{#if it.package_item_id} · sessão de pacote{/if}
+													{#if it.kind === 'package'} · o saldo nasce ao faturar{/if}
 													{#if it.courtesy} · cortesia{/if}
 													{#if it.discount_cents} · desconto {brl(it.discount_cents)}{/if}
 												</small>

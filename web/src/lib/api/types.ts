@@ -144,7 +144,8 @@ export type Order = {
 	items_cents: number; items_count: number; professional_names: string[]; created_at: string; version: number;
 };
 export type OrderItem = {
-	id: string; order_id: string; kind: 'service' | 'product'; service_id: string | null; product_id: string | null; description: string;
+	id: string; order_id: string; kind: 'service' | 'product' | 'package'; service_id: string | null; product_id: string | null; description: string;
+	package_template_id: string | null; package_item_id: string | null; package_name: string | null;
 	professional_id: string | null; professional_name: string | null; assistant_id: string | null; assistant_name: string | null;
 	qty_milli: number; unit_price_cents: number; discount_cents: number; courtesy: boolean; appointment_item_id: string | null;
 	sort_order: number; general_discount_cents: number; net_cents: number; cost_cents: number; version: number;
@@ -161,7 +162,7 @@ export type Transaction = {
 	due_on: string; competence_on: string; settled_on: string | null; order_id: string | null; installment: number; installments: number; client_id: string | null; created_at: string;
 };
 export type CommissionEntry = {
-	id: string; professional_id: string; professional_name: string; order_item_id: string | null; kind: 'service' | 'product' | 'assistant' | 'tip';
+	id: string; professional_id: string; professional_name: string; order_item_id: string | null; kind: 'service' | 'product' | 'package' | 'assistant' | 'tip' | 'bonus' | 'deduction';
 	base_cents: number; rate_bp: number; amount_cents: number; status: string; detail: Record<string, unknown>;
 };
 export type OrderDetail = Order & {
@@ -279,3 +280,27 @@ export type PurchaseItem = {
 	extras_cents: number; total_cents: number; lot: string; expires_on: string | null;
 };
 export type PurchaseDetail = Purchase & { items: PurchaseItem[]; payables: Entry[] };
+
+// ---- Pacotes ----
+export type PackageTemplateItem = { service_id: string; service_name: string; list_price_cents: number; sessions: number };
+export type PackageTemplate = {
+	id: string; name: string; description: string; price_cents: number; validity_days: number; seller_commission_bp: number; active: boolean;
+	list_cents: number; sold: number; version: number; items: PackageTemplateItem[];
+};
+export type PackageStatus = 'active' | 'exhausted' | 'expired' | 'cancelled';
+export type ClientPackage = {
+	id: string; client_id: string; client_name: string; template_id: string | null; name: string; price_cents: number; sold_on: string; expires_on: string;
+	seller_id: string | null; seller_name: string | null; order_id: string | null; order_number: number | null; cancelled_at: string | null;
+	cancel_reason: string | null; refund_cents: number; warned_at: string | null; sessions: number; used: number; version: number;
+	status: PackageStatus; expiring: boolean;
+};
+export type PackageItem = { id: string; package_id: string; service_id: string; service_name: string; sessions: number; used: number; value_cents: number };
+export type PackageMovement = {
+	id: string; package_item_id: string; service_name: string; kind: 'sale' | 'use' | 'reversal' | 'adjust' | 'cancel'; sessions: number; value_cents: number;
+	order_id: string | null; order_number: number | null; professional_name: string | null; notes: string; created_by_name: string | null; created_at: string;
+};
+export type PackageDetail = ClientPackage & { items: PackageItem[]; movements: PackageMovement[]; remaining_value_cents: number };
+export type PackageAvailable = {
+	package_id: string; package_item_id: string; package_name: string; service_id: string; service_name: string; remaining: number; sessions: number;
+	expires_on: string; expired: boolean;
+};

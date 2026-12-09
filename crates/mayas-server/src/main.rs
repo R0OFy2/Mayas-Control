@@ -96,7 +96,7 @@ pub(crate) async fn serve(
             }
         });
     }
-    // Baixa automática dos recebíveis vencidos (cartões): de hora em hora.
+    // Baixa automática dos recebíveis vencidos (cartões) e aviso de pacotes: de hora em hora.
     {
         let pool = state.pool.clone();
         tokio::spawn(async move {
@@ -109,6 +109,12 @@ pub(crate) async fn serve(
                     }
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha na baixa automática"),
+                }
+                // Aviso de pacote vencendo (PC-03).
+                match mayas_api::jobs::warn_expiring_all(&pool).await {
+                    Ok(n) if n > 0 => tracing::info!(avisos = n, "pacotes vencendo avisados"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "falha no aviso de pacotes"),
                 }
             }
         });

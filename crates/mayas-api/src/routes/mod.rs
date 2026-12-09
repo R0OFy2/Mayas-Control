@@ -9,6 +9,7 @@ pub mod finance;
 pub mod health;
 pub mod me;
 pub mod orders;
+pub mod packages;
 pub mod seed;
 pub mod settings;
 pub mod stock;
@@ -344,6 +345,23 @@ pub fn router() -> Router<AppState> {
         )
         .route("/stock/purchases/{id}/receive", post(stock::receive))
         .route("/stock/purchases/{id}/cancel", post(stock::cancel))
+        // Pacotes
+        .route(
+            "/packages/templates",
+            get(packages::templates).post(packages::create_template),
+        )
+        .route("/packages/templates/{id}", put(packages::update_template))
+        .route("/packages", get(packages::list))
+        .route("/packages/available", get(packages::available))
+        .route(
+            "/packages/settings",
+            get(packages::settings).put(packages::set_settings),
+        )
+        .route("/packages/sell", post(packages::sell))
+        .route("/packages/{id}", get(packages::get))
+        .route("/packages/{id}/extend", post(packages::extend))
+        .route("/packages/{id}/adjust", post(packages::adjust))
+        .route("/packages/{id}/cancel", post(packages::cancel))
         // Auditoria
         .route("/audit", get(audit::search))
 }

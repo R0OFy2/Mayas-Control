@@ -29,6 +29,12 @@ pub mod date_opt {
 const DATE: &[time::format_description::BorrowedFormatItem<'static>] =
     time::macros::format_description!("[year]-[month]-[day]");
 
+/// Data no formato brasileiro (dd/mm/aaaa), para mensagens e auditoria.
+#[must_use]
+pub fn br_date(d: time::Date) -> String {
+    format!("{:02}/{:02}/{}", d.day(), u8::from(d.month()), d.year())
+}
+
 #[cfg(test)]
 mod tests {
     #[derive(serde::Deserialize)]

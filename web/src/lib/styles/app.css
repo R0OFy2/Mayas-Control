@@ -404,3 +404,9 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .cm-line summary .grow{min-width:0}
 .cm-line + .cm-line{border-top:1px solid var(--sep)}
 .hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--text2)}
+
+/* Pacotes: barra de sessões usadas */
+.pk-bar{height:6px;border-radius:3px;background:var(--fill, rgba(120,120,128,.16));overflow:hidden;min-width:80px;max-width:160px}
+.pk-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.mob-only{display:none}
+@media(max-width:720px){.mob-only{display:inline}div.mob-only{display:block}}
