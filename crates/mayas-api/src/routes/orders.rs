@@ -1,0 +1,1521 @@
+//! Comandas (CM-01 a CM-05, CM-07, CM-08) e "virar comanda" da agenda (AG-08).
+//!
+//! Faturar grava, numa única transação de banco, os pagamentos, as
+//! transações financeiras (com taxa e parcelas), o uso de crédito e
+//! cashback, o débito do cliente, as comissões de cada item, auxiliar e
+//! gorjeta, e a baixa de estoque dos produtos vendidos e consumidos.
+
+use std::collections::HashMap;
+
+use axum::http::StatusCode;
+use mayas_db::TenantTx;
+use mayas_db::repo::agenda as agenda_repo;
+use mayas_db::repo::finance::{self, NewTransaction, PaymentMethod, Transaction};
+use mayas_db::repo::orders::{
+    self as repo, BillSnapshot, CommissionEntry, ItemFields, NewCommission, Order, OrderFilter,
+    OrderItem, OrderPayment, Tip,
+};
+use mayas_db::repo::stock::{self, NewMovement};
+use mayas_db::repo::{catalog, clients, professionals};
+use mayas_domain::access::{Action, Module, Scope};
+use mayas_domain::catalog::Commission;
+use mayas_domain::sales::{self as dom, Line, Payment, Totals};
+use serde::{Deserialize, Serialize};
+use time::Duration;
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::auth::{Ctx, NONE};
+use crate::extract::{Json, Path, Query};
+use crate::{ApiError, ApiResult};
+
+/// Profissional a que a pessoa está restrita ("somente os seus").
+fn own_pro(ctx: &Ctx) -> Option<Uuid> {
+    match ctx.scope(Module::Sales) {
+        Scope::All => None,
+        Scope::Own => Some(
+            ctx.professional_id
+                .map_or_else(Uuid::nil, |p| p.into_uuid()),
+        ),
+    }
+}
+
+async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Order> {
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let own = own_pro(ctx);
+    let me = Some(ctx.user.id.into_uuid());
+    repo::list(
+        &mut ctx.tx,
+        &tz,
+        &OrderFilter::default(),
+        own,
+        if own.is_some() { me } else { None },
+        Some(id),
+    )
+    .await?
+    .into_iter()
+    .next()
+    .ok_or(ApiError::NotFound)
+}
+
+fn lines(items: &[OrderItem]) -> Vec<Line> {
+    items
+        .iter()
+        .map(|i| Line {
+            gross_cents: dom::line_gross(i.unit_price_cents, i.qty_milli),
+            discount_cents: i.discount_cents,
+            courtesy: i.courtesy,
+        })
+        .collect()
+}
+
+fn sale_error(e: dom::SaleError) -> ApiError {
+    match e {
+        dom::SaleError::ItemDiscount(_) => ApiError::invalid("discount_cents", e.to_string()),
+        dom::SaleError::GeneralDiscount => ApiError::invalid("discount_cents", e.to_string()),
+        dom::SaleError::Installments(_) => ApiError::invalid("installments", e.to_string()),
+        dom::SaleError::Overpaid | dom::SaleError::Missing(_) | dom::SaleError::Negative => {
+            ApiError::invalid("payments", e.to_string())
+        }
+    }
+}
+
+// ---- Leitura ----
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Wallet {
+    pub credit_cents: i64,
+    pub cashback_cents: i64,
+    pub debt_cents: i64,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct OrderDetail {
+    #[serde(flatten)]
+    pub order: Order,
+    pub items: Vec<OrderItem>,
+    pub tips: Vec<Tip>,
+    pub payments: Vec<OrderPayment>,
+    /// Totais ao vivo (comanda aberta) ou do faturamento.
+    #[schema(value_type = Object)]
+    pub totals: Option<Totals>,
+    pub wallet: Option<Wallet>,
+    pub transactions: Vec<Transaction>,
+    pub commissions: Vec<CommissionEntry>,
+    /// Agendamentos ligados a esta comanda.
+    pub appointment_ids: Vec<Uuid>,
+}
+
+async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
+    let order = load_visible(ctx, id).await?;
+    let items = repo::items(&mut ctx.tx, id).await?;
+    let totals = dom::totals(&lines(&items), order.discount_cents).ok();
+    let wallet = match order.client_id {
+        Some(c) => {
+            let b = clients::balances(&mut ctx.tx, c).await?;
+            Some(Wallet {
+                credit_cents: b.credit_cents,
+                cashback_cents: b.cashback_cents,
+                debt_cents: b.debt_cents,
+            })
+        }
+        None => None,
+    };
+    let transactions =
+        if ctx.can(Module::Finance, Action::Access) || ctx.can(Module::Cash, Action::Access) {
+            finance::order_transactions(&mut ctx.tx, id).await?
+        } else {
+            Vec::new()
+        };
+    let mut commissions = if ctx.can(Module::Commissions, Action::Access) {
+        repo::order_commissions(&mut ctx.tx, id).await?
+    } else {
+        Vec::new()
+    };
+    if ctx.scope(Module::Commissions) == Scope::Own {
+        let me = ctx.professional_id.map(|p| p.into_uuid());
+        commissions.retain(|c| Some(c.professional_id) == me);
+    }
+    let appointment_ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM appointments WHERE order_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_all(ctx.tx.conn())
+    .await
+    .map_err(mayas_db::DbError::from)?;
+    Ok(OrderDetail {
+        tips: repo::tips(&mut ctx.tx, id).await?,
+        payments: repo::payments(&mut ctx.tx, id).await?,
+        order,
+        items,
+        totals,
+        wallet,
+        transactions,
+        commissions,
+        appointment_ids,
+    })
+}
+
+#[utoipa::path(get, path = "/api/orders", tag = "orders", params(OrderFilter), responses((status = 200, body = [Order])))]
+pub async fn list(mut ctx: Ctx, Query(f): Query<OrderFilter>) -> ApiResult<Json<Vec<Order>>> {
+    ctx.require(Module::Sales, Action::Access)?;
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let own = own_pro(&ctx);
+    let me = own.map(|_| ctx.user.id.into_uuid());
+    Ok(Json(repo::list(&mut ctx.tx, &tz, &f, own, me, None).await?))
+}
+
+#[utoipa::path(get, path = "/api/orders/{id}", tag = "orders", responses((status = 200, body = OrderDetail), (status = 404)))]
+pub async fn get(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Access)?;
+    Ok(Json(detail(&mut ctx, id).await?))
+}
+
+#[utoipa::path(get, path = "/api/finance/payment-methods", tag = "finance", responses((status = 200, body = [PaymentMethod])))]
+pub async fn payment_methods(mut ctx: Ctx) -> ApiResult<Json<Vec<PaymentMethod>>> {
+    if !ctx.can(Module::Sales, Action::Access) && !ctx.can(Module::Finance, Action::Access) {
+        return Err(ApiError::Forbidden);
+    }
+    Ok(Json(finance::payment_methods(&mut ctx.tx, true).await?))
+}
+
+// ---- Abrir e editar ----
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct ItemInput {
+    pub id: Option<Uuid>,
+    /// `service` ou `product`.
+    pub kind: String,
+    pub service_id: Option<Uuid>,
+    pub product_id: Option<Uuid>,
+    pub professional_id: Option<Uuid>,
+    pub assistant_id: Option<Uuid>,
+    /// Milésimos (1000 = 1 unidade). Padrão 1.
+    pub qty_milli: Option<i64>,
+    /// Ausente = preço do catálogo (com a personalização da profissional).
+    pub unit_price_cents: Option<i64>,
+    #[serde(default)]
+    pub discount_cents: i64,
+    /// Cortesia ou permuta: registra o valor, mas não cobra.
+    #[serde(default)]
+    pub courtesy: bool,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct OrderInput {
+    pub id: Option<Uuid>,
+    pub client_id: Option<Uuid>,
+    #[serde(default)]
+    pub notes: String,
+    #[serde(default)]
+    pub items: Vec<ItemInput>,
+}
+
+async fn check_pro(ctx: &mut Ctx, id: Option<Uuid>, field: &'static str) -> ApiResult<()> {
+    if let Some(p) = id {
+        professionals::get(&mut ctx.tx, p.into())
+            .await?
+            .filter(|x| x.active)
+            .ok_or_else(|| ApiError::invalid(field, "Profissional não encontrada."))?;
+    }
+    Ok(())
+}
+
+async fn check_client(ctx: &mut Ctx, client: Option<Uuid>) -> ApiResult<()> {
+    if let Some(c) = client {
+        let cl = clients::get(&mut ctx.tx, c)
+            .await?
+            .ok_or_else(|| ApiError::invalid("client_id", "Cliente não encontrado."))?;
+        if cl.anonymized_at.is_some() {
+            return Err(ApiError::invalid("client_id", "Cliente anonimizado."));
+        }
+    }
+    Ok(())
+}
+
+/// Valida o item e completa com os dados do catálogo.
+async fn item_fields(
+    ctx: &mut Ctx,
+    i: &ItemInput,
+    appointment_item: Option<Uuid>,
+) -> ApiResult<(String, ItemFieldsOwned)> {
+    let qty = i.qty_milli.unwrap_or(1000);
+    if !(1..=1_000_000).contains(&qty) {
+        return Err(ApiError::invalid("qty_milli", "Quantidade inválida."));
+    }
+    if i.discount_cents < 0 || i.unit_price_cents.is_some_and(|p| p < 0) {
+        return Err(ApiError::invalid(
+            "discount_cents",
+            "Valores negativos não são aceitos.",
+        ));
+    }
+    if let Some(own) = own_pro(ctx)
+        && i.professional_id != Some(own)
+        && i.assistant_id != Some(own)
+    {
+        return Err(ApiError::Forbidden);
+    }
+    check_pro(ctx, i.professional_id, "professional_id").await?;
+    check_pro(ctx, i.assistant_id, "assistant_id").await?;
+    let (kind, desc, price, service_id, product_id) = match i.kind.as_str() {
+        "service" => {
+            let sid = i
+                .service_id
+                .ok_or_else(|| ApiError::invalid("service_id", "Escolha o serviço."))?;
+            let s = catalog::service(&mut ctx.tx, sid)
+                .await?
+                .ok_or_else(|| ApiError::invalid("service_id", "Serviço não encontrado."))?;
+            let pros = catalog::service_pros(&mut ctx.tx, sid).await?;
+            let custom = i
+                .professional_id
+                .and_then(|p| pros.iter().find(|x| x.professional_id == p));
+            if custom.is_some_and(|c| !c.enabled) {
+                return Err(ApiError::invalid(
+                    "professional_id",
+                    format!("Essa profissional não faz {}.", s.name),
+                ));
+            }
+            let price = custom.and_then(|c| c.price_cents).unwrap_or(s.price_cents);
+            ("service", s.name, price, Some(sid), None)
+        }
+        "product" => {
+            let pid = i
+                .product_id
+                .ok_or_else(|| ApiError::invalid("product_id", "Escolha o produto."))?;
+            let p = catalog::product(&mut ctx.tx, pid)
+                .await?
+                .filter(|p| p.active)
+                .ok_or_else(|| ApiError::invalid("product_id", "Produto não encontrado."))?;
+            if !p.sellable {
+                return Err(ApiError::invalid(
+                    "product_id",
+                    "Produto de uso interno; não é vendido na comanda.",
+                ));
+            }
+            ("product", p.name, p.sale_price_cents, None, Some(pid))
+        }
+        _ => return Err(ApiError::invalid("kind", "Tipo de item inválido.")),
+    };
+    let unit_price = i.unit_price_cents.unwrap_or(price);
+    if i.discount_cents > dom::line_gross(unit_price, qty) {
+        return Err(ApiError::invalid(
+            "discount_cents",
+            "O desconto é maior que o valor do item.",
+        ));
+    }
+    let description = i
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .map_or(desc, str::to_owned);
+    Ok((
+        kind.to_owned(),
+        ItemFieldsOwned {
+            service_id,
+            product_id,
+            description,
+            professional_id: i.professional_id,
+            assistant_id: i.assistant_id,
+            qty_milli: qty,
+            unit_price_cents: unit_price,
+            discount_cents: i.discount_cents,
+            courtesy: i.courtesy,
+            appointment_item_id: appointment_item,
+        },
+    ))
+}
+
+struct ItemFieldsOwned {
+    service_id: Option<Uuid>,
+    product_id: Option<Uuid>,
+    description: String,
+    professional_id: Option<Uuid>,
+    assistant_id: Option<Uuid>,
+    qty_milli: i64,
+    unit_price_cents: i64,
+    discount_cents: i64,
+    courtesy: bool,
+    appointment_item_id: Option<Uuid>,
+}
+
+impl ItemFieldsOwned {
+    fn as_fields<'a>(&'a self, kind: &'a str) -> ItemFields<'a> {
+        ItemFields {
+            kind,
+            service_id: self.service_id,
+            product_id: self.product_id,
+            description: &self.description,
+            professional_id: self.professional_id,
+            assistant_id: self.assistant_id,
+            qty_milli: self.qty_milli,
+            unit_price_cents: self.unit_price_cents,
+            discount_cents: self.discount_cents,
+            courtesy: self.courtesy,
+            appointment_item_id: self.appointment_item_id,
+        }
+    }
+}
+
+async fn open_order(ctx: &mut Ctx, id: Uuid, client: Option<Uuid>, notes: &str) -> ApiResult<i64> {
+    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let number = repo::next_number(&mut ctx.tx, unit, "order").await?;
+    let by = Some(ctx.user.id.into_uuid());
+    repo::create(&mut ctx.tx, id, unit, number, client, notes, by).await?;
+    Ok(number)
+}
+
+#[utoipa::path(post, path = "/api/orders", tag = "orders", request_body = OrderInput,
+    responses((status = 201, body = OrderDetail)))]
+pub async fn create(
+    mut ctx: Ctx,
+    Json(i): Json<OrderInput>,
+) -> ApiResult<(StatusCode, Json<OrderDetail>)> {
+    ctx.require(Module::Sales, Action::Create)?;
+    check_client(&mut ctx, i.client_id).await?;
+    let id = i.id.unwrap_or_else(Uuid::now_v7);
+    let number = open_order(&mut ctx, id, i.client_id, i.notes.trim()).await?;
+    for it in &i.items {
+        let (kind, f) = item_fields(&mut ctx, it, None).await?;
+        repo::insert_item(
+            &mut ctx.tx,
+            id,
+            it.id.unwrap_or_else(Uuid::now_v7),
+            &f.as_fields(&kind),
+        )
+        .await?;
+    }
+    ctx.audit(
+        "order.opened",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"number": number, "client_id": i.client_id})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok((StatusCode::CREATED, Json(d)))
+}
+
+/// Abre a comanda a partir do agendamento (AG-08): cliente e serviços vêm
+/// juntos; o agendamento passa para "aguardando".
+#[utoipa::path(post, path = "/api/orders/from-appointment/{id}", tag = "orders",
+    responses((status = 201, body = OrderDetail), (status = 409)))]
+pub async fn from_appointment(
+    mut ctx: Ctx,
+    Path(appt): Path<Uuid>,
+) -> ApiResult<(StatusCode, Json<OrderDetail>)> {
+    ctx.require(Module::Sales, Action::Create)?;
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let a = agenda_repo::appointment(&mut ctx.tx, appt)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if let Some(o) = a.order_id {
+        let existing = repo::get(&mut ctx.tx, o).await?;
+        if existing.is_some_and(|x| x.status != "cancelled") {
+            return Err(ApiError::rule("Este agendamento já tem comanda."));
+        }
+    }
+    if matches!(a.status.as_str(), "cancelled" | "no_show" | "billed") {
+        return Err(ApiError::rule(
+            "Agendamento cancelado, com falta ou faturado não abre comanda.",
+        ));
+    }
+    let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
+    let items =
+        agenda_repo::items(&mut ctx.tx, &tz, today, today, None, None, None, Some(appt)).await?;
+    if let Some(own) = own_pro(&ctx)
+        && !items.iter().any(|i| i.professional_id == own)
+    {
+        return Err(ApiError::NotFound);
+    }
+    let id = Uuid::now_v7();
+    let number = open_order(&mut ctx, id, a.client_id, "").await?;
+    for it in &items {
+        let input = ItemInput {
+            id: None,
+            kind: "service".into(),
+            service_id: Some(it.service_id),
+            product_id: None,
+            professional_id: Some(it.professional_id),
+            assistant_id: None,
+            qty_milli: Some(1000),
+            unit_price_cents: Some(it.price_cents),
+            discount_cents: 0,
+            courtesy: false,
+            description: None,
+        };
+        let (kind, f) = item_fields(&mut ctx, &input, Some(it.id)).await?;
+        repo::insert_item(&mut ctx.tx, id, Uuid::now_v7(), &f.as_fields(&kind)).await?;
+    }
+    sqlx::query("UPDATE appointments SET order_id = $2 WHERE id = $1")
+        .bind(appt)
+        .bind(id)
+        .execute(ctx.tx.conn())
+        .await
+        .map_err(mayas_db::DbError::from)?;
+    if matches!(a.status.as_str(), "unconfirmed" | "confirmed") {
+        agenda_repo::set_status(&mut ctx.tx, appt, "waiting", None).await?;
+        ctx.audit(
+            "appointment.status",
+            "appointment",
+            Some(appt),
+            Some(&serde_json::json!({"status": a.status})),
+            Some(&serde_json::json!({"status": "waiting", "reason": format!("Comanda nº {number} aberta")})),
+        )
+        .await?;
+    }
+    ctx.audit(
+        "order.opened",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"number": number, "appointment_id": appt})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok((StatusCode::CREATED, Json(d)))
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct HeaderInput {
+    pub client_id: Option<Uuid>,
+    #[serde(default)]
+    pub notes: String,
+    /// Desconto geral em centavos.
+    #[serde(default)]
+    pub discount_cents: i64,
+    pub version: i64,
+}
+
+async fn require_open(ctx: &mut Ctx, id: Uuid) -> ApiResult<i64> {
+    load_visible(ctx, id).await?;
+    let (status, version) = repo::lock(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if status != "open" {
+        return Err(ApiError::rule(
+            "Comanda faturada ou cancelada não pode ser alterada. Reabra com permissão.",
+        ));
+    }
+    Ok(version)
+}
+
+#[utoipa::path(put, path = "/api/orders/{id}", tag = "orders", request_body = HeaderInput,
+    responses((status = 200, body = OrderDetail), (status = 409)))]
+pub async fn update(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<HeaderInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    check_client(&mut ctx, i.client_id).await?;
+    if i.discount_cents < 0 {
+        return Err(ApiError::invalid("discount_cents", "Desconto inválido."));
+    }
+    let items = repo::items(&mut ctx.tx, id).await?;
+    dom::totals(&lines(&items), i.discount_cents).map_err(sale_error)?;
+    let before = repo::get(&mut ctx.tx, id).await?;
+    repo::update_header(
+        &mut ctx.tx,
+        id,
+        i.client_id,
+        i.notes.trim(),
+        i.discount_cents,
+        i.version,
+    )
+    .await?;
+    ctx.audit(
+        "order.updated",
+        "order",
+        Some(id),
+        before.map(|b| serde_json::json!({"client_id": b.client_id, "discount_cents": b.discount_cents})).as_ref(),
+        Some(&serde_json::json!({"client_id": i.client_id, "discount_cents": i.discount_cents})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+#[utoipa::path(post, path = "/api/orders/{id}/items", tag = "orders", request_body = ItemInput,
+    responses((status = 201, body = OrderDetail)))]
+pub async fn add_item(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<ItemInput>,
+) -> ApiResult<(StatusCode, Json<OrderDetail>)> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    let (kind, f) = item_fields(&mut ctx, &i, None).await?;
+    let item = i.id.unwrap_or_else(Uuid::now_v7);
+    repo::insert_item(&mut ctx.tx, id, item, &f.as_fields(&kind)).await?;
+    repo::touch(&mut ctx.tx, id).await?;
+    ctx.audit("order.item_added", "order", Some(id), NONE, Some(&serde_json::json!({
+        "item": item, "description": f.description, "unit_price_cents": f.unit_price_cents, "qty_milli": f.qty_milli
+    })))
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok((StatusCode::CREATED, Json(d)))
+}
+
+#[utoipa::path(put, path = "/api/orders/{id}/items/{item}", tag = "orders", request_body = ItemInput,
+    responses((status = 200, body = OrderDetail)))]
+pub async fn update_item(
+    mut ctx: Ctx,
+    Path((id, item)): Path<(Uuid, Uuid)>,
+    Json(i): Json<ItemInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    let cur = repo::items(&mut ctx.tx, id)
+        .await?
+        .into_iter()
+        .find(|x| x.id == item)
+        .ok_or(ApiError::NotFound)?;
+    if let Some(own) = own_pro(&ctx)
+        && cur.professional_id != Some(own)
+        && cur.assistant_id != Some(own)
+    {
+        return Err(ApiError::Forbidden);
+    }
+    let input = ItemInput {
+        kind: cur.kind.clone(),
+        service_id: cur.service_id,
+        product_id: cur.product_id,
+        unit_price_cents: i.unit_price_cents.or(Some(cur.unit_price_cents)),
+        ..i
+    };
+    let (kind, f) = item_fields(&mut ctx, &input, cur.appointment_item_id).await?;
+    repo::update_item(&mut ctx.tx, item, &f.as_fields(&kind)).await?;
+    repo::touch(&mut ctx.tx, id).await?;
+    ctx.audit(
+        "order.item_updated",
+        "order",
+        Some(id),
+        Some(&serde_json::json!({"item": item, "unit_price_cents": cur.unit_price_cents, "discount_cents": cur.discount_cents,
+            "qty_milli": cur.qty_milli, "professional_id": cur.professional_id, "courtesy": cur.courtesy})),
+        Some(&serde_json::json!({"item": item, "unit_price_cents": f.unit_price_cents, "discount_cents": f.discount_cents,
+            "qty_milli": f.qty_milli, "professional_id": f.professional_id, "courtesy": f.courtesy})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+#[utoipa::path(delete, path = "/api/orders/{id}/items/{item}", tag = "orders", responses((status = 200, body = OrderDetail)))]
+pub async fn delete_item(
+    mut ctx: Ctx,
+    Path((id, item)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    require_open(&mut ctx, id).await?;
+    let cur = repo::items(&mut ctx.tx, id)
+        .await?
+        .into_iter()
+        .find(|x| x.id == item)
+        .ok_or(ApiError::NotFound)?;
+    if let Some(own) = own_pro(&ctx)
+        && cur.professional_id != Some(own)
+    {
+        return Err(ApiError::Forbidden);
+    }
+    repo::delete_item(&mut ctx.tx, id, item).await?;
+    repo::touch(&mut ctx.tx, id).await?;
+    ctx.audit(
+        "order.item_removed",
+        "order",
+        Some(id),
+        Some(&serde_json::json!({
+            "item": item, "description": cur.description, "unit_price_cents": cur.unit_price_cents
+        })),
+        NONE,
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+// ---- Faturar ----
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct TipInput {
+    pub professional_id: Uuid,
+    pub amount_cents: i64,
+}
+
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct PaymentInput {
+    /// `method` (forma de pagamento), `credit` ou `cashback` do cliente.
+    pub kind: String,
+    pub method_id: Option<Uuid>,
+    pub amount_cents: i64,
+    #[serde(default = "one")]
+    pub installments: u8,
+    /// Quem pagou, quando várias pessoas dividem a conta.
+    pub payer_name: Option<String>,
+}
+const fn one() -> u8 {
+    1
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct BillInput {
+    #[serde(default)]
+    pub tips: Vec<TipInput>,
+    pub payments: Vec<PaymentInput>,
+    /// Deixa o que faltar como débito do cliente.
+    #[serde(default)]
+    pub leave_debt: bool,
+    /// Envia o recibo por WhatsApp ao cliente.
+    #[serde(default)]
+    pub send_receipt: bool,
+    pub version: Option<i64>,
+}
+
+#[utoipa::path(post, path = "/api/orders/{id}/bill", tag = "orders", request_body = BillInput,
+    responses((status = 200, body = OrderDetail), (status = 400), (status = 409)))]
+pub async fn bill(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<BillInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Edit)?;
+    ctx.require(Module::Cash, Action::Create)?;
+    let version = require_open(&mut ctx, id).await?;
+    if i.version.is_some_and(|v| v != version) {
+        return Err(ApiError::Conflict);
+    }
+    let order = repo::get(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let items = repo::items(&mut ctx.tx, id).await?;
+    if items.is_empty() {
+        return Err(ApiError::rule(
+            "Adicione ao menos um item antes de faturar.",
+        ));
+    }
+    if items
+        .iter()
+        .any(|x| x.kind == "service" && x.professional_id.is_none())
+    {
+        return Err(ApiError::invalid(
+            "professional_id",
+            "Todo serviço precisa de uma profissional.",
+        ));
+    }
+    let totals = dom::totals(&lines(&items), order.discount_cents).map_err(sale_error)?;
+    let tz = agenda_repo::timezone(&mut ctx.tx).await?;
+    let today = agenda_repo::local_now(&mut ctx.tx, &tz).await?.0;
+    let by = Some(ctx.user.id.into_uuid());
+
+    // Gorjetas por profissional.
+    let mut tips: Vec<(Uuid, i64)> = Vec::new();
+    for t in &i.tips {
+        if t.amount_cents <= 0 {
+            return Err(ApiError::invalid(
+                "tips",
+                "Gorjeta precisa ser maior que zero.",
+            ));
+        }
+        check_pro(&mut ctx, Some(t.professional_id), "tips").await?;
+        if tips.iter().any(|(p, _)| *p == t.professional_id) {
+            return Err(ApiError::invalid(
+                "tips",
+                "Uma linha de gorjeta por profissional.",
+            ));
+        }
+        tips.push((t.professional_id, t.amount_cents));
+    }
+    let tip_total: i64 = tips.iter().map(|t| t.1).sum();
+    let due = totals.total_cents + tip_total;
+
+    // Formas de pagamento e carteira do cliente.
+    let mut methods: HashMap<Uuid, PaymentMethod> = HashMap::new();
+    let mut checks: Vec<Payment> = Vec::new();
+    let (mut use_credit, mut use_cashback) = (0_i64, 0_i64);
+    for p in &i.payments {
+        match p.kind.as_str() {
+            "method" => {
+                let mid = p.method_id.ok_or_else(|| {
+                    ApiError::invalid("payments", "Escolha a forma de pagamento.")
+                })?;
+                if let std::collections::hash_map::Entry::Vacant(slot) = methods.entry(mid) {
+                    let m = finance::payment_method(&mut ctx.tx, mid)
+                        .await?
+                        .filter(|m| m.active)
+                        .ok_or_else(|| {
+                            ApiError::invalid(
+                                "payments",
+                                "Forma de pagamento inativa ou inexistente.",
+                            )
+                        })?;
+                    slot.insert(m);
+                }
+                let m = &methods[&mid];
+                let max = u8::try_from(m.max_installments).unwrap_or(1);
+                if p.installments == 0 || p.installments > max {
+                    return Err(ApiError::invalid(
+                        "installments",
+                        format!("{}: parcelas de 1 a {max}.", m.name),
+                    ));
+                }
+                checks.push(Payment {
+                    amount_cents: p.amount_cents,
+                    cash: m.kind == "cash",
+                });
+            }
+            "credit" => {
+                use_credit += p.amount_cents;
+                checks.push(Payment {
+                    amount_cents: p.amount_cents,
+                    cash: false,
+                });
+            }
+            "cashback" => {
+                use_cashback += p.amount_cents;
+                checks.push(Payment {
+                    amount_cents: p.amount_cents,
+                    cash: false,
+                });
+            }
+            _ => return Err(ApiError::invalid("payments", "Tipo de pagamento inválido.")),
+        }
+    }
+    if (use_credit > 0 || use_cashback > 0 || i.leave_debt) && order.client_id.is_none() {
+        return Err(ApiError::invalid(
+            "payments",
+            "Crédito, cashback e débito exigem cliente na comanda.",
+        ));
+    }
+    if let Some(c) = order.client_id
+        && (use_credit > 0 || use_cashback > 0)
+    {
+        clients::lock_wallet(&mut ctx.tx, c).await?;
+        let b = clients::balances(&mut ctx.tx, c).await?;
+        if use_credit > b.credit_cents {
+            return Err(ApiError::invalid(
+                "payments",
+                format!(
+                    "Crédito disponível: {}.",
+                    mayas_domain::catalog::brl(b.credit_cents)
+                ),
+            ));
+        }
+        if use_cashback > b.cashback_cents {
+            return Err(ApiError::invalid(
+                "payments",
+                format!(
+                    "Cashback disponível: {}.",
+                    mayas_domain::catalog::brl(b.cashback_cents)
+                ),
+            ));
+        }
+    }
+    let settlement =
+        dom::settle(due, &checks, i.leave_debt && order.client_id.is_some()).map_err(sale_error)?;
+
+    // Pagamentos e transações.
+    let sales_cat = finance::category_by_key(&mut ctx.tx, "sales").await?;
+    let label = format!("Comanda nº {}", order.number);
+    let mut change_left = settlement.change_cents;
+    for p in &i.payments {
+        let pid = Uuid::now_v7();
+        match p.kind.as_str() {
+            "method" => {
+                let m = methods[&p.method_id.unwrap_or_default()].clone();
+                // O troco sai do dinheiro: a transação registra o que ficou.
+                let mut amount = p.amount_cents;
+                if m.kind == "cash" && change_left > 0 {
+                    let c = change_left.min(amount);
+                    amount -= c;
+                    change_left -= c;
+                }
+                if amount == 0 {
+                    continue;
+                }
+                let fee_bp = dom::fee_for(&m.fees.0, p.installments);
+                let parts = dom::installments(
+                    amount,
+                    fee_bp,
+                    p.installments,
+                    u8::try_from(m.max_installments).unwrap_or(1),
+                    m.settle_days,
+                )
+                .map_err(sale_error)?;
+                let fee_total: i64 = parts.iter().map(|x| x.fee_cents).sum();
+                repo::insert_payment(
+                    &mut ctx.tx,
+                    pid,
+                    id,
+                    "method",
+                    Some(m.id),
+                    amount,
+                    i32::from(p.installments),
+                    fee_total,
+                    p.payer_name
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty()),
+                )
+                .await?;
+                for part in &parts {
+                    let due_on = today
+                        .checked_add(Duration::days(i64::from(part.due_in_days)))
+                        .unwrap_or(today);
+                    let settled = (part.due_in_days == 0 && m.auto_settle).then_some(today);
+                    finance::insert_transaction(
+                        &mut ctx.tx,
+                        &NewTransaction {
+                            id: Uuid::now_v7(),
+                            unit_id: order.unit_id,
+                            direction: "in",
+                            description: &if parts.len() > 1 {
+                                format!("{label} · {} {}/{}", m.name, part.number, parts.len())
+                            } else {
+                                format!("{label} · {}", m.name)
+                            },
+                            category_id: sales_cat,
+                            account_id: m.account_id,
+                            method_id: Some(m.id),
+                            gross_cents: part.gross_cents,
+                            fee_cents: part.fee_cents,
+                            due_on,
+                            competence_on: today,
+                            settled_on: settled,
+                            order_id: Some(id),
+                            payment_id: Some(pid),
+                            installment: i32::from(part.number),
+                            installments: i32::from(p.installments),
+                            client_id: order.client_id,
+                            professional_id: None,
+                            created_by: by,
+                        },
+                    )
+                    .await?;
+                }
+            }
+            wallet @ ("credit" | "cashback") => {
+                repo::insert_payment(
+                    &mut ctx.tx,
+                    pid,
+                    id,
+                    wallet,
+                    None,
+                    p.amount_cents,
+                    1,
+                    0,
+                    None,
+                )
+                .await?;
+                if let Some(c) = order.client_id {
+                    clients::ledger_add(
+                        &mut ctx.tx,
+                        c,
+                        wallet,
+                        -p.amount_cents,
+                        None,
+                        &label,
+                        Some(("order", id)),
+                        by,
+                    )
+                    .await?;
+                }
+            }
+            _ => {}
+        }
+    }
+    if settlement.debt_cents > 0
+        && let Some(c) = order.client_id
+    {
+        repo::insert_payment(
+            &mut ctx.tx,
+            Uuid::now_v7(),
+            id,
+            "debt",
+            None,
+            settlement.debt_cents,
+            1,
+            0,
+            None,
+        )
+        .await?;
+        clients::ledger_add(
+            &mut ctx.tx,
+            c,
+            "debt",
+            settlement.debt_cents,
+            None,
+            &label,
+            Some(("order", id)),
+            by,
+        )
+        .await?;
+    }
+
+    // Itens: fotografia, comissões e estoque.
+    let assistant_bp = repo::assistant_bp(&mut ctx.tx).await?;
+    let mut pro_cache: HashMap<Uuid, bool> = HashMap::new();
+    for (it, net) in items.iter().zip(&totals.lines) {
+        let mut cost = 0_i64;
+        let mut rule = Commission::Percent { bp: 0 };
+        let mut deduct = false;
+        let mut svc_name = String::new();
+        if let Some(sid) = it.service_id {
+            let s = catalog::service(&mut ctx.tx, sid)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            svc_name.clone_from(&s.name);
+            let pros = catalog::service_pros(&mut ctx.tx, sid).await?;
+            let custom = it
+                .professional_id
+                .and_then(|p| pros.iter().find(|x| x.professional_id == p));
+            let extra = custom
+                .and_then(|c| c.additional_cost_cents)
+                .unwrap_or(s.additional_cost_cents);
+            let consumed = catalog::service_products(&mut ctx.tx, sid).await?;
+            let products_cost: i64 = consumed.iter().map(|c| c.cost_cents).sum();
+            cost = mayas_domain::catalog::round_div((extra + products_cost) * it.qty_milli, 1000);
+            rule = match (
+                custom.and_then(|c| c.commission_bp),
+                s.commission_kind.as_str(),
+            ) {
+                (Some(bp), _) => Commission::Percent { bp },
+                (None, "fixed") => Commission::Fixed {
+                    cents: s.commission_cents,
+                },
+                _ => Commission::Percent {
+                    bp: s.commission_bp,
+                },
+            };
+            deduct = s.commission_deducts_cost;
+            for c in consumed {
+                let p = catalog::product(&mut ctx.tx, c.product_id).await?;
+                stock::add(
+                    &mut ctx.tx,
+                    &NewMovement {
+                        unit_id: order.unit_id,
+                        product_id: c.product_id,
+                        qty_milli: -mayas_domain::catalog::round_div(
+                            c.qty_milli * it.qty_milli,
+                            1000,
+                        ),
+                        reason: "consumption",
+                        unit_cost_cents: p.map_or(0, |p| p.cost_cents),
+                        order_id: Some(id),
+                        order_item_id: Some(it.id),
+                        professional_id: it.professional_id,
+                        notes: &format!("{label} · {}", s.name),
+                        created_by: by,
+                    },
+                )
+                .await?;
+            }
+        }
+        if let Some(pid) = it.product_id {
+            let p = catalog::product(&mut ctx.tx, pid)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            cost = mayas_domain::catalog::round_div(p.cost_cents * it.qty_milli, 1000);
+            rule = Commission::Percent {
+                bp: p.commission_bp,
+            };
+            stock::add(
+                &mut ctx.tx,
+                &NewMovement {
+                    unit_id: order.unit_id,
+                    product_id: pid,
+                    qty_milli: -mayas_domain::catalog::round_div(
+                        p.content_milli * it.qty_milli,
+                        1000,
+                    ),
+                    reason: "sale",
+                    unit_cost_cents: p.cost_cents,
+                    order_id: Some(id),
+                    order_item_id: Some(it.id),
+                    professional_id: it.professional_id,
+                    notes: &label,
+                    created_by: by,
+                },
+            )
+            .await?;
+        }
+        repo::snapshot_item(
+            &mut ctx.tx,
+            it.id,
+            net.general_discount_cents,
+            net.net_cents,
+            cost,
+        )
+        .await?;
+        if let Some(pro) = it.professional_id
+            && receives_commission(&mut ctx.tx, &mut pro_cache, pro).await?
+        {
+            let c = dom::commission(net.net_cents, rule, it.qty_milli, deduct, cost);
+            if c.amount_cents > 0 {
+                repo::add_commission(
+                    &mut ctx.tx,
+                    &NewCommission {
+                        professional_id: pro,
+                        order_id: id,
+                        order_item_id: Some(it.id),
+                        kind: &it.kind,
+                        base_cents: c.base_cents,
+                        rate_bp: c.rate_bp,
+                        amount_cents: c.amount_cents,
+                        competence_on: today,
+                        detail: serde_json::json!({
+                            "item": it.description, "gross_cents": net.gross_cents, "discount_cents": net.discount_cents,
+                            "general_discount_cents": net.general_discount_cents, "net_cents": net.net_cents,
+                            "cost_deducted_cents": if deduct { cost } else { 0 }, "rule": rule, "service": svc_name
+                        }),
+                    },
+                )
+                .await?;
+            }
+        }
+        if let Some(asst) = it.assistant_id
+            && assistant_bp > 0
+            && receives_commission(&mut ctx.tx, &mut pro_cache, asst).await?
+        {
+            let c = dom::commission(
+                net.net_cents,
+                Commission::Percent { bp: assistant_bp },
+                it.qty_milli,
+                false,
+                0,
+            );
+            if c.amount_cents > 0 {
+                repo::add_commission(
+                    &mut ctx.tx,
+                    &NewCommission {
+                        professional_id: asst,
+                        order_id: id,
+                        order_item_id: Some(it.id),
+                        kind: "assistant",
+                        base_cents: c.base_cents,
+                        rate_bp: c.rate_bp,
+                        amount_cents: c.amount_cents,
+                        competence_on: today,
+                        detail: serde_json::json!({"item": it.description, "net_cents": net.net_cents, "assistant_bp": assistant_bp}),
+                    },
+                )
+                .await?;
+            }
+        }
+    }
+    // Gorjeta vai inteira para a profissional, fora da base de comissão.
+    repo::set_tips(&mut ctx.tx, id, &tips).await?;
+    for (pro, amount) in &tips {
+        repo::add_commission(
+            &mut ctx.tx,
+            &NewCommission {
+                professional_id: *pro,
+                order_id: id,
+                order_item_id: None,
+                kind: "tip",
+                base_cents: *amount,
+                rate_bp: 10_000,
+                amount_cents: *amount,
+                competence_on: today,
+                detail: serde_json::json!({"tip": true}),
+            },
+        )
+        .await?;
+    }
+
+    repo::mark_billed(
+        &mut ctx.tx,
+        id,
+        &BillSnapshot {
+            subtotal_cents: totals.subtotal_cents,
+            item_discount_cents: totals.item_discount_cents,
+            courtesy_cents: totals.courtesy_cents,
+            total_cents: totals.total_cents,
+            tip_cents: tip_total,
+            change_cents: settlement.change_cents,
+            debt_cents: settlement.debt_cents,
+        },
+        by,
+    )
+    .await?;
+    // Agendamentos ligados viram "faturado".
+    let appts: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM appointments WHERE order_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_all(ctx.tx.conn())
+    .await
+    .map_err(mayas_db::DbError::from)?;
+    for a in appts {
+        agenda_repo::set_status(&mut ctx.tx, a, "billed", None).await?;
+    }
+    ctx.audit("order.billed", "order", Some(id), NONE, Some(&serde_json::json!({
+        "number": order.number, "total_cents": totals.total_cents, "tip_cents": tip_total,
+        "change_cents": settlement.change_cents, "debt_cents": settlement.debt_cents,
+        "payments": i.payments.iter().map(|p| serde_json::json!({"kind": p.kind, "method_id": p.method_id, "amount_cents": p.amount_cents, "installments": p.installments})).collect::<Vec<_>>()
+    })))
+    .await?;
+    mayas_db::repo::tenants::complete_onboarding_step(&mut ctx.tx, "first_order").await?;
+    if i.send_receipt {
+        send_receipt_tx(&mut ctx, id).await?;
+    }
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+async fn receives_commission(
+    tx: &mut TenantTx,
+    cache: &mut HashMap<Uuid, bool>,
+    pro: Uuid,
+) -> ApiResult<bool> {
+    if let Some(v) = cache.get(&pro) {
+        return Ok(*v);
+    }
+    let v = professionals::get(tx, pro.into())
+        .await?
+        .is_some_and(|p| p.receives_commission);
+    cache.insert(pro, v);
+    Ok(v)
+}
+
+// ---- Cancelar e reabrir (CM-07) ----
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ReasonInput {
+    pub reason: String,
+}
+
+#[utoipa::path(post, path = "/api/orders/{id}/cancel", tag = "orders", request_body = ReasonInput,
+    responses((status = 200, body = OrderDetail), (status = 409)))]
+pub async fn cancel(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<ReasonInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Delete)?;
+    require_open(&mut ctx, id).await?;
+    let reason = i.reason.trim();
+    if reason.is_empty() {
+        return Err(ApiError::invalid(
+            "reason",
+            "Informe o motivo do cancelamento.",
+        ));
+    }
+    repo::cancel(&mut ctx.tx, id, reason).await?;
+    // O agendamento volta a poder abrir outra comanda.
+    sqlx::query("UPDATE appointments SET order_id = NULL WHERE order_id = $1")
+        .bind(id)
+        .execute(ctx.tx.conn())
+        .await
+        .map_err(mayas_db::DbError::from)?;
+    ctx.audit(
+        "order.cancelled",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"reason": reason})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+/// Reabre uma comanda faturada (ação especial): estorna transações,
+/// comissões ainda não fechadas, estoque e carteira do cliente.
+#[utoipa::path(post, path = "/api/orders/{id}/reopen", tag = "orders", request_body = ReasonInput,
+    responses((status = 200, body = OrderDetail), (status = 409)))]
+pub async fn reopen(
+    mut ctx: Ctx,
+    Path(id): Path<Uuid>,
+    Json(i): Json<ReasonInput>,
+) -> ApiResult<Json<OrderDetail>> {
+    ctx.require(Module::Sales, Action::Special)?;
+    load_visible(&mut ctx, id).await?;
+    let (status, _) = repo::lock(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if status != "billed" {
+        return Err(ApiError::rule("Só comanda faturada pode ser reaberta."));
+    }
+    let reason = i.reason.trim();
+    if reason.is_empty() {
+        return Err(ApiError::invalid(
+            "reason",
+            "Informe o motivo da reabertura.",
+        ));
+    }
+    let order = repo::get(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if repo::reverse_commissions(&mut ctx.tx, id).await? > 0 {
+        return Err(ApiError::rule(
+            "Há comissão desta comanda já fechada ou paga. Estorne no fechamento de comissões antes.",
+        ));
+    }
+    let by = Some(ctx.user.id.into_uuid());
+    let label = format!("Estorno da comanda nº {}", order.number);
+    finance::cancel_order_transactions(&mut ctx.tx, id).await?;
+    for (unit, product, qty, cost, item) in stock::order_movements(&mut ctx.tx, id).await? {
+        stock::add(
+            &mut ctx.tx,
+            &NewMovement {
+                unit_id: unit,
+                product_id: product,
+                qty_milli: -qty,
+                reason: "reversal",
+                unit_cost_cents: cost,
+                order_id: Some(id),
+                order_item_id: item,
+                professional_id: None,
+                notes: &label,
+                created_by: by,
+            },
+        )
+        .await?;
+    }
+    if let Some(c) = order.client_id {
+        for p in repo::payments(&mut ctx.tx, id)
+            .await?
+            .into_iter()
+            .filter(|p| p.voided_at.is_none())
+        {
+            match p.kind.as_str() {
+                "credit" | "cashback" => {
+                    clients::ledger_add(
+                        &mut ctx.tx,
+                        c,
+                        &p.kind,
+                        p.amount_cents,
+                        None,
+                        &label,
+                        Some(("order", id)),
+                        by,
+                    )
+                    .await?;
+                }
+                "debt" => {
+                    clients::ledger_add(
+                        &mut ctx.tx,
+                        c,
+                        "debt",
+                        -p.amount_cents,
+                        None,
+                        &label,
+                        Some(("order", id)),
+                        by,
+                    )
+                    .await?;
+                }
+                _ => {}
+            }
+        }
+    }
+    repo::void_payments(&mut ctx.tx, id).await?;
+    repo::set_tips(&mut ctx.tx, id, &[]).await?;
+    repo::reopen(&mut ctx.tx, id).await?;
+    let appts: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM appointments WHERE order_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_all(ctx.tx.conn())
+    .await
+    .map_err(mayas_db::DbError::from)?;
+    for a in appts {
+        agenda_repo::set_status(&mut ctx.tx, a, "waiting", None).await?;
+    }
+    ctx.audit(
+        "order.reopened",
+        "order",
+        Some(id),
+        Some(&serde_json::json!({"status": "billed", "total_cents": order.total_cents})),
+        Some(&serde_json::json!({"status": "open", "reason": reason})),
+    )
+    .await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+// ---- Recibo (CM-08) ----
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReceiptLink {
+    pub url: String,
+    /// Mensagem enfileirada para o WhatsApp do cliente.
+    pub queued: bool,
+}
+
+async fn receipt_url(ctx: &mut Ctx, id: Uuid) -> ApiResult<String> {
+    let token = crate::auth::new_token()?;
+    let expires = time::OffsetDateTime::now_utc() + Duration::days(180);
+    agenda_repo::create_public_token(
+        &mut ctx.tx,
+        &hex::encode(crate::auth::token_hash(&token)),
+        "receipt",
+        id,
+        expires,
+    )
+    .await?;
+    Ok(format!(
+        "https://{}/recibo/{token}",
+        ctx.state.config.public_domain
+    ))
+}
+
+async fn send_receipt_tx(ctx: &mut Ctx, id: Uuid) -> ApiResult<Option<String>> {
+    let order = repo::get(&mut ctx.tx, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let url = receipt_url(ctx, id).await?;
+    let (Some(phone), Some(client)) = (order.client_phone.as_deref(), order.client_id) else {
+        return Ok(Some(url));
+    };
+    let salon = agenda_repo::salon_name(&mut ctx.tx).await?;
+    let first = order
+        .client_name
+        .as_deref()
+        .and_then(|n| n.split_whitespace().next())
+        .unwrap_or("");
+    let body = format!(
+        "Oi, {first}! Obrigado pela visita ao {salon}. Seu recibo da comanda nº {} ({}): {url}",
+        order.number,
+        mayas_domain::catalog::brl(order.total_cents + order.tip_cents)
+    );
+    agenda_repo::enqueue_message(
+        &mut ctx.tx,
+        "whatsapp",
+        phone,
+        Some(client),
+        "receipt",
+        &body,
+        Some(("order", id)),
+    )
+    .await?;
+    Ok(None)
+}
+
+#[utoipa::path(post, path = "/api/orders/{id}/receipt", tag = "orders", responses((status = 200, body = ReceiptLink)))]
+pub async fn receipt(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<ReceiptLink>> {
+    ctx.require(Module::Sales, Action::Access)?;
+    let o = load_visible(&mut ctx, id).await?;
+    if o.status != "billed" {
+        return Err(ApiError::rule("O recibo sai depois de faturar."));
+    }
+    let url = receipt_url(&mut ctx, id).await?;
+    let queued = send_receipt_tx(&mut ctx, id).await?.is_none();
+    ctx.audit(
+        "order.receipt_sent",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"queued": queued})),
+    )
+    .await?;
+    ctx.commit().await?;
+    Ok(Json(ReceiptLink { url, queued }))
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PublicReceiptItem {
+    pub description: String,
+    pub professional: Option<String>,
+    pub qty_milli: i64,
+    pub gross_cents: i64,
+    pub net_cents: i64,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct PublicReceipt {
+    pub salon: String,
+    pub number: i64,
+    pub client_first_name: Option<String>,
+    pub billed_at: Option<String>,
+    pub items: Vec<PublicReceiptItem>,
+    pub subtotal_cents: i64,
+    pub discount_cents: i64,
+    pub total_cents: i64,
+    pub tip_cents: i64,
+    pub change_cents: i64,
+    pub debt_cents: i64,
+    /// Forma e valor de cada pagamento.
+    pub payments: Vec<(String, i64)>,
+}
+
+#[utoipa::path(get, path = "/api/public/receipt/{token}", tag = "public", responses((status = 200, body = PublicReceipt), (status = 404)))]
+pub async fn public_receipt(
+    axum::extract::State(state): axum::extract::State<crate::AppState>,
+    Path(token): Path<String>,
+) -> ApiResult<Json<PublicReceipt>> {
+    let hash = hex::encode(crate::auth::token_hash(&token));
+    let (tenant, id) = agenda_repo::resolve_public_token(&state.pool, &hash, "receipt")
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let mut tx = TenantTx::begin(&state.pool, tenant.into()).await?;
+    let o = repo::get(&mut tx, id)
+        .await?
+        .filter(|o| o.status == "billed")
+        .ok_or(ApiError::NotFound)?;
+    let items = repo::items(&mut tx, id).await?;
+    let pays = repo::payments(&mut tx, id).await?;
+    let salon = agenda_repo::salon_name(&mut tx).await?;
+    Ok(Json(PublicReceipt {
+        salon,
+        number: o.number,
+        client_first_name: o
+            .client_name
+            .as_deref()
+            .and_then(|n| n.split_whitespace().next())
+            .map(str::to_owned),
+        billed_at: o.billed_at.and_then(|t| {
+            t.format(&time::format_description::well_known::Rfc3339)
+                .ok()
+        }),
+        items: items
+            .iter()
+            .map(|i| PublicReceiptItem {
+                description: i.description.clone(),
+                professional: i.professional_name.clone(),
+                qty_milli: i.qty_milli,
+                gross_cents: dom::line_gross(i.unit_price_cents, i.qty_milli),
+                net_cents: i.net_cents,
+            })
+            .collect(),
+        subtotal_cents: o.subtotal_cents,
+        discount_cents: o.subtotal_cents - o.total_cents,
+        total_cents: o.total_cents,
+        tip_cents: o.tip_cents,
+        change_cents: o.change_cents,
+        debt_cents: o.debt_cents,
+        payments: pays
+            .into_iter()
+            .filter(|p| p.voided_at.is_none())
+            .map(|p| {
+                let name = match p.kind.as_str() {
+                    "method" => {
+                        let n = p.method_name.unwrap_or_default();
+                        if p.installments > 1 {
+                            format!("{n} ({}x)", p.installments)
+                        } else {
+                            n
+                        }
+                    }
+                    "credit" => "Crédito".into(),
+                    "cashback" => "Cashback".into(),
+                    "debt" => "Em aberto".into(),
+                    k => k.to_owned(),
+                };
+                (name, p.amount_cents)
+            })
+            .collect(),
+    }))
+}

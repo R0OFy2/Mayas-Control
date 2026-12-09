@@ -6,6 +6,9 @@
 	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { dialog } from '#lib/stores/dialog.svelte.ts';
 	import { brl, dateTimeBR, hm, initials, phoneBR } from '#lib/format.ts';
+	import { goto } from '$app/navigation';
+	import { ApiError } from '#lib/api/client.ts';
+	import type { OrderDetail } from '#lib/api/types.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
 	import { ORIGIN, SETTABLE, STATUS, ddmm, isClosed, isOff, statusColor } from './status.ts';
@@ -91,6 +94,20 @@
 		}
 		setStatus(to);
 	}
+	async function openOrder() {
+		if (!d) return;
+		busy = true;
+		try {
+			const o = await post<OrderDetail>(`/orders/from-appointment/${d.id}`, {});
+			toasts.show(`Comanda nº ${o.number} aberta`);
+			goto(`/comandas?id=${o.id}`);
+		} catch (e) {
+			toasts.error(e instanceof ApiError ? e.message : e);
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function remove() {
 		if (!d) return;
 		const rec = !!d.recurrence_id;
@@ -200,8 +217,12 @@
 				{#if d.cancel_reason && isOff(d.status)}<div class="li"><div class="grow">Motivo</div><span class="v">{d.cancel_reason}</span></div>{/if}
 			</div>
 			{#if d.notes}<div class="note">{d.notes}</div>{/if}
-			<p class="help">Abrir comanda a partir do agendamento chega com o módulo de Comandas.</p>
 			<div class="row-flex">
+				{#if d.order_id && session.can('sales')}
+					<a class="btn pri" href="/comandas?id={d.order_id}"><Icon name="rec" />Ver comanda</a>
+				{:else if !isOff(d.status) && session.can('sales', 'create')}
+					<button class="btn pri" disabled={busy} onclick={openOrder}><Icon name="rec" />Abrir comanda</button>
+				{/if}
 				{#if session.can('agenda', 'edit') && !isClosed(d.status)}
 					<button class="btn" onclick={() => onedit(d!)}><Icon name="edit" />Editar</button>
 				{/if}

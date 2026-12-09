@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO order_items (tenant_id, id, order_id, kind, service_id, product_id, description, professional_id,\n               assistant_id, qty_milli, unit_price_cents, discount_cents, courtesy, appointment_item_id, sort_order)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,\n                   coalesce((SELECT max(sort_order) + 1 FROM order_items WHERE order_id = $3), 0))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c4c341a55479bd32b7811af1ab17073a8fa1aaa2a1cac9ff6e79eab43d33bb19"
+}

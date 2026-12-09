@@ -1,0 +1,155 @@
+<script lang="ts">
+	// Folha de pagamento (CM-02 a CM-04): gorjeta, várias formas, parcelas,
+	// crédito e cashback do cliente, troco e débito.
+	import { ApiError, post } from '#lib/api/client.ts';
+	import type { OrderDetail, PaymentMethod } from '#lib/api/types.ts';
+	import { brl, moneyInput, parseMoney } from '#lib/format.ts';
+	import Icon from '#lib/ui/Icon.svelte';
+
+	let { order, methods, open = $bindable(false), onbilled }: { order: OrderDetail; methods: PaymentMethod[]; open: boolean; onbilled: (d: OrderDetail) => void } = $props();
+
+	type Pay = { kind: 'method' | 'credit' | 'cashback'; method?: PaymentMethod; amount: number; installments: number; payer: string };
+	let pays = $state<Pay[]>([]);
+	let tips = $state<Record<string, number>>({});
+	let leaveDebt = $state(false);
+	let sendReceipt = $state(true);
+	let busy = $state(false);
+	let error = $state('');
+
+	$effect(() => {
+		if (open) {
+			pays = [];
+			tips = {};
+			leaveDebt = false;
+			error = '';
+			sendReceipt = !!order.client_phone;
+		}
+	});
+
+	const total = $derived(order.totals?.total_cents ?? 0);
+	const tipTotal = $derived(Object.values(tips).reduce((s, v) => s + (v || 0), 0));
+	const due = $derived(total + tipTotal);
+	const paid = $derived(pays.reduce((s, p) => s + (p.amount || 0), 0));
+	const rest = $derived(due - paid);
+	const hasCash = $derived(pays.some((p) => p.method?.kind === 'cash'));
+	const change = $derived(rest < 0 && hasCash ? -rest : 0);
+	const ok = $derived(rest === 0 || (rest < 0 && change > 0 && change <= pays.filter((p) => p.method?.kind === 'cash').reduce((s, p) => s + p.amount, 0)) || (rest > 0 && leaveDebt && !!order.client_id));
+	const servicePros = $derived([...new Map(order.items.filter((i) => i.kind === 'service' && i.professional_id).map((i) => [i.professional_id!, i.professional_name ?? ''])).entries()]);
+	const serviceBase = $derived(order.items.reduce((s, i, k) => (i.kind === 'service' ? s + (order.totals?.lines[k]?.net_cents ?? 0) : s), 0));
+	const tipPro = $derived(servicePros[0]?.[0] ?? '');
+
+	function addPay(kind: Pay['kind'], m?: PaymentMethod) {
+		const left = Math.max(0, rest);
+		let amount = left;
+		if (kind === 'credit') amount = Math.min(left, order.wallet?.credit_cents ?? 0);
+		if (kind === 'cashback') amount = Math.min(left, order.wallet?.cashback_cents ?? 0);
+		pays.push({ kind, method: m, amount, installments: 1, payer: '' });
+	}
+	function setTip(pct: number) {
+		if (!tipPro) return;
+		const v = Math.round((serviceBase * pct) / 100);
+		tips = v ? { [tipPro]: v } : {};
+	}
+	const ICON: Record<string, string> = { cash: 'cash', pix: 'pix', debit: 'card', credit: 'card', voucher: 'gift', transfer: 'send', exchange: 'repeat', other: 'wallet' };
+
+	async function bill() {
+		busy = true;
+		error = '';
+		try {
+			const d = await post<OrderDetail>(`/orders/${order.id}/bill`, {
+				version: order.version,
+				tips: Object.entries(tips).filter(([, v]) => v > 0).map(([professional_id, amount_cents]) => ({ professional_id, amount_cents })),
+				payments: pays.filter((p) => p.amount > 0).map((p) => ({
+					kind: p.kind, method_id: p.method?.id ?? null, amount_cents: p.amount, installments: p.installments, payer_name: p.payer || null
+				})),
+				leave_debt: leaveDebt && rest > 0,
+				send_receipt: sendReceipt
+			});
+			open = false;
+			onbilled(d);
+		} catch (e) {
+			error = e instanceof ApiError ? e.message : 'Não foi possível faturar. Verifique a conexão.';
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="scrim" class:on={open} onclick={() => (open = false)}></div>
+<div class="sheet" class:on={open} role="dialog" aria-modal="true" aria-label="Cobrar comanda nº {order.number}" inert={!open}>
+	<div class="grab"></div>
+	<div style="display:flex;align-items:center;justify-content:space-between">
+		<span class="sec">Comanda nº {order.number}{order.client_name ? ` · ${order.client_name}` : ''}</span>
+		<button class="btn icon ghost" onclick={() => (open = false)} aria-label="Fechar"><Icon name="x" /></button>
+	</div>
+	<div style="text-align:center;margin:8px 0 18px">
+		<div class="total" style="font-size:52px">{brl(due)}</div>
+		<div class="rest" class:ok style="margin-top:6px" aria-live="polite">
+			{#if rest === 0 && paid}Pago integralmente{:else if change}Troco {brl(change)}{:else if rest < 0}Pagamentos passam do total{:else if paid}Falta {brl(rest)}{leaveDebt ? ' (fica em débito)' : ''}{:else}Escolha a forma de pagamento{/if}
+		</div>
+	</div>
+
+	{#if tipPro}
+		<div class="lh">Gorjeta para {servicePros.find((p) => p[0] === tipPro)?.[1]}, fora da comissão</div>
+		<div class="tips" style="margin-bottom:18px">
+			{#each [0, 10, 15, 20] as p (p)}
+				{@const v = Math.round((serviceBase * p) / 100)}
+				<button class="chip" aria-pressed={(tips[tipPro] ?? 0) === v} onclick={() => setTip(p)}>{p ? `${p}% · ${brl(v)}` : 'Sem gorjeta'}</button>
+			{/each}
+		</div>
+	{/if}
+
+	<div class="methods">
+		{#each methods as m (m.id)}
+			<button class="mth" onclick={() => addPay('method', m)}><Icon name={ICON[m.kind] ?? 'wallet'} />{m.name}</button>
+		{/each}
+		{#if order.wallet?.credit_cents}
+			<button class="mth" onclick={() => addPay('credit')}><Icon name="wallet" />Crédito {brl(order.wallet.credit_cents)}</button>
+		{/if}
+		{#if order.wallet?.cashback_cents}
+			<button class="mth" onclick={() => addPay('cashback')}><Icon name="gift" />Cashback {brl(order.wallet.cashback_cents)}</button>
+		{/if}
+	</div>
+
+	{#if pays.length}
+		<div class="list" style="margin-top:14px;background:var(--fill)">
+			{#each pays as p, ix (ix)}
+				<div class="li pl">
+					<span class="grow">
+						{p.kind === 'method' ? p.method?.name : p.kind === 'credit' ? 'Crédito do cliente' : 'Cashback'}
+						{#if pays.length > 1}<input class="inp" style="width:100%;margin-top:4px;text-align:left" placeholder="Quem pagou (opcional)" bind:value={p.payer} aria-label="Quem pagou" />{/if}
+					</span>
+					{#if p.method && p.method.max_installments > 1}
+						<select class="inp" bind:value={p.installments} aria-label="Parcelas">
+							{#each Array.from({ length: p.method.max_installments }, (_, k) => k + 1) as n (n)}<option value={n}>{n}×</option>{/each}
+						</select>
+					{/if}
+					<input
+						class="inp"
+						inputmode="decimal"
+						aria-label="Valor"
+						value={moneyInput(p.amount)}
+						onchange={(e) => {
+							p.amount = Math.max(0, parseMoney(e.currentTarget.value) ?? 0);
+							e.currentTarget.value = moneyInput(p.amount);
+						}}
+					/>
+					<button class="btn icon ghost" onclick={() => pays.splice(ix, 1)} aria-label="Remover forma"><Icon name="x" /></button>
+				</div>
+			{/each}
+		</div>
+		<p class="sec" style="margin:8px 4px 0">Para dividir, toque em outra forma: ela recebe o que falta.</p>
+	{/if}
+
+	{#if order.client_id && rest > 0 && paid > 0}
+		<label class="sw-row" style="margin-top:10px"><span>Deixar {brl(rest)} em débito para {order.client_name?.split(' ')[0]}</span><input type="checkbox" class="sw" bind:checked={leaveDebt} /></label>
+	{/if}
+	{#if order.client_phone}
+		<label class="sw-row"><span>Enviar recibo pelo WhatsApp</span><input type="checkbox" class="sw" bind:checked={sendReceipt} /></label>
+	{/if}
+	{#if error}<div class="banner err" role="alert" style="margin-top:10px">{error}</div>{/if}
+	<button class="btn pri lg" style="width:100%;margin-top:18px" disabled={!ok || busy} onclick={bill}>
+		<Icon name="check" />Faturar {brl(due)}
+	</button>
+</div>

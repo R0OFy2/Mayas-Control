@@ -2,7 +2,7 @@
 
 use utoipa::OpenApi;
 
-use crate::routes::{agenda, audit, auth, catalog, clients, health, me, settings, team};
+use crate::routes::{agenda, audit, auth, catalog, clients, health, me, orders, settings, team};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -113,6 +113,20 @@ use crate::routes::{agenda, audit, auth, catalog, clients, health, me, settings,
         agenda::waitlist_status,
         agenda::public_get,
         agenda::public_accept,
+        orders::list,
+        orders::get,
+        orders::payment_methods,
+        orders::create,
+        orders::from_appointment,
+        orders::update,
+        orders::add_item,
+        orders::update_item,
+        orders::delete_item,
+        orders::bill,
+        orders::cancel,
+        orders::reopen,
+        orders::receipt,
+        orders::public_receipt,
     ),
     components(schemas(health::Health))
 )]

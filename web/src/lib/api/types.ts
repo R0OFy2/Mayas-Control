@@ -134,3 +134,46 @@ export type WaitEntry = {
 	appointment_id: string | null; created_at: string;
 };
 export type PublicOffer = { salon: string; client_first_name: string; service: string; professional: string; date: string; start_min: number; duration_min: number; state: 'open' | 'taken' | 'booked' };
+
+// ---- Comandas ----
+export type Order = {
+	id: string; unit_id: string; number: number; client_id: string | null; client_name: string | null; client_phone: string | null;
+	status: 'open' | 'billed' | 'cancelled'; notes: string; discount_cents: number; subtotal_cents: number; item_discount_cents: number;
+	courtesy_cents: number; total_cents: number; tip_cents: number; change_cents: number; debt_cents: number; opened_by: string | null;
+	opened_by_name: string | null; billed_at: string | null; billed_by_name: string | null; cancelled_at: string | null; cancel_reason: string | null;
+	items_cents: number; items_count: number; professional_names: string[]; created_at: string; version: number;
+};
+export type OrderItem = {
+	id: string; order_id: string; kind: 'service' | 'product'; service_id: string | null; product_id: string | null; description: string;
+	professional_id: string | null; professional_name: string | null; assistant_id: string | null; assistant_name: string | null;
+	qty_milli: number; unit_price_cents: number; discount_cents: number; courtesy: boolean; appointment_item_id: string | null;
+	sort_order: number; general_discount_cents: number; net_cents: number; cost_cents: number; version: number;
+};
+export type LineNet = { gross_cents: number; discount_cents: number; general_discount_cents: number; courtesy_cents: number; net_cents: number };
+export type Totals = { subtotal_cents: number; item_discount_cents: number; general_discount_cents: number; courtesy_cents: number; total_cents: number; lines: LineNet[] };
+export type OrderPayment = {
+	id: string; kind: 'method' | 'credit' | 'cashback' | 'debt' | 'package' | 'coupon'; method_id: string | null; method_name: string | null;
+	method_kind: string | null; amount_cents: number; installments: number; fee_cents: number; payer_name: string | null; voided_at: string | null; created_at: string;
+};
+export type Transaction = {
+	id: string; direction: 'in' | 'out'; status: 'open' | 'settled' | 'cancelled'; description: string; category_id: string | null; category_name: string | null;
+	account_id: string | null; method_id: string | null; method_name: string | null; gross_cents: number; fee_cents: number; net_cents: number;
+	due_on: string; competence_on: string; settled_on: string | null; order_id: string | null; installment: number; installments: number; client_id: string | null; created_at: string;
+};
+export type CommissionEntry = {
+	id: string; professional_id: string; professional_name: string; order_item_id: string | null; kind: 'service' | 'product' | 'assistant' | 'tip';
+	base_cents: number; rate_bp: number; amount_cents: number; status: string; detail: Record<string, unknown>;
+};
+export type OrderDetail = Order & {
+	items: OrderItem[]; tips: { professional_id: string; professional_name: string; amount_cents: number }[]; payments: OrderPayment[];
+	totals: Totals | null; wallet: Balances | null; transactions: Transaction[]; commissions: CommissionEntry[]; appointment_ids: string[];
+};
+export type PaymentMethod = {
+	id: string; name: string; kind: 'cash' | 'pix' | 'debit' | 'credit' | 'voucher' | 'transfer' | 'exchange' | 'other';
+	fees: [number, number][]; settle_days: number; max_installments: number; auto_settle: boolean; account_id: string | null; active: boolean; sort_order: number; version: number;
+};
+export type PublicReceipt = {
+	salon: string; number: number; client_first_name: string | null; billed_at: string | null;
+	items: { description: string; professional: string | null; qty_milli: number; gross_cents: number; net_cents: number }[];
+	subtotal_cents: number; discount_cents: number; total_cents: number; tip_cents: number; change_cents: number; debt_cents: number; payments: [string, number][];
+};

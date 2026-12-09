@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod clients;
 pub mod health;
 pub mod me;
+pub mod orders;
 pub mod seed;
 pub mod settings;
 pub mod team;
@@ -198,6 +199,24 @@ pub fn router() -> Router<AppState> {
             "/public/waitlist/{token}",
             get(agenda::public_get).post(agenda::public_accept),
         )
+        // Comandas
+        .route("/orders", get(orders::list).post(orders::create))
+        .route(
+            "/orders/from-appointment/{id}",
+            post(orders::from_appointment),
+        )
+        .route("/orders/{id}", get(orders::get).put(orders::update))
+        .route("/orders/{id}/items", post(orders::add_item))
+        .route(
+            "/orders/{id}/items/{item}",
+            put(orders::update_item).delete(orders::delete_item),
+        )
+        .route("/orders/{id}/bill", post(orders::bill))
+        .route("/orders/{id}/cancel", post(orders::cancel))
+        .route("/orders/{id}/reopen", post(orders::reopen))
+        .route("/orders/{id}/receipt", post(orders::receipt))
+        .route("/public/receipt/{token}", get(orders::public_receipt))
+        .route("/finance/payment-methods", get(orders::payment_methods))
         // Auditoria
         .route("/audit", get(audit::search))
 }

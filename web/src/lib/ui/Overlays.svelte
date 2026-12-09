@@ -5,7 +5,7 @@
 
 	let okBtn = $state<HTMLButtonElement>();
 	$effect(() => {
-		if (dialog.pending) okBtn?.focus();
+		if (dialog.pending && !dialog.pending.ask) okBtn?.focus();
 	});
 </script>
 
@@ -28,9 +28,14 @@
 		tabindex="-1" onkeydown={(e) => e.key === 'Escape' && dialog.answer(false)}>
 		<div class="hl" id="dlgT">{dialog.pending.title}</div>
 		{#if dialog.pending.text}<p class="sec">{dialog.pending.text}</p>{/if}
+		{#if dialog.pending.ask}
+			<!-- svelte-ignore a11y_autofocus -->
+			<input class="inp" aria-label="Motivo" placeholder="Motivo (obrigatório)" bind:value={dialog.pending.value} autofocus
+				onkeydown={(e) => e.key === 'Enter' && dialog.answer(true)} style="margin-top:10px;width:100%" />
+		{/if}
 		<div class="acts">
 			<button class="btn" onclick={() => dialog.answer(false)}>Voltar</button>
-			<button bind:this={okBtn} class="btn {dialog.pending.danger ? 'danger' : 'pri'}" onclick={() => dialog.answer(true)}>
+			<button bind:this={okBtn} class="btn {dialog.pending.danger ? 'danger' : 'pri'}" disabled={dialog.pending.ask && !dialog.pending.value.trim()} onclick={() => dialog.answer(true)}>
 				{dialog.pending.ok}
 			</button>
 		</div>

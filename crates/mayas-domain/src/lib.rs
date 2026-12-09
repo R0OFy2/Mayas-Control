@@ -14,6 +14,7 @@ pub mod clients;
 pub mod id;
 pub mod money;
 pub mod people;
+pub mod sales;
 pub mod schedule;
 pub mod settings;
 pub mod version;

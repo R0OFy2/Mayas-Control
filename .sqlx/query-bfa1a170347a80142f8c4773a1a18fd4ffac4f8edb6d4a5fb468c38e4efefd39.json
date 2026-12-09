@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO unit_counters (tenant_id, id, unit_id, kind, next_value) VALUES ($1, $2, $3, $4, 2)\n           ON CONFLICT (tenant_id, unit_id, kind) DO UPDATE SET next_value = unit_counters.next_value + 1\n           RETURNING next_value - 1 AS \"n!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bfa1a170347a80142f8c4773a1a18fd4ffac4f8edb6d4a5fb468c38e4efefd39"
+}
