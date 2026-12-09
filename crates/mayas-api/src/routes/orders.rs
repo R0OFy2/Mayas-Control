@@ -16,9 +16,10 @@ use mayas_db::repo::orders::{
     OrderItem, OrderPayment, Tip,
 };
 use mayas_db::repo::stock::{self, NewMovement};
-use mayas_db::repo::{cash, catalog, clients, pix, professionals};
+use mayas_db::repo::{cash, catalog, clients, commissions, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::catalog::Commission;
+use mayas_domain::commission as cdom;
 use mayas_domain::sales::{self as dom, Line, Payment, Totals};
 use serde::{Deserialize, Serialize};
 use time::Duration;
@@ -830,6 +831,8 @@ pub async fn bill(
     let sales_cat = finance::category_by_key(&mut ctx.tx, "sales").await?;
     let label = format!("Comanda nº {}", order.number);
     let mut change_left = settlement.change_cents;
+    let mut order_fee_cents = 0_i64;
+    let mut last_due = today;
     for p in &i.payments {
         let pid = Uuid::now_v7();
         match p.kind.as_str() {
@@ -873,6 +876,7 @@ pub async fn bill(
                 )
                 .map_err(sale_error)?;
                 let fee_total: i64 = parts.iter().map(|x| x.fee_cents).sum();
+                order_fee_cents += fee_total;
                 repo::insert_payment(
                     &mut ctx.tx,
                     pid,
@@ -895,6 +899,7 @@ pub async fn bill(
                     let due_on = today
                         .checked_add(Duration::days(i64::from(part.due_in_days)))
                         .unwrap_or(today);
+                    last_due = last_due.max(due_on);
                     let settled =
                         ((part.due_in_days == 0 && m.auto_settle) || pix_paid).then_some(today);
                     finance::insert_transaction(
@@ -993,10 +998,17 @@ pub async fn bill(
         .await?;
     }
 
-    // Itens: fotografia, comissões e estoque.
-    let assistant_bp = repo::assistant_bp(&mut ctx.tx).await?;
+    // Itens: fotografia, comissões (CO-02/CO-03) e estoque.
+    let salon_rules = commissions::rules(&mut ctx.tx).await?;
+    let mut rules_cache: HashMap<Uuid, cdom::Rules> = HashMap::new();
     let mut pro_cache: HashMap<Uuid, bool> = HashMap::new();
-    for (it, net) in items.iter().zip(&totals.lines) {
+    let fee_shares = dom::allocate(
+        order_fee_cents,
+        &totals.lines.iter().map(|l| l.net_cents).collect::<Vec<_>>(),
+    );
+    for ((it, net), fee_share) in items.iter().zip(&totals.lines).zip(fee_shares) {
+        let mut extra_cost = 0_i64;
+        let mut products_cost = 0_i64;
         let mut cost = 0_i64;
         let mut rule = Commission::Percent { bp: 0 };
         let mut deduct = false;
@@ -1014,8 +1026,10 @@ pub async fn bill(
                 .and_then(|c| c.additional_cost_cents)
                 .unwrap_or(s.additional_cost_cents);
             let consumed = catalog::service_products(&mut ctx.tx, sid).await?;
-            let products_cost: i64 = consumed.iter().map(|c| c.cost_cents).sum();
-            cost = mayas_domain::catalog::round_div((extra + products_cost) * it.qty_milli, 1000);
+            let consumed_cost: i64 = consumed.iter().map(|c| c.cost_cents).sum();
+            extra_cost = mayas_domain::catalog::round_div(extra * it.qty_milli, 1000);
+            products_cost = mayas_domain::catalog::round_div(consumed_cost * it.qty_milli, 1000);
+            cost = extra_cost + products_cost;
             rule = match (
                 custom.and_then(|c| c.commission_bp),
                 s.commission_kind.as_str(),
@@ -1088,10 +1102,43 @@ pub async fn bill(
             cost,
         )
         .await?;
+        let rules = match it.professional_id {
+            Some(p) => pro_rules(&mut ctx.tx, &mut rules_cache, salon_rules, p).await?,
+            None => salon_rules,
+        };
+        let competence = match rules.basis {
+            cdom::Basis::Billing => today,
+            cdom::Basis::Receipt => last_due,
+        };
+        let facts = cdom::Item {
+            gross_cents: net.gross_cents,
+            item_discount_cents: net.discount_cents,
+            general_discount_cents: net.general_discount_cents,
+            courtesy: it.courtesy,
+            qty_milli: it.qty_milli,
+            additional_cost_cents: extra_cost,
+            products_cost_cents: products_cost,
+            fee_share_cents: fee_share,
+            service_deducts_cost: deduct,
+        };
+        let asst = match it.assistant_id {
+            Some(a)
+                if rules.assistant_bp > 0
+                    && receives_commission(&mut ctx.tx, &mut pro_cache, a).await? =>
+            {
+                Some((a, cdom::assistant(net.net_cents, &rules)))
+            }
+            _ => None,
+        };
         if let Some(pro) = it.professional_id
             && receives_commission(&mut ctx.tx, &mut pro_cache, pro).await?
         {
-            let c = dom::commission(net.net_cents, rule, it.qty_milli, deduct, cost);
+            let mut c = cdom::item(&facts, rule, &rules);
+            if rules.assistant_from_professional
+                && let Some((_, a)) = &asst
+            {
+                cdom::deduct_assistant(&mut c, a.amount_cents);
+            }
             if c.amount_cents > 0 {
                 repo::add_commission(
                     &mut ctx.tx,
@@ -1103,45 +1150,34 @@ pub async fn bill(
                         base_cents: c.base_cents,
                         rate_bp: c.rate_bp,
                         amount_cents: c.amount_cents,
-                        competence_on: today,
+                        competence_on: competence,
                         detail: serde_json::json!({
-                            "item": it.description, "gross_cents": net.gross_cents, "discount_cents": net.discount_cents,
-                            "general_discount_cents": net.general_discount_cents, "net_cents": net.net_cents,
-                            "cost_deducted_cents": if deduct { cost } else { 0 }, "rule": rule, "service": svc_name
+                            "item": it.description, "service": svc_name, "rule": rule,
+                            "steps": c.steps,
                         }),
                     },
                 )
                 .await?;
             }
         }
-        if let Some(asst) = it.assistant_id
-            && assistant_bp > 0
-            && receives_commission(&mut ctx.tx, &mut pro_cache, asst).await?
+        if let Some((a, c)) = asst
+            && c.amount_cents > 0
         {
-            let c = dom::commission(
-                net.net_cents,
-                Commission::Percent { bp: assistant_bp },
-                it.qty_milli,
-                false,
-                0,
-            );
-            if c.amount_cents > 0 {
-                repo::add_commission(
-                    &mut ctx.tx,
-                    &NewCommission {
-                        professional_id: asst,
-                        order_id: id,
-                        order_item_id: Some(it.id),
-                        kind: "assistant",
-                        base_cents: c.base_cents,
-                        rate_bp: c.rate_bp,
-                        amount_cents: c.amount_cents,
-                        competence_on: today,
-                        detail: serde_json::json!({"item": it.description, "net_cents": net.net_cents, "assistant_bp": assistant_bp}),
-                    },
-                )
-                .await?;
-            }
+            repo::add_commission(
+                &mut ctx.tx,
+                &NewCommission {
+                    professional_id: a,
+                    order_id: id,
+                    order_item_id: Some(it.id),
+                    kind: "assistant",
+                    base_cents: c.base_cents,
+                    rate_bp: c.rate_bp,
+                    amount_cents: c.amount_cents,
+                    competence_on: competence,
+                    detail: serde_json::json!({"item": it.description, "steps": c.steps}),
+                },
+            )
+            .await?;
         }
     }
     // Gorjeta vai inteira para a profissional, fora da base de comissão.
@@ -1158,7 +1194,7 @@ pub async fn bill(
                 rate_bp: 10_000,
                 amount_cents: *amount,
                 competence_on: today,
-                detail: serde_json::json!({"tip": true}),
+                detail: serde_json::json!({"tip": true, "steps": [{"label": "Gorjeta", "cents": amount}]}),
             },
         )
         .await?;
@@ -1203,6 +1239,22 @@ pub async fn bill(
     let d = detail(&mut ctx, id).await?;
     ctx.commit().await?;
     Ok(Json(d))
+}
+
+async fn pro_rules(
+    tx: &mut TenantTx,
+    cache: &mut HashMap<Uuid, cdom::Rules>,
+    salon: cdom::Rules,
+    pro: Uuid,
+) -> ApiResult<cdom::Rules> {
+    if let Some(r) = cache.get(&pro) {
+        return Ok(*r);
+    }
+    let r = commissions::overrides(tx, pro)
+        .await?
+        .map_or(salon, |o| salon.with(&o));
+    cache.insert(pro, r);
+    Ok(r)
 }
 
 async fn receives_commission(

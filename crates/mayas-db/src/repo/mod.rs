@@ -7,6 +7,7 @@ pub mod audit;
 pub mod cash;
 pub mod catalog;
 pub mod clients;
+pub mod commissions;
 pub mod finance;
 pub mod notifications;
 pub mod orders;

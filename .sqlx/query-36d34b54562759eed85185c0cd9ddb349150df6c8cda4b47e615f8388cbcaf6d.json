@@ -1,0 +1,212 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id, e.professional_id, p.display_name AS professional_name, e.order_id,\n                  o.number AS \"order_number?\", c.full_name AS \"client_name?\", e.order_item_id, e.kind,\n                  e.base_cents, e.rate_bp, e.amount_cents, e.status, e.competence_on, e.notes, e.closing_id,\n                  e.detail AS \"detail: Json<serde_json::Value>\"\n           FROM commission_entries e\n           JOIN professionals p ON p.id = e.professional_id\n           LEFT JOIN orders o ON o.id = e.order_id\n           LEFT JOIN clients c ON c.id = o.client_id\n           WHERE ($1::uuid IS NULL OR e.professional_id = $1)\n             AND ($2::date IS NULL OR e.competence_on >= $2)\n             AND ($3::date IS NULL OR e.competence_on <= $3)\n             AND (CASE WHEN $4::text IS NULL THEN e.status <> 'reversed' ELSE e.status = $4 END)\n             AND ($5::uuid IS NULL OR e.closing_id = $5)\n           ORDER BY e.competence_on, o.number NULLS LAST, e.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "order_item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "order_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "base_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "base_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "rate_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "rate_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "amount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "amount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "competence_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "competence_on"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "closing_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "closing_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "detail: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "detail"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "36d34b54562759eed85185c0cd9ddb349150df6c8cda4b47e615f8388cbcaf6d"
+}

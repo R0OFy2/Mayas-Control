@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_closings SET status = 'cancelled', cancel_reason = $2 WHERE id = $1 AND status = 'closed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "74150c501ba1bc5a24b6c4ffb530d9d5dfb1da070b9061644ec87574ffacf5a1"
+}

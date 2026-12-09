@@ -11,6 +11,7 @@ pub mod agenda;
 pub mod br;
 pub mod catalog;
 pub mod clients;
+pub mod commission;
 pub mod finance;
 pub mod id;
 pub mod money;

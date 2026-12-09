@@ -438,8 +438,18 @@ fn entry_kind() -> String {
     "entry".into()
 }
 
+/// Vale descontado ou pagamento de comissão só muda pelo fechamento.
+async fn closing_guard(ctx: &mut Ctx, id: Uuid) -> ApiResult<()> {
+    if let Some(n) = mayas_db::repo::commissions::transaction_closing(&mut ctx.tx, id).await? {
+        return Err(ApiError::rule(format!(
+            "Este lançamento está no fechamento de comissões nº {n}. Desfaça o pagamento ou cancele o fechamento primeiro."
+        )));
+    }
+    Ok(())
+}
+
 /// Caixa do operador em que um lançamento em dinheiro deve entrar.
-async fn cash_link(
+pub(crate) async fn cash_link(
     ctx: &mut Ctx,
     account: Option<Uuid>,
     settled: bool,
@@ -652,6 +662,7 @@ async fn editable(ctx: &mut Ctx, today: Date, id: Uuid, rules: &FinanceRules) ->
     let e = repo::entry(&mut ctx.tx, today, id)
         .await?
         .ok_or(ApiError::NotFound)?;
+    closing_guard(ctx, id).await?;
     if e.order_id.is_some() {
         return Err(ApiError::rule(
             "Lançamento de comanda muda pela comanda: reabra a comanda para corrigir.",
@@ -833,6 +844,7 @@ pub async fn unsettle(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<Entr
     let e = repo::entry(&mut ctx.tx, today, id)
         .await?
         .ok_or(ApiError::NotFound)?;
+    closing_guard(&mut ctx, id).await?;
     if e.transfer_id.is_some() || e.kind == "supply" || e.kind == "bleed" || e.kind == "adjust" {
         return Err(ApiError::rule(
             "Este lançamento não tem baixa para estornar: cancele se precisar.",
@@ -885,6 +897,7 @@ pub async fn cancel_entry(
     let e = repo::entry(&mut ctx.tx, today, id)
         .await?
         .ok_or(ApiError::NotFound)?;
+    closing_guard(&mut ctx, id).await?;
     if e.order_id.is_some() {
         return Err(ApiError::rule(
             "Lançamento de comanda sai pela comanda: reabra ou cancele a comanda.",

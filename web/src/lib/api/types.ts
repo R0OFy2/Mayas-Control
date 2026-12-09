@@ -215,3 +215,41 @@ export type PixCharge = {
 	id: string; txid: string; order_id: string | null; method_id: string; amount_cents: number; status: 'pending' | 'paid' | 'expired' | 'used';
 	payload: string; provider: string; expires_at: string; paid_at: string | null; end_to_end_id: string | null; payer_name: string | null; qr_svg: string;
 };
+export type CommissionRules = {
+	basis: 'billing' | 'receipt'; deduct_card_fees: boolean; discount_reduces_base: boolean; deduct_additional_cost: boolean;
+	deduct_products: boolean; courtesy_pays: boolean; admin_fee_bp: number; assistant_bp: number; assistant_from_professional: boolean;
+};
+export type CommissionOverrides = { [K in keyof CommissionRules]?: CommissionRules[K] | null };
+export type CommissionStep = { label: string; cents: number };
+export type CommissionLine = {
+	id: string; professional_id: string; professional_name: string; order_id: string | null; order_number: number | null; client_name: string | null;
+	order_item_id: string | null; kind: 'service' | 'product' | 'assistant' | 'tip' | 'bonus' | 'deduction'; base_cents: number; rate_bp: number;
+	amount_cents: number; status: 'pending' | 'closed' | 'paid' | 'reversed'; competence_on: string; notes: string; closing_id: string | null;
+	detail: { item?: string; service?: string; steps?: CommissionStep[]; tip?: boolean };
+};
+export type AdvanceRow = { id: string; professional_id: string; description: string; amount_cents: number; competence_on: string; closing_id: string | null };
+export type CommissionSummaryRow = {
+	professional_id: string; professional_name: string; commissions_cents: number; bonus_cents: number; deduction_cents: number; lines: number;
+	advances_open_cents: number; advances_cents: number; total_cents: number;
+	closed: { id: string; number: number; status: string; commissions_cents: number; bonus_cents: number; deduction_cents: number; advances_cents: number; total_cents: number } | null;
+};
+export type CommissionSummary = { from: string; to: string; rows: CommissionSummaryRow[] };
+export type CommissionSimulation = {
+	professional_id: string; professional_name: string; from: string; to: string; rules: CommissionRules; lines: CommissionLine[];
+	advances: AdvanceRow[]; advances_taken: string[]; commissions_cents: number; bonus_cents: number; deduction_cents: number;
+	advances_cents: number; advances_left_cents: number; total_cents: number;
+};
+export type CommissionClosing = {
+	id: string; number: number; professional_id: string; professional_name: string; professional_phone: string | null; period_from: string;
+	period_to: string; status: 'closed' | 'paid' | 'cancelled'; commissions_cents: number; bonus_cents: number; deduction_cents: number;
+	advances_cents: number; total_cents: number; rules: CommissionRules; paid_on: string | null; account_id: string | null; account_name: string | null;
+	transaction_id: string | null; cancel_reason: string | null; signed_at: string | null; signed_name: string | null; signed_ip: string | null;
+	signature_svg: string | null; content_hash: string | null; created_at: string; version: number;
+};
+export type ClosingDetail = CommissionClosing & { lines: CommissionLine[]; advances: AdvanceRow[]; current_hash: string };
+export type PublicClosing = {
+	salon: string; number: number; professional_name: string; period_from: string; period_to: string; status: string; commissions_cents: number;
+	bonus_cents: number; deduction_cents: number; advances_cents: number; total_cents: number;
+	lines: { date: string; kind: string; description: string; amount_cents: number; steps: CommissionStep[] | null }[];
+	advances: AdvanceRow[]; signed_at: string | null; signed_name: string | null; signature: string | null; content_hash: string;
+};

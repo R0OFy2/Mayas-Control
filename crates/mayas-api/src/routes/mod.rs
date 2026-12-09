@@ -4,6 +4,7 @@ pub mod auth;
 pub mod cash;
 pub mod catalog;
 pub mod clients;
+pub mod commissions;
 pub mod finance;
 pub mod health;
 pub mod me;
@@ -274,6 +275,50 @@ pub fn router() -> Router<AppState> {
         .route("/cash/sessions/{id}/close", post(cash::close))
         .route("/cash/sessions/{id}/check", post(cash::check))
         .route("/cash/sessions/{id}/reopen", post(cash::reopen))
+        // Comissões
+        .route(
+            "/commissions/settings",
+            get(commissions::get_settings).put(commissions::put_settings),
+        )
+        .route(
+            "/commissions/professionals/{id}/rules",
+            get(commissions::get_pro_rules).put(commissions::put_pro_rules),
+        )
+        .route("/commissions/lines", get(commissions::lines))
+        .route(
+            "/commissions/lines/{id}/reverse",
+            post(commissions::reverse_line),
+        )
+        .route("/commissions/summary", get(commissions::summary))
+        .route("/commissions/simulate", get(commissions::simulate))
+        .route(
+            "/commissions/adjustments",
+            post(commissions::create_adjustment),
+        )
+        .route(
+            "/commissions/closings",
+            get(commissions::closings).post(commissions::close),
+        )
+        .route("/commissions/closings/pay", post(commissions::pay))
+        .route("/commissions/closings/{id}", get(commissions::closing))
+        .route("/commissions/closings/{id}/unpay", post(commissions::unpay))
+        .route(
+            "/commissions/closings/{id}/cancel",
+            post(commissions::cancel),
+        )
+        .route(
+            "/commissions/closings/{id}/receipt",
+            post(commissions::send_receipt),
+        )
+        .route("/commissions/closings/{id}/sign", post(commissions::sign))
+        .route(
+            "/public/commission-receipt/{token}",
+            get(commissions::public_receipt),
+        )
+        .route(
+            "/public/commission-receipt/{token}/sign",
+            post(commissions::public_sign),
+        )
         // Auditoria
         .route("/audit", get(audit::search))
 }

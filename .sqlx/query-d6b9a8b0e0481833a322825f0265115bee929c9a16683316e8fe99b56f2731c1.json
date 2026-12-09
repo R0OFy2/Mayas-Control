@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_entries SET status = 'closed' WHERE closing_id = $1 AND status = 'paid'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d6b9a8b0e0481833a322825f0265115bee929c9a16683316e8fe99b56f2731c1"
+}

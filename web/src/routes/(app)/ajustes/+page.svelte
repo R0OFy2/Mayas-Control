@@ -9,7 +9,8 @@
 		['Salão', [
 			{ href: '/ajustes/empresa', icon: 'home', label: 'Dados da empresa', value: session.me?.tenant.name, show: session.can('settings') },
 			{ href: '/ajustes/assinatura', icon: 'card', label: 'Minha assinatura', value: '', show: session.me?.is_owner },
-			{ href: '/ajustes/financeiro', icon: 'wallet', label: 'Financeiro e caixa', value: '', show: session.can('finance') || session.can('settings', 'edit') }
+			{ href: '/ajustes/financeiro', icon: 'wallet', label: 'Financeiro e caixa', value: '', show: session.can('finance') || session.can('settings', 'edit') },
+			{ href: '/ajustes/comissoes', icon: 'pct', label: 'Regras de comissão', value: '', show: session.can('settings') }
 		]],
 		['Equipe e acesso', [
 			{ href: '/ajustes/acessos', icon: 'lock', label: 'Acessos ao sistema', value: '', show: session.can('team', 'view_all') },

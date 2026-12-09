@@ -3,7 +3,8 @@
 use utoipa::OpenApi;
 
 use crate::routes::{
-    agenda, audit, auth, cash, catalog, clients, finance, health, me, orders, settings, team,
+    agenda, audit, auth, cash, catalog, clients, commissions, finance, health, me, orders,
+    settings, team,
 };
 
 #[derive(OpenApi)]
@@ -164,6 +165,25 @@ use crate::routes::{
         cash::close,
         cash::check,
         cash::reopen,
+        commissions::get_settings,
+        commissions::put_settings,
+        commissions::get_pro_rules,
+        commissions::put_pro_rules,
+        commissions::lines,
+        commissions::reverse_line,
+        commissions::summary,
+        commissions::simulate,
+        commissions::create_adjustment,
+        commissions::close,
+        commissions::closings,
+        commissions::closing,
+        commissions::pay,
+        commissions::unpay,
+        commissions::cancel,
+        commissions::send_receipt,
+        commissions::sign,
+        commissions::public_receipt,
+        commissions::public_sign,
     ),
     components(schemas(health::Health))
 )]

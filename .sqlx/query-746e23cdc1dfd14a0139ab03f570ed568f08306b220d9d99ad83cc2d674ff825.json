@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_closings SET signed_at = now(), signed_name = $2, signed_ip = $3, signed_agent = $4,\n                signature_svg = $5, content_hash = $6\n         WHERE id = $1 AND signed_at IS NULL AND status <> 'cancelled'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "746e23cdc1dfd14a0139ab03f570ed568f08306b220d9d99ad83cc2d674ff825"
+}

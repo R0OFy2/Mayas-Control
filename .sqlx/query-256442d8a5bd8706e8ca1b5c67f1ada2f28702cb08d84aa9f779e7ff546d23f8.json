@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_entries SET status = 'pending', closing_id = NULL WHERE closing_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "256442d8a5bd8706e8ca1b5c67f1ada2f28702cb08d84aa9f779e7ff546d23f8"
+}

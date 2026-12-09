@@ -607,13 +607,3 @@ pub async fn reverse_commissions(tx: &mut TenantTx, order: Uuid) -> DbResult<i64
         .await?;
     Ok(0)
 }
-
-/// Regras de comissão do salão.
-pub async fn assistant_bp(tx: &mut TenantTx) -> DbResult<i32> {
-    let v = sqlx::query_scalar!(
-        r#"SELECT (commission_settings->>'assistant_bp')::int AS "bp?" FROM tenants"#
-    )
-    .fetch_one(tx.conn())
-    .await?;
-    Ok(v.unwrap_or(1000))
-}
