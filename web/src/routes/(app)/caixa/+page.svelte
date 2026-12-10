@@ -13,6 +13,8 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Money from '#lib/ui/Money.svelte';
+	import { devices } from '#lib/stores/devices.svelte.ts';
+	import { dialog } from '#lib/stores/dialog.svelte.ts';
 
 	let cur = $state<CashCurrent | null>(null);
 	let failed = $state(false);
@@ -21,6 +23,17 @@
 	let filter = $state<'all' | 'diff'>('all');
 	let from = $state(isoDate(new Date(Date.now() - 30 * 864e5)));
 	let busy = $state(false);
+	$effect(() => { if (!devices.checked) devices.probe(); });
+	async function drawer() {
+		const why = await dialog.reason('Abrir a gaveta?', 'Sem venda, a abertura fica registrada na auditoria com o motivo.', 'Abrir gaveta', false);
+		if (!why) return;
+		try {
+			await devices.openDrawer(why);
+			toasts.show('Gaveta aberta');
+		} catch (e) {
+			toasts.error(e instanceof Error ? e.message : 'Não foi possível abrir a gaveta.');
+		}
+	}
 
 	let insp = $state<'move' | 'close' | 'result' | 'detail' | null>(null);
 	let detail = $state<CashDetail | null>(null);
@@ -151,6 +164,7 @@
 <Page title="Caixa" subtitle={d ? `Aberto às ${timeBR(d.session.opened_at)} por ${d.session.operator_name}` : 'Caixa fechado'}>
 	{#snippet actions()}
 		<span class="sp"></span>
+		{#if devices.printer}<button class="btn" onclick={drawer}><Icon name="cash" />Abrir gaveta</button>{/if}
 		{#if d && session.can('cash', 'create')}
 			<button class="btn" onclick={() => openMove('supply')}><Icon name="down" />Suprimento</button>
 			<button class="btn" onclick={() => openMove('bleed')}><Icon name="up" />Sangria</button>

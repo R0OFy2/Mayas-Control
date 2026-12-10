@@ -16,6 +16,7 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import AddItem from '#lib/orders/AddItem.svelte';
 	import PaySheet from '#lib/orders/PaySheet.svelte';
+	import { devices } from '#lib/stores/devices.svelte.ts';
 	import OrderInvoices from '#lib/orders/OrderInvoices.svelte';
 
 	type Tab = 'open' | 'billed' | 'cancelled';
@@ -283,7 +284,23 @@
 		await navigator.clipboard?.writeText(r.url).catch(() => {});
 		toasts.show(r.queued ? 'Recibo enviado pelo WhatsApp e link copiado' : 'Link do recibo copiado (cliente sem WhatsApp)');
 	}
+	// App Recepção: imprime o recibo (e abre a gaveta se pago em dinheiro).
+	$effect(() => { if (!devices.checked) devices.probe(); });
+	let printing = $state(false);
+	async function printReceipt(id: string, auto = false) {
+		printing = true;
+		try {
+			await devices.printOrder(id);
+			if (!auto) toasts.show('Recibo enviado para a impressora');
+		} catch (e) {
+			toasts.error(e instanceof Error ? e.message : 'Não foi possível imprimir.');
+		} finally {
+			printing = false;
+		}
+	}
+
 	function billed(d: OrderDetail) {
+		if (devices.printer && devices.status?.config.print_on_bill) printReceipt(d.id, true);
 		apply(d);
 		toasts.show(`Comanda nº ${d.number} faturada · ${brl(d.total_cents + d.tip_cents)}`);
 		tab = 'billed';
@@ -577,6 +594,7 @@
 						</div>
 					{:else if c.status === 'billed'}
 						<div class="cta">
+							{#if devices.printer}<button class="btn" disabled={printing} onclick={() => printReceipt(c.id)}><Icon name="print" />{printing ? 'Imprimindo…' : 'Imprimir recibo'}</button>{/if}
 							<button class="btn" disabled={busy} onclick={sendReceipt}><Icon name="msg" />{c.client_phone ? 'Reenviar recibo' : 'Copiar link do recibo'}</button>
 							{#if session.can('sales', 'special')}
 								<button class="btn" disabled={busy} onclick={reopen}><Icon name="undo" />Reabrir</button>

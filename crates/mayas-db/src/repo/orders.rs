@@ -447,6 +447,10 @@ pub struct OrderPayment {
     pub installments: i32,
     pub fee_cents: i64,
     pub payer_name: Option<String>,
+    pub card_brand: Option<String>,
+    pub card_nsu: Option<String>,
+    pub card_auth: Option<String>,
+    pub card_last4: Option<String>,
     #[serde(with = "time::serde::rfc3339::option")]
     pub voided_at: Option<OffsetDateTime>,
     #[serde(with = "time::serde::rfc3339")]
@@ -457,13 +461,37 @@ pub async fn payments(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderPayme
     Ok(sqlx::query_as!(
         OrderPayment,
         r#"SELECT p.id, p.kind, p.method_id, m.name AS "method_name?", m.kind AS "method_kind?", p.amount_cents,
-                  p.installments, p.fee_cents, p.payer_name, p.voided_at, p.created_at
+                  p.installments, p.fee_cents, p.payer_name, p.card_brand, p.card_nsu, p.card_auth, p.card_last4, p.voided_at, p.created_at
            FROM order_payments p LEFT JOIN payment_methods m ON m.id = p.method_id
            WHERE p.order_id = $1 ORDER BY p.created_at, p.id"#,
         order
     )
     .fetch_all(tx.conn())
     .await?)
+}
+
+/// Dados da maquininha (bandeira, NSU, autorização, final do cartão).
+#[derive(Debug, Clone, Default, serde::Deserialize, utoipa::ToSchema)]
+pub struct CardData {
+    pub brand: Option<String>,
+    pub nsu: Option<String>,
+    pub auth_code: Option<String>,
+    pub last4: Option<String>,
+}
+
+pub async fn set_card(tx: &mut TenantTx, payment: Uuid, c: &CardData) -> DbResult<()> {
+    sqlx::query!(
+        "UPDATE order_payments SET card_brand = $2, card_nsu = $3, card_auth = $4, card_last4 = $5 WHERE id = $1",
+        payment,
+        c.brand,
+        c.nsu,
+        c.auth_code,
+        c.last4
+    )
+    .execute(tx.conn())
+    .await
+    .map_err(DbError::from_write)?;
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -649,4 +677,16 @@ pub async fn reverse_commissions(tx: &mut TenantTx, order: Uuid) -> DbResult<i64
         .execute(tx.conn())
         .await?;
     Ok(0)
+}
+
+/// Data e hora do faturamento no fuso do salão (dd/mm/aaaa hh:mm).
+pub async fn billed_local(tx: &mut TenantTx, id: Uuid, tz: &str) -> DbResult<Option<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT to_char(billed_at AT TIME ZONE $2, 'DD/MM/YYYY HH24:MI') AS "s?" FROM orders WHERE id = $1"#,
+        id,
+        tz
+    )
+    .fetch_optional(tx.conn())
+    .await?
+    .flatten())
 }

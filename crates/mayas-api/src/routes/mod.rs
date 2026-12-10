@@ -10,6 +10,7 @@ pub mod catalog;
 pub mod clients;
 pub mod commissions;
 pub mod concierge;
+pub mod devices;
 pub mod finance;
 pub mod finance_reports;
 pub mod fiscal;
@@ -302,6 +303,8 @@ pub fn router() -> Router<AppState> {
         .route("/orders/{id}/cancel", post(orders::cancel))
         .route("/orders/{id}/reopen", post(orders::reopen))
         .route("/orders/{id}/receipt", post(orders::receipt))
+        .route("/orders/{id}/print", get(devices::order_print))
+        .route("/cash/drawer", post(devices::drawer))
         .route("/public/receipt/{token}", get(orders::public_receipt))
         // Financeiro
         .route(

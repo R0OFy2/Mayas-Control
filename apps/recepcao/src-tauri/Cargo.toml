@@ -1,0 +1,27 @@
+[package]
+name = "mayas-recepcao"
+description = "App Recepção do Mayas Control: a tela do salão com impressora térmica, gaveta e maquininha."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "UNLICENSED"
+publish = false
+
+# Fora do workspace principal: precisa do WebView do sistema para compilar.
+[workspace]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+mayas-devices = { path = "../../../crates/mayas-devices" }
+serde_json = "1"
+url = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+opt-level = "s"

@@ -19,6 +19,7 @@ time.workspace = true
 qrcode.workspace = true
 tokio.workspace = true
 uuid.workspace = true
+mayas-devices = { path = "../mayas-devices" }
 axum.workspace = true
 mayas-db.workspace = true
 mayas-domain.workspace = true

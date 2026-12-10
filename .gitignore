@@ -5,3 +5,5 @@
 .env
 *.log
 .DS_Store
+/apps/recepcao/src-tauri/target
+/apps/recepcao/src-tauri/gen

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.kind, p.method_id, m.name AS \"method_name?\", m.kind AS \"method_kind?\", p.amount_cents,\n                  p.installments, p.fee_cents, p.payer_name, p.voided_at, p.created_at\n           FROM order_payments p LEFT JOIN payment_methods m ON m.id = p.method_id\n           WHERE p.order_id = $1 ORDER BY p.created_at, p.id",
+  "query": "SELECT p.id, p.kind, p.method_id, m.name AS \"method_name?\", m.kind AS \"method_kind?\", p.amount_cents,\n                  p.installments, p.fee_cents, p.payer_name, p.card_brand, p.card_nsu, p.card_auth, p.card_last4, p.voided_at, p.created_at\n           FROM order_payments p LEFT JOIN payment_methods m ON m.id = p.method_id\n           WHERE p.order_id = $1 ORDER BY p.created_at, p.id",
   "describe": {
     "columns": [
       {
@@ -104,6 +104,50 @@
       },
       {
         "ordinal": 9,
+        "name": "card_brand",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_payments",
+            "name": "card_brand"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "card_nsu",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_payments",
+            "name": "card_nsu"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "card_auth",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_payments",
+            "name": "card_auth"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "card_last4",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_payments",
+            "name": "card_last4"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
         "name": "voided_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -114,7 +158,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 14,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -141,8 +185,12 @@
       false,
       true,
       true,
+      true,
+      true,
+      true,
+      true,
       false
     ]
   },
-  "hash": "11e137a7e8d6aa2f353798087b21227b6fe114435d5efe6cca3723bca466748a"
+  "hash": "9b26fc67a2759211aa3a20f712f13bd2c4129a0647b80e50211541b4d049d559"
 }

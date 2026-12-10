@@ -13,6 +13,7 @@
 			{ href: '/ajustes/financeiro', icon: 'wallet', label: 'Financeiro e caixa', value: '', show: session.can('finance') || session.can('settings', 'edit') },
 			{ href: '/ajustes/notas-fiscais', icon: 'rec', label: 'Notas fiscais', value: '', show: session.can('settings') || session.can('finance', 'view_all') },
 			{ href: '/ajustes/comissoes', icon: 'pct', label: 'Regras de comissão', value: '', show: session.can('settings') },
+			{ href: '/ajustes/recepcao', icon: 'print', label: 'App Recepção (impressora, gaveta e maquininha)', value: '', show: session.can('cash') || session.can('sales') },
 			{ href: '/ajustes/fichas', icon: 'file', label: 'Anamneses e documentos', value: '', show: session.can('clients') }
 		]],
 		['Equipe e acesso', [

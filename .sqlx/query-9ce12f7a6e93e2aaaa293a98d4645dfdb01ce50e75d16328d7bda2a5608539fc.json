@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE order_payments SET card_brand = $2, card_nsu = $3, card_auth = $4, card_last4 = $5 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9ce12f7a6e93e2aaaa293a98d4645dfdb01ce50e75d16328d7bda2a5608539fc"
+}

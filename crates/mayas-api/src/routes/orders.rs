@@ -48,7 +48,7 @@ fn own_pro(ctx: &Ctx) -> Option<Uuid> {
     }
 }
 
-async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Order> {
+pub(crate) async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Order> {
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     let own = own_pro(ctx);
     let me = Some(ctx.user.id.into_uuid());
@@ -1184,9 +1184,38 @@ pub struct PaymentInput {
     pub payer_name: Option<String>,
     /// Cobrança Pix já paga (QR dinâmico) que quita esta parte.
     pub pix_charge_id: Option<Uuid>,
+    /// Aprovação da maquininha (App Recepção): bandeira, NSU, autorização.
+    pub card: Option<repo::CardData>,
 }
 const fn one() -> u8 {
     1
+}
+
+fn clean_card(c: &repo::CardData) -> ApiResult<repo::CardData> {
+    let t = |v: &Option<String>, max: usize| -> ApiResult<Option<String>> {
+        let v = v.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        match v {
+            Some(s) if s.chars().count() > max => Err(ApiError::invalid(
+                "payments",
+                "Dados da maquininha inválidos.",
+            )),
+            Some(s) => Ok(Some(s.to_owned())),
+            None => Ok(None),
+        }
+    };
+    let last4 = t(&c.last4, 4)?;
+    if last4
+        .as_ref()
+        .is_some_and(|l| l.len() != 4 || !l.chars().all(|x| x.is_ascii_digit()))
+    {
+        return Err(ApiError::invalid("payments", "Final do cartão: 4 números."));
+    }
+    Ok(repo::CardData {
+        brand: t(&c.brand, 30)?,
+        nsu: t(&c.nsu, 40)?,
+        auth_code: t(&c.auth_code, 40)?,
+        last4,
+    })
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -1497,6 +1526,15 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
                 .await?;
                 if let Some(cid) = p.pix_charge_id {
                     pix::link_payment(&mut ctx.tx, pid, cid).await?;
+                }
+                if let Some(c) = &p.card {
+                    if !matches!(m.kind.as_str(), "credit" | "debit") {
+                        return Err(ApiError::invalid(
+                            "payments",
+                            "Dados de maquininha só em pagamento com cartão.",
+                        ));
+                    }
+                    repo::set_card(&mut ctx.tx, pid, &clean_card(c)?).await?;
                 }
                 for part in &parts {
                     let due_on = today
@@ -2477,7 +2515,7 @@ pub struct ReceiptLink {
     pub queued: bool,
 }
 
-async fn receipt_url(ctx: &mut Ctx, id: Uuid) -> ApiResult<String> {
+pub(crate) async fn receipt_url(ctx: &mut Ctx, id: Uuid) -> ApiResult<String> {
     let token = crate::auth::new_token()?;
     let expires = time::OffsetDateTime::now_utc() + Duration::days(180);
     agenda_repo::create_public_token(

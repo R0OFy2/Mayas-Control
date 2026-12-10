@@ -6,10 +6,11 @@
 	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { brl, moneyInput, parseMoney } from '#lib/format.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { devices, type Charge } from '#lib/stores/devices.svelte.ts';
 
 	let { order, methods, open = $bindable(false), onbilled }: { order: OrderDetail; methods: PaymentMethod[]; open: boolean; onbilled: (d: OrderDetail) => void } = $props();
 
-	type Pay = { kind: 'method' | 'credit' | 'cashback'; method?: PaymentMethod; amount: number; installments: number; payer: string; charge?: PixCharge };
+	type Pay = { kind: 'method' | 'credit' | 'cashback'; method?: PaymentMethod; amount: number; installments: number; payer: string; charge?: PixCharge; card?: Charge; cardError?: string };
 	let pays = $state<Pay[]>([]);
 	let tips = $state<Record<string, number>>({});
 	let leaveDebt = $state(false);
@@ -57,8 +58,41 @@
 	}
 	let pixBusy = $state(false);
 
+	// Maquininha (App Recepção): manda o valor e acompanha até aprovar.
+	const isCard = (p: Pay) => p.method?.kind === 'credit' || p.method?.kind === 'debit';
+	async function chargeCard(p: Pay) {
+		if (!p.method || p.amount <= 0) return;
+		p.cardError = '';
+		try {
+			p.card = await devices.charge(p.amount, p.method.kind as 'credit' | 'debit', p.installments, String(order.number));
+		} catch (e) {
+			p.cardError = e instanceof Error ? e.message : 'A maquininha não respondeu.';
+		}
+	}
+	async function cancelCard(p: Pay) {
+		if (!p.card) return;
+		p.card = await devices.cancelCharge(p.card.id).catch(() => p.card);
+	}
+	$effect(() => {
+		if (!open || !pays.some((p) => p.card?.status === 'pending')) return;
+		const t = setInterval(async () => {
+			for (const p of pays) {
+				if (p.card?.status !== 'pending') continue;
+				const c = await devices.chargeStatus(p.card.id).catch(() => null);
+				if (!c) continue;
+				p.card = c;
+				if (c.status === 'approved') toasts.show(`Cartão aprovado: ${brl(c.request.amount_cents)}`);
+				if (c.status === 'declined') p.cardError = `Recusado: ${c.reason ?? 'tente outro cartão'}`;
+			}
+		}, 1000);
+		return () => clearInterval(t);
+	});
+	// Recusado trava o faturamento até tentar de novo ou trocar a forma.
+	const cardPending = $derived(pays.some((p) => p.card?.status === 'pending' || p.card?.status === 'declined'));
+
 	$effect(() => {
 		if (open) {
+			if (!devices.checked) devices.probe();
 			pays = [];
 			tips = {};
 			leaveDebt = false;
@@ -106,7 +140,8 @@
 				tips: Object.entries(tips).filter(([, v]) => v > 0).map(([professional_id, amount_cents]) => ({ professional_id, amount_cents })),
 				payments: pays.filter((p) => p.amount > 0).map((p) => ({
 					kind: p.kind, method_id: p.method?.id ?? null, amount_cents: p.amount, installments: p.installments, payer_name: p.payer || null,
-					pix_charge_id: p.charge?.status === 'paid' ? p.charge.id : null
+					pix_charge_id: p.charge?.status === 'paid' ? p.charge.id : null,
+					card: p.card?.status === 'approved' ? { brand: p.card.brand ?? null, nsu: p.card.nsu ?? null, auth_code: p.card.auth_code ?? null, last4: p.card.last4 ?? null } : null
 				})),
 				leave_debt: leaveDebt && rest > 0,
 				send_receipt: sendReceipt
@@ -179,15 +214,28 @@
 						class="inp"
 						inputmode="decimal"
 						aria-label="Valor"
-						disabled={!!p.charge && p.charge.status !== 'expired'}
+						disabled={(!!p.charge && p.charge.status !== 'expired') || p.card?.status === 'pending' || p.card?.status === 'approved'}
 						value={moneyInput(p.amount)}
 						onchange={(e) => {
 							p.amount = Math.max(0, parseMoney(e.currentTarget.value) ?? 0);
 							e.currentTarget.value = moneyInput(p.amount);
 						}}
 					/>
-					<button class="btn icon ghost" onclick={() => pays.splice(ix, 1)} aria-label="Remover forma" disabled={p.charge?.status === 'paid'}><Icon name="x" /></button>
+					<button class="btn icon ghost" onclick={() => pays.splice(ix, 1)} aria-label="Remover forma" disabled={p.charge?.status === 'paid' || p.card?.status === 'pending' || p.card?.status === 'approved'}><Icon name="x" /></button>
 				</div>
+				{#if isCard(p) && devices.terminal}
+					<div class="li" style="display:block">
+						{#if !p.card || p.card.status === 'declined' || p.card.status === 'cancelled'}
+							<button class="btn" disabled={p.amount <= 0} onclick={() => chargeCard(p)}><Icon name="card" />{p.card ? 'Tentar de novo na maquininha' : 'Cobrar na maquininha'}</button>
+							{#if p.cardError}<span class="err" role="alert" style="margin-left:8px;color:var(--danger)">{p.cardError}</span>{:else}<span class="help" style="margin-left:8px">ou digite na maquininha e fature normalmente</span>{/if}
+						{:else if p.card.status === 'pending'}
+							<span class="tag" aria-live="polite"><i style="background:var(--st-agu)"></i>{p.card.message ?? 'Aguardando o cartão'} · {brl(p.card.request.amount_cents)}</span>
+							<button class="btn sm" style="margin-left:8px" onclick={() => cancelCard(p)}>Cancelar</button>
+						{:else}
+							<span class="tag"><i style="background:var(--st-conf)"></i>Aprovado · {p.card.brand} final {p.card.last4} · NSU {p.card.nsu}</span>
+						{/if}
+					</div>
+				{/if}
 				{#if p.method?.kind === 'pix'}
 					<div class="li" style="display:block">
 						{#if !p.charge || p.charge.status === 'expired'}
@@ -224,7 +272,7 @@
 		<label class="sw-row"><span>Enviar recibo pelo WhatsApp</span><input type="checkbox" class="sw" bind:checked={sendReceipt} /></label>
 	{/if}
 	{#if error}<div class="banner err" role="alert" style="margin-top:10px">{error}</div>{/if}
-	<button class="btn pri lg" style="width:100%;margin-top:18px" disabled={!ok || busy} onclick={bill}>
+	<button class="btn pri lg" style="width:100%;margin-top:18px" disabled={!ok || busy || cardPending} onclick={bill}>
 		<Icon name="check" />Faturar {brl(due)}
 	</button>
 </div>
