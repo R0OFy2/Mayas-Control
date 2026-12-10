@@ -68,7 +68,7 @@ async fn load(ctx: &mut Ctx, id: Uuid) -> ApiResult<Contract> {
 }
 
 /// Dados do salão como estão em Dados da empresa.
-async fn salon(tx: &mut TenantTx) -> ApiResult<(String, String, String, String)> {
+pub(crate) async fn salon(tx: &mut TenantTx) -> ApiResult<(String, String, String, String)> {
     let c = tenants::company(tx).await?.settings;
     let a = &c.address.0;
     let g = |k: &str| {

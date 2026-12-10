@@ -518,3 +518,34 @@ export type PublicContract = {
 	salon: string; number: number; professional_name: string; status: string; body: string; body_hash: string;
 	signed_at: string | null; signer_name: string | null; signature: string | null;
 };
+
+// ---- Anamneses e documentos (AN-01 a AN-03) ----
+export type FieldKind = 'section' | 'text' | 'long_text' | 'yes_no' | 'choice' | 'date';
+export type FormField = {
+	id: string; kind: FieldKind; label: string; help: string; required: boolean; options: string[];
+	multiple: boolean; detail_on_yes: boolean; alert: boolean;
+};
+export type FormTemplate = {
+	id: string; kind: 'anamnesis' | 'document'; name: string; description: string; fields: FormField[]; body: string;
+	active: boolean; uses: number; updated_at: string; version: number;
+};
+export type FormVariable = { key: string; label: string };
+export type FormAnswer = { text?: string | null; yes?: boolean | null; detail?: string | null; choices?: string[]; date?: string | null };
+export type ClientForm = {
+	id: string; client_id: string; client_name: string; template_id: string; kind: 'anamnesis' | 'document'; title: string;
+	fields: FormField[]; alert_count: number; content_hash: string | null; appointment_id: string | null;
+	status: 'pending' | 'signed' | 'cancelled'; sent_at: string | null; sent_by_name: string | null; signer_name: string | null;
+	signature_svg: string | null; ip: string | null; signed_at: string | null; cancelled_at: string | null; cancel_reason: string | null;
+	erased_at: string | null; created_by_name: string | null; created_at: string; version: number;
+};
+export type ClientFormItem = ClientForm & { alerts: string[] };
+export type ApptSummary = { id: string; client_id: string | null; services: string; professionals: string; total_cents: number; starts_at: string };
+export type ClientForms = { forms: ClientFormItem[]; alerts: string[]; appointments: ApptSummary[] };
+export type QaLine = { id: string; kind: FieldKind; label: string; help: string; answer: string; alert: boolean };
+export type ClientFormDetail = { form: ClientForm; lines: QaLine[]; body: string | null; alerts: string[] };
+export type FormLink = { form: ClientForm; url: string; queued: boolean; missing: string[] };
+export type PublicClientForm = {
+	salon: string; title: string; kind: 'anamnesis' | 'document'; client_name: string; status: string; fields: FormField[];
+	body: string | null; lines: QaLine[]; signer_name: string | null; signature: string | null; signed_at: string | null;
+	content_hash: string | null;
+};

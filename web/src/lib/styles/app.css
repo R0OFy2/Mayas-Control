@@ -296,6 +296,9 @@ textarea.inp{min-height:84px;resize:vertical}
 .banner{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;background:var(--fill);border-bottom:1px solid var(--sep)}
 .banner.warn{background:color-mix(in srgb,var(--st-agu) 16%,var(--surface))}
 .banner.err{background:color-mix(in srgb,var(--st-canc) 14%,var(--surface))}
+.banner.ok{background:color-mix(in srgb,var(--st-conf) 14%,var(--surface))}
+/* Aviso dentro de conteúdo (página pública, inspetor): caixa arredondada, não barra. */
+main.offer>.banner,.insp .banner,.stack>.banner{padding-left:16px;min-height:0;border-radius:10px;border-bottom:0;margin:10px 0}
 /* telas de entrada */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px;overflow:auto;height:100vh}
 .auth-card{width:min(420px,100%);padding:28px;display:grid;gap:16px}

@@ -12,6 +12,7 @@ pub mod clients;
 pub mod commissions;
 pub mod finance;
 pub mod fiscal;
+pub mod forms;
 pub mod gallery;
 pub mod goals;
 pub mod integrations;

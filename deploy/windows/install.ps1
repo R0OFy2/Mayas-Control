@@ -40,6 +40,16 @@ if (-not (Test-Path $envFile)) {
     Write-Warning "Criei $envFile. Edite DATABASE_URL com a senha do usuário mayas antes de iniciar."
 }
 
+# Chave que cifra anamneses e documentos no banco (AN-01 a AN-03). Gerada uma
+# vez; sem ela os dados cifrados não abrem. Guarde uma cópia fora do servidor.
+if (-not (Select-String -Path $envFile -Pattern '^\s*DATA_KEY=' -Quiet)) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $hex = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+    Add-Content -Path $envFile -Value "`r`n# Chave dos dados sensíveis (gerada na instalação). Faça cópia segura.`r`nDATA_KEY=$hex"
+    Write-Warning "Gerei DATA_KEY em $envFile. Guarde uma cópia dessa linha em local seguro: sem ela as anamneses não abrem."
+}
+
 # Faz o serviço esperar o PostgreSQL, se o serviço dele for encontrado.
 $pg = Get-Service | Where-Object { $_.Name -like "postgresql*" } | Select-Object -First 1
 if ($pg) {

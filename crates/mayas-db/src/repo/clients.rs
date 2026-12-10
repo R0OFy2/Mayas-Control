@@ -465,6 +465,7 @@ pub async fn anonymize(tx: &mut TenantTx, id: Uuid) -> DbResult<()> {
     )
     .execute(tx.conn())
     .await?;
+    crate::repo::forms::erase_client(tx, id).await?;
     Ok(())
 }
 

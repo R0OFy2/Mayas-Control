@@ -66,6 +66,7 @@ impl Config {
                 billing_webhook_token: std::env::var("BILLING_WEBHOOK_TOKEN")
                     .ok()
                     .filter(|v| v.len() >= 16),
+                data_key: data_key()?,
             },
             log_dir,
         })
@@ -101,5 +102,28 @@ fn env_bool(name: &str, default: bool) -> bool {
     match std::env::var(name) {
         Ok(v) => matches!(v.as_str(), "1" | "true" | "yes"),
         Err(_) => default,
+    }
+}
+
+/// `DATA_KEY`: 64 caracteres hexadecimais. Obrigatória em produção
+/// (COOKIE_SECURE ligado): anamneses e documentos são cifrados com ela.
+fn data_key() -> anyhow::Result<Option<[u8; 32]>> {
+    match std::env::var("DATA_KEY")
+        .ok()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+    {
+        Some(v) => {
+            let bytes =
+                hex::decode(&v).context("DATA_KEY precisa ser hexadecimal (64 caracteres)")?;
+            let key: [u8; 32] = bytes
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("DATA_KEY precisa ter 64 caracteres hexadecimais"))?;
+            Ok(Some(key))
+        }
+        None if env_bool("COOKIE_SECURE", true) => anyhow::bail!(
+            "defina DATA_KEY (64 caracteres hexadecimais) no ambiente ou em {ENV_FILE}: ela cifra anamneses e documentos. O install.ps1 gera uma."
+        ),
+        None => Ok(None),
     }
 }

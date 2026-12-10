@@ -52,6 +52,11 @@ O CI gera o artefato `mayas-control-windows-x64` (aba Actions do GitHub) com:
    DATABASE_URL=postgres://mayas:uma-senha-forte@localhost:5432/mayas
    ```
 
+   O `install.ps1` também grava uma `DATA_KEY` nova (chave que cifra as
+   anamneses e os termos). **Guarde uma cópia dessa linha fora do servidor**:
+   sem ela, as fichas já preenchidas não podem ser lidas. O servidor não
+   sobe em produção sem `DATA_KEY`.
+
 4. **Iniciar e testar**:
 
    ```powershell

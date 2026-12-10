@@ -11,7 +11,8 @@
 			{ href: '/ajustes/assinatura', icon: 'card', label: 'Minha assinatura', value: '', show: session.me?.is_owner },
 			{ href: '/ajustes/financeiro', icon: 'wallet', label: 'Financeiro e caixa', value: '', show: session.can('finance') || session.can('settings', 'edit') },
 			{ href: '/ajustes/notas-fiscais', icon: 'rec', label: 'Notas fiscais', value: '', show: session.can('settings') || session.can('finance', 'view_all') },
-			{ href: '/ajustes/comissoes', icon: 'pct', label: 'Regras de comissão', value: '', show: session.can('settings') }
+			{ href: '/ajustes/comissoes', icon: 'pct', label: 'Regras de comissão', value: '', show: session.can('settings') },
+			{ href: '/ajustes/fichas', icon: 'file', label: 'Anamneses e documentos', value: '', show: session.can('clients') }
 		]],
 		['Equipe e acesso', [
 			{ href: '/ajustes/acessos', icon: 'lock', label: 'Acessos ao sistema', value: '', show: session.can('team', 'view_all') },

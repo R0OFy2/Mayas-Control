@@ -6,6 +6,7 @@
 //! 8.2) antes de tocar nos dados.
 
 pub mod auth;
+pub mod crypto;
 mod error;
 pub mod extract;
 pub mod integrations;
@@ -68,6 +69,9 @@ pub struct ApiConfig {
     pub plan_prices: mayas_domain::billing::Prices,
     /// Segredo do retorno do gateway de cobrança (`x-webhook-token`).
     pub billing_webhook_token: Option<String>,
+    /// Chave (32 bytes) que cifra anamneses e documentos (env `DATA_KEY`).
+    /// Sem ela, usa uma chave fixa de desenvolvimento.
+    pub data_key: Option<[u8; 32]>,
 }
 
 impl Default for ApiConfig {
@@ -82,6 +86,7 @@ impl Default for ApiConfig {
             whatsapp_verify_token: None,
             plan_prices: mayas_domain::billing::Prices::default(),
             billing_webhook_token: None,
+            data_key: None,
         }
     }
 }
@@ -104,6 +109,8 @@ pub struct AppState {
     pub fiscal: Arc<dyn integrations::fiscal::FiscalProvider>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
+    /// Cifra das anamneses e documentos (AN-01 a AN-03).
+    pub sealer: Arc<crypto::Sealer>,
 }
 
 impl AppState {
@@ -119,6 +126,7 @@ impl AppState {
             fiscal: Arc::new(integrations::fiscal::SimulatedFiscal),
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
+            sealer: Arc::new(crypto::Sealer::new(config.data_key)),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
             api_limiter: Arc::new(auth::Limiter::new(600, Duration::from_secs(60))),

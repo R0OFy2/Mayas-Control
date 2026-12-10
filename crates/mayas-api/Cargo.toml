@@ -13,6 +13,7 @@ getrandom.workspace = true
 hex.workspace = true
 hmac.workspace = true
 sha2.workspace = true
+ring.workspace = true
 sqlx.workspace = true
 time.workspace = true
 qrcode.workspace = true

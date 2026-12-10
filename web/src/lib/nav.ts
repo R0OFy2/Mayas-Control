@@ -39,4 +39,4 @@ export const NAV: [string, NavItem[]][] = [
 ];
 
 /** Rotas já implementadas (as outras entram módulo a módulo). */
-export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes']);
+export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes', '/ajustes/fichas']);

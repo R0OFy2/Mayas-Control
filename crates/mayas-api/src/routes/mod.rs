@@ -11,6 +11,7 @@ pub mod commissions;
 pub mod finance;
 pub mod finance_reports;
 pub mod fiscal;
+pub mod forms;
 pub mod gallery;
 pub mod goals;
 pub mod health;
@@ -367,6 +368,29 @@ pub fn router() -> Router<AppState> {
             "/public/commission-receipt/{token}/sign",
             post(commissions::public_sign),
         )
+        // Anamneses e documentos (AN-01 a AN-03)
+        .route(
+            "/form-templates",
+            get(forms::templates).post(forms::create_template),
+        )
+        .route("/form-templates/variables", get(forms::variables))
+        .route("/form-templates/preview", post(forms::preview))
+        .route("/form-templates/{id}", put(forms::update_template))
+        .route(
+            "/form-templates/{id}/duplicate",
+            post(forms::duplicate_template),
+        )
+        .route(
+            "/clients/{id}/forms",
+            get(forms::client_forms).post(forms::create_form),
+        )
+        .route("/client-forms/{id}", get(forms::get_form))
+        .route("/client-forms/{id}/link", post(forms::link))
+        .route("/client-forms/{id}/cancel", post(forms::cancel))
+        .route("/client-forms/{id}/pdf", get(forms::pdf))
+        .route("/public/client-form/{token}", get(forms::public_get))
+        .route("/public/client-form/{token}/sign", post(forms::public_sign))
+        .route("/public/client-form/{token}/pdf", get(forms::public_pdf))
         // Metas (CO-08) e contrato de parceria (CO-09)
         .route("/goals", get(goals::list).post(goals::create))
         .route("/goals/copy", post(goals::copy))

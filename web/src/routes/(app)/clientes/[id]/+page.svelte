@@ -16,8 +16,9 @@
 	import ClientForm, { draftFrom, toBody, blankClient } from '#lib/clients/ClientForm.svelte';
 	import { FormState } from '#lib/ui/form.svelte.ts';
 	import GalleryTab from '#lib/clients/GalleryTab.svelte';
+	import FormsTab from '#lib/clients/FormsTab.svelte';
 
-	type Tab = 'historico' | 'anotacoes' | 'fichas' | 'carteira' | 'pacotes' | 'galeria' | 'arquivos' | 'lgpd';
+	type Tab = 'historico' | 'anotacoes' | 'anamnese' | 'fichas' | 'carteira' | 'pacotes' | 'galeria' | 'arquivos' | 'lgpd';
 	const id = $derived(page.params.id!);
 	let c = $state<ClientDetail | null>(null);
 	let missing = $state(false);
@@ -45,7 +46,12 @@
 		if (t === 'arquivos') files = await get(`/clients/${id}/files`);
 		if (t === 'pacotes') pkgs = await get<ClientPackage[]>(`/packages?client_id=${id}`).catch(() => []);
 	}
-	$effect(() => { void id; load(); });
+	// Alertas das anamneses assinadas, visíveis em qualquer aba.
+	let alerts = $state<string[]>([]);
+	async function loadAlerts() {
+		alerts = (await get<{ alerts: string[] }>(`/clients/${id}/forms`).catch(() => ({ alerts: [] }))).alerts;
+	}
+	$effect(() => { void id; load(); loadAlerts(); });
 	$effect(() => { void id; loadTab(tab); });
 
 	const canEdit = $derived(session.can('clients', 'edit') && !c?.anonymized_at);
@@ -173,7 +179,7 @@
 	const since = $derived(c ? new Date(c.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '');
 	const wa = $derived(c?.phone ? `https://wa.me/${c.phone.replace('+', '')}` : '');
 	const tabs = $derived<[Tab, string][]>([
-		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['galeria', 'Antes e depois'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
+		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['anamnese', 'Anamnese e termos'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['galeria', 'Antes e depois'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
 	]);
 </script>
 
@@ -188,6 +194,7 @@
 			{#if canEdit}<button class="btn pri" onclick={openEdit}><Icon name="edit" />Editar</button>{/if}
 		{/snippet}
 
+		{#if alerts.length && tab !== 'anamnese'}<button class="banner err" style="width:100%;text-align:left;cursor:pointer;border:0;font:inherit" onclick={() => (tab = 'anamnese')}><b>Atenção:</b> {alerts.join(' · ')}</button>{/if}
 		{#if c.anonymized_at}<div class="banner" role="status">Cadastro anonimizado em {dateBR(c.anonymized_at)} a pedido do titular.</div>{/if}
 
 		<div class="card cl-head">
@@ -291,6 +298,8 @@
 							</tbody>
 						</table>
 					{/if}
+				{:else if tab === 'anamnese'}
+					<FormsTab clientId={id} {canEdit} hasPhone={!!c.phone} onchange={loadAlerts} />
 				{:else if tab === 'galeria'}
 					<GalleryTab clientId={id} {canEdit} hasPhone={!!c.phone} onchange={load} />
 				{:else if tab === 'arquivos'}

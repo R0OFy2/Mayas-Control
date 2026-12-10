@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_forms SET status = 'signed', answers_enc = $2, alert_count = $3, content_hash = $4,\n                  signer_name = $5, signature_svg = $6, ip = $7, user_agent = $8, signed_at = now()\n           WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7dd0f434560d327d57389ddc9e1af6cfb257d8341e7a36f49e686da83bc13d51"
+}
