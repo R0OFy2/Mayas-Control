@@ -341,6 +341,9 @@ const GLOBAL_TABLES: &[&str] = &[
     "billing_directory",
     // Chave de API chega sem sessão: hash da chave → salão.
     "api_key_directory",
+    // Backoffice da equipe Mayas: ajuste de flag por salão e log da equipe.
+    "tenant_feature_flags",
+    "staff_audit",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]

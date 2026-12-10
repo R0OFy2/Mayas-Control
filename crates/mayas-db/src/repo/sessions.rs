@@ -37,6 +37,8 @@ pub struct ActiveSession {
     pub id: Uuid,
     pub tenant_id: Uuid,
     pub user_id: Uuid,
+    /// Sessão aberta pela equipe de suporte Mayas (com autorização do dono).
+    pub staff_id: Option<Uuid>,
 }
 
 pub async fn create(
@@ -72,7 +74,7 @@ pub async fn resolve(pool: &PgPool, token_hash: &[u8]) -> DbResult<Option<Active
         r#"UPDATE sessions SET last_seen_at = CASE
                 WHEN last_seen_at < now() - interval '1 minute' THEN now() ELSE last_seen_at END
            WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
-           RETURNING id, tenant_id, user_id"#,
+           RETURNING id, tenant_id, user_id, staff_id"#,
         token_hash
     )
     .fetch_optional(pool)
@@ -143,6 +145,17 @@ pub async fn revoke_all(tx: &mut TenantTx, user_id: Uuid, except: Option<Uuid>) 
         except
     )
     .execute(tx.conn())
+    .await?;
+    Ok(())
+}
+
+/// Marca a transação como feita pelo suporte (vai para a auditoria).
+pub async fn act_as_staff(tx: &mut crate::TenantTx, staff: Uuid) -> DbResult<()> {
+    sqlx::query_scalar!(
+        "SELECT set_config('app.staff_id', $1, true)",
+        staff.to_string()
+    )
+    .fetch_one(tx.conn())
     .await?;
     Ok(())
 }

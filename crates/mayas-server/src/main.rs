@@ -4,6 +4,9 @@
 //! - `mayas-server` roda em primeiro plano (console).
 //! - `mayas-server service install|uninstall|start|stop` gerencia o serviço
 //!   do Windows (só no Windows; precisa de prompt de administrador).
+//! - `mayas-server staff add <email> "<nome>" [admin|support]` cria ou
+//!   atualiza alguém da equipe Mayas no backoffice. A senha vem de
+//!   `MAYAS_STAFF_PASSWORD` ou é pedida no terminal.
 //!
 //! Configuração: variáveis de ambiente ou o arquivo `mayas.env` ao lado do
 //! executável (variáveis do ambiente têm precedência). Veja `config.rs`.
@@ -29,12 +32,13 @@ fn main() -> anyhow::Result<()> {
     match args.first().map(String::as_str) {
         None => run_console(),
         Some("service") => service_command(&args[1..]),
+        Some("staff") => staff_command(&args[1..]),
         Some("--version" | "-V") => {
             println!("mayas-server {}", env!("CARGO_PKG_VERSION"));
             Ok(())
         }
         Some(other) => anyhow::bail!(
-            "comando desconhecido: {other}\nuso: mayas-server [service install|uninstall|start|stop]"
+            "comando desconhecido: {other}\nuso: mayas-server [service install|uninstall|start|stop | staff add <email> <nome> [admin|support]]"
         ),
     }
 }
@@ -49,6 +53,51 @@ fn service_command(_args: &[String]) -> anyhow::Result<()> {
     anyhow::bail!(
         "o modo serviço só existe no Windows; aqui rode `mayas-server` direto (systemd, etc.)"
     )
+}
+
+/// Cria ou atualiza alguém da equipe Mayas (primeiro acesso ao backoffice).
+fn staff_command(args: &[String]) -> anyhow::Result<()> {
+    let [cmd, email, name, rest @ ..] = args else {
+        anyhow::bail!("uso: mayas-server staff add <email> \"<nome>\" [admin|support]");
+    };
+    anyhow::ensure!(
+        cmd == "add",
+        "uso: mayas-server staff add <email> \"<nome>\" [admin|support]"
+    );
+    let role = rest.first().map_or("admin", String::as_str);
+    anyhow::ensure!(
+        role == "admin" || role == "support",
+        "papel deve ser admin ou support"
+    );
+    let email = email.trim().to_lowercase();
+    anyhow::ensure!(email.contains('@'), "e-mail inválido");
+    let password = match std::env::var("MAYAS_STAFF_PASSWORD") {
+        Ok(p) => p,
+        Err(_) => {
+            eprint!("Senha (pelo menos 12 caracteres): ");
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line)?;
+            line.trim_end_matches(['\r', '\n']).to_owned()
+        }
+    };
+    anyhow::ensure!(
+        password.chars().count() >= 12,
+        "a senha precisa de pelo menos 12 caracteres"
+    );
+    let config = Config::from_env()?;
+    runtime()?.block_on(async move {
+        let pool = mayas_db::connect(&config.db)
+            .await
+            .context("falha ao conectar no Postgres")?;
+        mayas_db::migrate(&pool)
+            .await
+            .context("falha ao aplicar migrações")?;
+        let hash = mayas_api::auth::hash_password(&password)
+            .map_err(|_| anyhow::anyhow!("falha ao gerar o hash"))?;
+        let id = mayas_db::repo::ops::upsert_staff(&pool, &email, name.trim(), role, &hash).await?;
+        println!("Equipe Mayas: {email} ({role}) pronto. Entre em /backoffice. id={id}");
+        anyhow::Ok(())
+    })
 }
 
 fn run_console() -> anyhow::Result<()> {

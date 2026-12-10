@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO feature_flags (key, description, enabled, plans, rollout_pct) VALUES ($1, $2, $3, $4, $5)\n         ON CONFLICT (key) DO UPDATE SET description = EXCLUDED.description, enabled = EXCLUDED.enabled,\n                plans = EXCLUDED.plans, rollout_pct = EXCLUDED.rollout_pct, updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "TextArray",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5db506b41e6b3eebe17cf1c7420c35c25bb49cd803ae66f746314d41cddff5dc"
+}

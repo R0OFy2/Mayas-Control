@@ -80,6 +80,42 @@ impl TestApp {
         }
     }
 
+    /// Requisição com cookie (backoffice da equipe Mayas).
+    pub async fn with_cookie(
+        &self,
+        method: Method,
+        uri: &str,
+        cookie: &str,
+        body: Option<Value>,
+    ) -> Resp {
+        let mut req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::COOKIE, cookie);
+        let req = match body {
+            Some(b) => {
+                req = req.header(header::CONTENT_TYPE, "application/json");
+                req.body(Body::from(b.to_string()))
+            }
+            None => req.body(Body::empty()),
+        }
+        .unwrap();
+        let resp = self.router.clone().oneshot(req).await.unwrap();
+        let status = resp.status();
+        let headers = resp.headers().clone();
+        let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+        let body = if bytes.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null)
+        };
+        Resp {
+            status,
+            body,
+            headers,
+        }
+    }
+
     /// Resposta binária (arquivos).
     pub async fn bytes(
         &self,

@@ -55,3 +55,35 @@ impl TenantTx {
         Ok(())
     }
 }
+
+/// Transação somente leitura que enxerga todos os salões, para o backoffice
+/// da equipe Mayas (seção 4.5). Continua como `mayas_app`; a política
+/// `staff_read` libera só o SELECT, e a transação recusa qualquer escrita.
+pub struct StaffRead {
+    tx: Transaction<'static, Postgres>,
+}
+
+impl StaffRead {
+    pub async fn begin(pool: &PgPool) -> DbResult<Self> {
+        let mut tx = pool.begin().await?;
+        sqlx::query!("SET TRANSACTION READ ONLY")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query!("SET LOCAL ROLE mayas_app")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query_scalar!("SELECT set_config('app.staff_read', 'on', true)")
+            .fetch_one(&mut *tx)
+            .await?;
+        Ok(Self { tx })
+    }
+
+    pub fn conn(&mut self) -> &mut PgConnection {
+        &mut self.tx
+    }
+
+    pub async fn finish(self) -> DbResult<()> {
+        self.tx.commit().await?;
+        Ok(())
+    }
+}

@@ -13,6 +13,7 @@ pub mod commissions;
 pub mod finance;
 pub mod integrations;
 pub mod notifications;
+pub mod ops;
 pub mod orders;
 pub mod packages;
 pub mod pix;

@@ -2,6 +2,7 @@ pub mod agenda;
 pub mod audit;
 pub mod auth;
 pub mod automations;
+pub mod backoffice;
 pub mod booking;
 pub mod cash;
 pub mod catalog;
@@ -18,6 +19,7 @@ pub mod reports;
 pub mod reviews;
 pub mod seed;
 pub mod settings;
+pub mod status;
 pub mod stock;
 pub mod subscription;
 pub mod team;
@@ -433,6 +435,48 @@ pub fn router() -> Router<AppState> {
         )
         .route("/integrations/export", post(integrations::export))
         .route("/public/webhook-events", get(integrations::events))
+        .route("/public/status", get(status::public))
+        .route(
+            "/support-access",
+            get(status::support_get)
+                .post(status::support_grant)
+                .delete(status::support_revoke),
+        )
+        .route("/staff/login", post(backoffice::login))
+        .route("/staff/logout", post(backoffice::logout))
+        .route("/staff/me", get(backoffice::me))
+        .route("/staff/overview", get(backoffice::overview))
+        .route("/staff/tenants", get(backoffice::tenants))
+        .route("/staff/tenants/{id}", get(backoffice::tenant))
+        .route(
+            "/staff/tenants/{id}/flags/{key}",
+            put(backoffice::set_tenant_flag),
+        )
+        .route(
+            "/staff/tenants/{id}/support-session",
+            post(backoffice::support_session),
+        )
+        .route("/staff/invoices", get(backoffice::invoices))
+        .route("/staff/messages", get(backoffice::messages))
+        .route(
+            "/staff/flags",
+            get(backoffice::flags).post(backoffice::save_flag),
+        )
+        .route("/staff/flags/{key}", delete(backoffice::delete_flag))
+        .route(
+            "/staff/incidents",
+            get(backoffice::incidents).post(backoffice::create_incident),
+        )
+        .route(
+            "/staff/incidents/{id}/updates",
+            post(backoffice::update_incident),
+        )
+        .route(
+            "/staff/team",
+            get(backoffice::team).post(backoffice::add_staff),
+        )
+        .route("/staff/team/{id}/active", put(backoffice::set_staff_active))
+        .route("/staff/log", get(backoffice::log))
         // Pacotes
         .route(
             "/packages/templates",

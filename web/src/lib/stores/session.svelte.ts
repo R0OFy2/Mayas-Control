@@ -28,6 +28,11 @@ class Session {
 		return !!m && m.includes('access') && m.includes(action);
 	}
 
+	/** Recurso liberado por feature flag. */
+	has(feature: string): boolean {
+		return this.me?.features.includes(feature) ?? false;
+	}
+
 	get readOnly(): boolean {
 		const s = this.me?.tenant.status;
 		return s === 'read_only' || s === 'cancelled';

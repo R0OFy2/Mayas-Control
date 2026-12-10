@@ -15,7 +15,7 @@ pub mod repo;
 mod tenant_tx;
 
 pub use sqlx::PgPool;
-pub use tenant_tx::TenantTx;
+pub use tenant_tx::{StaffRead, TenantTx};
 
 use std::time::Duration;
 

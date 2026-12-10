@@ -13,6 +13,8 @@
 	let from = $state('');
 	let to = $state('');
 	let rows = $state<AuditEntry[]>([]);
+	// quem fez: pessoa do salão, suporte Mayas (com autorização) ou integração por chave
+	const who = (r: AuditEntry) => (r.staff_name ? `${r.staff_name} (suporte Mayas)` : r.api_key_name ? `Integração: ${r.api_key_name}` : (r.actor_name ?? 'Sistema'));
 	let more = $state(true);
 	let sel = $state<AuditEntry | null>(null);
 	let open = $state(false);
@@ -48,7 +50,7 @@
 	const fmt = (v: unknown) => (v === undefined || v === null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 
 	function exportCsv() {
-		downloadCsv('auditoria.csv', [['Quando', 'Quem', 'Ação', 'Entidade', 'Id'], ...rows.map((r) => [dateTimeBR(r.occurred_at), r.actor_name ?? 'Sistema', r.action, r.entity_type, r.entity_id ?? ''])]);
+		downloadCsv('auditoria.csv', [['Quando', 'Quem', 'Ação', 'Entidade', 'Id'], ...rows.map((r) => [dateTimeBR(r.occurred_at), who(r), r.action, r.entity_type, r.entity_id ?? ''])]);
 	}
 </script>
 
@@ -69,7 +71,7 @@
 				{#each rows as r (r.id)}
 					<tr onclick={() => { sel = r; open = true; }}>
 						<td class="sec" style="white-space:nowrap">{dateTimeBR(r.occurred_at)}</td>
-						<td>{r.actor_name ?? 'Sistema'}</td>
+						<td>{who(r)}</td>
 						<td><code>{r.action}</code></td>
 						<td class="sec">{r.entity_type}</td>
 					</tr>
@@ -80,7 +82,7 @@
 	{/if}
 </Page>
 
-<Inspector bind:open title={sel?.action ?? ''} subtitle={sel ? `${sel.actor_name ?? 'Sistema'} · ${dateTimeBR(sel.occurred_at)}` : ''}>
+<Inspector bind:open title={sel?.action ?? ''} subtitle={sel ? `${who(sel)} · ${dateTimeBR(sel.occurred_at)}` : ''}>
 	{#if sel}
 		{@const d = diff(sel)}
 		{#if d.length}

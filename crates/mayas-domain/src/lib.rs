@@ -19,6 +19,7 @@ pub mod finance;
 pub mod id;
 pub mod integration;
 pub mod money;
+pub mod ops;
 pub mod package;
 pub mod people;
 pub mod pix;

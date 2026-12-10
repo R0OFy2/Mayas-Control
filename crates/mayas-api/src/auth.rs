@@ -184,6 +184,8 @@ pub struct Ctx {
     pub professional_id: Option<ProfessionalId>,
     /// Chave de API usada, quando a requisição não vem de uma sessão.
     pub api_key_id: Option<Uuid>,
+    /// Membro da equipe Mayas em sessão de suporte autorizada pelo dono.
+    pub support_staff: Option<Uuid>,
     pub state: AppState,
 }
 
@@ -234,9 +236,10 @@ impl Ctx {
         }
     }
 
-    /// Só o proprietário mexe em assinatura e permissões.
+    /// Só o proprietário mexe em assinatura e permissões. O suporte Mayas,
+    /// mesmo entrando pela conta do dono, nunca passa daqui.
     pub fn require_owner(&self) -> Result<(), ApiError> {
-        if self.grants.is_owner() {
+        if self.grants.is_owner() && self.support_staff.is_none() {
             Ok(())
         } else {
             Err(ApiError::Forbidden)
@@ -295,6 +298,9 @@ impl FromRequestParts<AppState> for Ctx {
             .await?
             .ok_or(ApiError::Unauthorized)?;
         let mut tx = TenantTx::begin(&state.pool, session.tenant_id.into()).await?;
+        if let Some(staff) = session.staff_id {
+            sessions::act_as_staff(&mut tx, staff).await?;
+        }
         let user = users::get(&mut tx, session.user_id.into())
             .await?
             .filter(|u| u.active)
@@ -318,6 +324,7 @@ impl FromRequestParts<AppState> for Ctx {
             tenant_status: tenant.status,
             professional_id,
             api_key_id: None,
+            support_staff: session.staff_id,
             state: state.clone(),
         })
     }
@@ -379,6 +386,7 @@ impl Ctx {
             tenant_status: tenant.status,
             professional_id: None,
             api_key_id: Some(key_id),
+            support_staff: None,
             state: state.clone(),
         })
     }

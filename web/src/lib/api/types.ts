@@ -28,6 +28,10 @@ export type Unit = { id: string; name: string; timezone: string | null };
 export type Me = {
 	user: User; tenant: Company; professional_id: string | null; is_owner: boolean;
 	permissions: Matrix; unread_notifications: number; units: Unit[];
+	/** Recursos liberados para o salão (feature flags). */
+	features: string[];
+	/** Quem da equipe Mayas está em sessão de suporte. */
+	support_staff: string | null;
 };
 
 export type Interval = { start: number; end: number };
@@ -42,7 +46,7 @@ export type Professional = {
 export type AccessProfile = { id: string; name: string; base_role: string; matrix: Matrix; is_system: boolean; version: number };
 
 export type AuditEntry = {
-	id: string; actor_id: string | null; actor_name: string | null; action: string; entity_type: string;
+	id: string; actor_id: string | null; actor_name: string | null; api_key_name?: string | null; staff_name?: string | null; action: string; entity_type: string;
 	entity_id: string | null; before: unknown; after: unknown; occurred_at: string;
 };
 

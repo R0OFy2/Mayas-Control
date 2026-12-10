@@ -57,6 +57,22 @@
 		session.savePreferences({ theme, density, light_mode: lite });
 	}
 
+	// Aviso de instabilidade (PL-05): consulta a página de status a cada 5 min.
+	type Incident = { id: string; title: string; impact: string; status: string };
+	let incident = $state<Incident | null>(null);
+	$effect(() => {
+		const check = () =>
+			fetch('/api/public/status')
+				.then((r) => (r.ok ? r.json() : null))
+				.then((s: { active: Incident[] } | null) => {
+					incident = s?.active.find((i) => i.status !== 'scheduled') ?? null;
+				})
+				.catch(() => {});
+		check();
+		const t = setInterval(check, 300_000);
+		return () => clearInterval(t);
+	});
+
 	const status = $derived(session.me?.tenant.status);
 	const trialDays = $derived.by(() => {
 		const t = session.me?.tenant.trial_ends_at;
@@ -92,6 +108,12 @@
 			</div>
 		</aside>
 		<main>
+			{#if session.me.support_staff}
+				<div class="banner warn" role="status"><Icon name="shield" />Modo suporte: {session.me.support_staff}, da equipe Mayas, está usando a conta com sua autorização. Tudo fica na auditoria.</div>
+			{/if}
+			{#if incident}
+				<div class="banner {incident.impact === 'major' ? 'err' : 'warn'}" role="status"><Icon name="alert" />{incident.impact === 'maintenance' ? 'Manutenção em andamento' : 'Instabilidade'}: {incident.title}. <a href="/status" target="_blank" rel="noopener">Acompanhar</a></div>
+			{/if}
 			{#if status === 'past_due'}
 				<div class="banner warn" role="status"><Icon name="alert" />Assinatura em atraso: agenda, clientes e configurações continuam funcionando; o resto fica só leitura até o pagamento. <a href="/ajustes/assinatura">Regularizar</a></div>
 			{:else if status === 'read_only' || status === 'cancelled'}
