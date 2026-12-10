@@ -660,3 +660,18 @@ export type RankRow = {
 };
 export type RankSettings = { weights: Record<RankMetric, number>; min_orders: number; min_reviews: number; show_team: boolean };
 export type RankingView = { period: { from: string; to: string; today: string }; rows: RankRow[]; settings: RankSettings; full: boolean; can_configure: boolean };
+export type RestockStatus = 'critical' | 'soon' | 'ok';
+export type RestockSettings = { lookback_days: number; lead_days: number; cover_days: number; tolerance_bp: number; min_services: number };
+export type RestockRow = {
+	product_id: string; name: string; measure: string; content_milli: number; balance_milli: number; min_stock_milli: number;
+	incoming_milli: number; daily_milli: number; days_left: number | null; runs_out_on: string | null; packages_milli: number;
+	cost_cents: number; total_cents: number; status: RestockStatus; supplier_id: string | null; supplier_name: string | null; reason: string;
+};
+export type RestockView = { rows: RestockRow[]; settings: RestockSettings; total_cents: number; can_order: boolean; can_configure: boolean };
+export type CreatedPurchase = { id: string; number: number; supplier_name: string | null; items: number; total_cents: number };
+export type UsageRow = {
+	professional_id: string; professional_name: string; product_id: string; product_name: string; measure: string; qty_milli: number;
+	services: number; rate_milli: number | null; team_rate_milli: number | null; over_bp: number | null; excess_milli: number;
+	excess_cost_cents: number; flagged: boolean;
+};
+export type ConsumptionView = { period: { from: string; to: string; today: string }; rows: UsageRow[]; flagged: number; excess_cost_cents: number; settings: RestockSettings };

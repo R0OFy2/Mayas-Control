@@ -26,12 +26,12 @@ use crate::{ApiError, ApiResult};
 /// Dias de antecedência do aviso de validade.
 pub const WARN_DAYS: i64 = 30;
 
-async fn today(tx: &mut TenantTx) -> ApiResult<Date> {
+pub(crate) async fn today(tx: &mut TenantTx) -> ApiResult<Date> {
     let tz = agenda_repo::timezone(tx).await?;
     Ok(agenda_repo::local_now(tx, &tz).await?.0)
 }
 
-async fn notify_users(
+pub(crate) async fn notify_users(
     tx: &mut TenantTx,
     to: &[Uuid],
     event: NotificationEvent,
@@ -957,6 +957,7 @@ pub async fn alerts(tx: &mut TenantTx) -> ApiResult<usize> {
             sent += 1;
         }
     }
+    sent += super::restock::alerts(tx, today, &keepers).await?;
     Ok(sent)
 }
 

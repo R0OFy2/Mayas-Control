@@ -31,6 +31,7 @@ pub mod reception;
 pub mod reconcile;
 pub mod reports;
 pub mod reports_v15;
+pub mod restock;
 pub mod reviews;
 pub mod seed;
 pub mod settings;
@@ -743,6 +744,10 @@ pub fn router() -> Router<AppState> {
                 .delete(payouts::delete_key),
         )
         .route("/team/ranking", get(ranking::get))
+        .route("/stock/restock", get(restock::get))
+        .route("/stock/restock/order", post(restock::order))
+        .route("/stock/restock/settings", put(restock::put_settings))
+        .route("/stock/consumption", get(restock::consumption))
         .route("/team/ranking/settings", put(ranking::put_settings))
         .route("/commissions/payouts/preview", get(payouts::preview))
         .route(

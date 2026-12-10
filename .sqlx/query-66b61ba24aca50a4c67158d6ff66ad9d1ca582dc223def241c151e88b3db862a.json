@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET restock_settings = $1 WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "66b61ba24aca50a4c67158d6ff66ad9d1ca582dc223def241c151e88b3db862a"
+}

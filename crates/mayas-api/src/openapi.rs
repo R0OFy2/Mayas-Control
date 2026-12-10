@@ -6,8 +6,8 @@ use crate::routes::{
     agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
     finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, me,
     memberships, noshow, orders, packages, partners, payouts, promotions, ranking, reception,
-    reconcile, reports, reports_v15, reviews, settings, status, stock, stock_ops, subscription,
-    support, team,
+    reconcile, reports, reports_v15, restock, reviews, settings, status, stock, stock_ops,
+    subscription, support, team,
 };
 
 #[derive(OpenApi)]
@@ -112,6 +112,10 @@ use crate::routes::{
         agenda::get_settings,
         ranking::get,
         ranking::put_settings,
+        restock::get,
+        restock::order,
+        restock::put_settings,
+        restock::consumption,
         payouts::get_key,
         payouts::put_key,
         payouts::delete_key,

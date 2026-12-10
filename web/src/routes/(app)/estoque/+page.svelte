@@ -20,12 +20,15 @@
 	import RequestsView from '#lib/stock/RequestsView.svelte';
 	import InventoryView from '#lib/stock/InventoryView.svelte';
 	import NfeImport from '#lib/stock/NfeImport.svelte';
+	import RestockView from '#lib/stock/RestockView.svelte';
 	import type { StockLot } from '#lib/api/types.ts';
 
-	type View = 'posicao' | 'validades' | 'pedidos' | 'inventario' | 'compras' | 'fornecedores';
+	type View = 'posicao' | 'sugestao' | 'validades' | 'pedidos' | 'inventario' | 'compras' | 'fornecedores';
 	type Only = '' | 'low' | 'out' | 'use' | 'sale';
 	const sp = page.url.searchParams;
-	let view = $state<View>((sp.get('visao') as View) || 'posicao');
+	const visao = sp.get('visao');
+	let view = $state<View>(visao === 'consumo' ? 'sugestao' : (visao as View) || 'posicao');
+	let rtab = $state<'compra' | 'consumo'>(visao === 'consumo' ? 'consumo' : 'compra');
 	let only = $state<Only>((sp.get('filtro') as Only) || '');
 	let pst = $state<'' | 'draft' | 'received' | 'cancelled'>('');
 	let q = $state('');
@@ -382,10 +385,10 @@
 <Page title="Estoque e compras" subtitle={view === 'posicao' && positions ? `${positions.length} produtos${canCost ? ` · ${brl(stockValue)} em estoque` : ''}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['posicao', 'Estoque'], ['validades', 'Validades'], ['pedidos', 'Pedidos'], ['inventario', 'Inventário'], ['compras', 'Compras'], ['fornecedores', 'Fornecedores']]} />
+		<Seg label="Visão" bind:value={view} options={[['posicao', 'Estoque'], ['sugestao', 'Sugestão'], ['validades', 'Validades'], ['pedidos', 'Pedidos'], ['inventario', 'Inventário'], ['compras', 'Compras'], ['fornecedores', 'Fornecedores']]} />
 		{#if view === 'pedidos'}
 			{#if canEdit || session.me?.professional_id}<button class="btn pri" onclick={() => reqView?.start()}><Icon name="plus" />Pedir produto</button>{/if}
-		{:else if view === 'validades' || view === 'inventario'}
+		{:else if view === 'validades' || view === 'inventario' || view === 'sugestao'}
 			<!-- ações ficam dentro da visão -->
 		{:else if view === 'fornecedores' && canCreate}
 			<button class="btn pri" onclick={() => openSupplier()}><Icon name="plus" />Novo fornecedor</button>
@@ -446,6 +449,8 @@
 			</table>
 			<p class="help" style="margin-top:12px">Vendas e serviços faturados dão baixa sozinhos (pelos produtos consumidos de cada serviço). Clique num produto para ver os movimentos ou ajustar.</p>
 		{/if}
+	{:else if view === 'sugestao'}
+		<RestockView bind:tab={rtab} />
 	{:else if view === 'validades' || view === 'pedidos' || view === 'inventario'}
 		{#if units.length > 1 && view !== 'pedidos'}
 			<div class="fin-bar"><select class="inp" bind:value={unit} aria-label="Unidade"><option value="">Todas as unidades</option>{#each units as u (u.id)}<option value={u.id}>{u.name}</option>{/each}</select></div>

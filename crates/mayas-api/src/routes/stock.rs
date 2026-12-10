@@ -635,7 +635,15 @@ pub async fn create_purchase(
     Json(i): Json<PurchaseInput>,
 ) -> ApiResult<(StatusCode, Json<PurchaseDetail>)> {
     ctx.require(Module::Stock, Action::Create)?;
-    let (unit, supplier, issued, t) = build(&mut ctx, &i).await?;
+    let d = insert_purchase(&mut ctx, &i).await?;
+    ctx.commit().await?;
+    Ok((StatusCode::CREATED, Json(d)))
+}
+
+/// Cria a compra em rascunho (sem confirmar a transação); usada também pela
+/// sugestão de compra.
+pub(crate) async fn insert_purchase(ctx: &mut Ctx, i: &PurchaseInput) -> ApiResult<PurchaseDetail> {
+    let (unit, supplier, issued, t) = build(ctx, i).await?;
     let id = Uuid::now_v7();
     repo::insert(
         &mut ctx.tx,
@@ -656,14 +664,13 @@ pub async fn create_purchase(
         Some(ctx.user.id.into_uuid()),
     )
     .await?;
-    save_items(&mut ctx, id, &i, &t).await?;
-    let d = detail(&mut ctx, id).await?;
+    save_items(ctx, id, i, &t).await?;
+    let d = detail(ctx, id).await?;
     ctx.audit("purchase.created", "purchase", Some(id), NONE, Some(&serde_json::json!({
         "number": d.purchase.number, "supplier": d.purchase.supplier_name, "total_cents": t.total_cents, "items": d.items.len()
     })))
     .await?;
-    ctx.commit().await?;
-    Ok((StatusCode::CREATED, Json(d)))
+    Ok(d)
 }
 
 #[utoipa::path(put, path = "/api/stock/purchases/{id}", tag = "stock", request_body = PurchaseInput,
