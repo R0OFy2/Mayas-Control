@@ -47,8 +47,9 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.5;fill
 .btn.ghost{background:transparent}.btn.ghost:hover{background:var(--fill)}
 .btn.icon{width:36px;padding:0}
 .btn.danger{color:var(--danger)}
-.seg{display:inline-flex;background:var(--fill);border-radius:var(--r-ctl);padding:2px;gap:2px}
-.seg button{border:0;background:transparent;min-height:32px;padding:0 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);white-space:nowrap}
+.seg{display:inline-flex;background:var(--fill);border-radius:var(--r-ctl);padding:2px;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{border:0;background:transparent;min-height:32px;padding:0 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);white-space:nowrap;flex:none}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 :root[data-mode=dark] .seg button[aria-pressed=true]{background:#636366}
 .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:var(--r-tag);background:var(--fill);font-size:11px;font-weight:500;white-space:nowrap;color:var(--text)}
@@ -421,3 +422,4 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .nps-row button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .nps-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--text2, #6e6e73);margin-top:6px}
 .btn.sm{min-height:28px;height:28px;padding:0 10px;font-size:13px;border-radius:8px}
+.li.hl{background:color-mix(in srgb,var(--accent) 10%,transparent)}

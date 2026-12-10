@@ -295,7 +295,7 @@ export type PurchaseItem = {
 	id: string; product_id: string; product_name: string; measure: string; content_milli: number; qty_milli: number; unit_cost_cents: number;
 	extras_cents: number; total_cents: number; lot: string; expires_on: string | null;
 };
-export type PurchaseDetail = Purchase & { items: PurchaseItem[]; payables: Entry[] };
+export type PurchaseDetail = Purchase & { items: PurchaseItem[]; payables: Entry[]; nfe_key?: string | null; nfe_dues?: { number: string; due_on: string | null; amount_cents: number }[] | null };
 
 // ---- Pacotes ----
 export type PackageTemplateItem = { service_id: string; service_name: string; list_price_cents: number; sessions: number };
@@ -391,4 +391,40 @@ export type ClientReportRow = { id: string; full_name: string; phone: string | n
 export type ClientsReport = {
 	kind: string; period: RPeriod; month: number; days: number; rows: ClientReportRow[]; total_cents: number;
 	returning: { served: number; new_clients: number; returning: number; previous_new: number; previous_came_back: number; return_bp: number } | null;
+};
+
+// ---- Estoque V1.5: validades, pedidos, inventário e NF-e ----
+export type StockLot = {
+	unit_id: string; unit_name: string; product_id: string; product_name: string; measure: string; lot: string;
+	expires_on: string | null; qty_milli: number; value_cents: number; state: 'expired' | 'soon' | 'ok' | null; days: number | null;
+};
+export type ProductRequest = {
+	id: string; number: number; unit_id: string; professional_id: string; professional_name: string; product_id: string; product_name: string;
+	measure: string; qty_milli: number; stock_milli: number; notes: string; status: 'open' | 'picked' | 'done' | 'cancelled';
+	requested_by: string | null; requested_by_name: string | null; picked_by_name: string | null; picked_at: string | null;
+	done_by_name: string | null; done_at: string | null; cancel_reason: string | null; created_at: string;
+};
+export type InventoryCount = {
+	id: string; number: number; unit_id: string; unit_name: string; status: 'open' | 'closed' | 'cancelled'; notes: string;
+	started_by_name: string | null; closed_by_name: string | null; closed_at: string | null; counted: number; differences: number;
+	difference_cents: number; created_at: string;
+};
+export type CountLine = {
+	product_id: string; name: string; brand_name: string | null; barcode: string | null; measure: string; content_milli: number; cost_cents: number;
+	stock_milli: number; expected_milli: number | null; counted_milli: number | null; reason: string | null; reason_notes: string | null;
+	counted_by_name: string | null; counted_at: string | null;
+};
+export type InventoryDetail = InventoryCount & { lines: CountLine[]; reasons: { value: string; label: string }[] };
+export type NfeItem = {
+	index: number; code: string; ean: string | null; name: string; ncm: string; unit: string; qty_milli: number; unit_price_cents: number;
+	total_cents: number; discount_cents: number; lots: { lot: string; expires_on: string | null; qty_milli: number }[];
+};
+export type NfePreview = {
+	nfe: {
+		key: string; number: string; series: string; issued_on: string | null; supplier_document: string; supplier_name: string; supplier_trade_name: string;
+		items: NfeItem[]; items_cents: number; freight_cents: number; other_cents: number; discount_cents: number; total_cents: number;
+		dues: { number: string; due_on: string | null; amount_cents: number }[];
+	};
+	supplier_id: string | null; supplier_name: string | null; duplicate_purchase: number | null;
+	lines: (NfeItem & { product_id: string | null; matched_by: 'code' | 'barcode' | null; factor_milli: number })[];
 };

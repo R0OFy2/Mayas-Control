@@ -16,8 +16,13 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Money from '#lib/ui/Money.svelte';
+	import LotsView from '#lib/stock/LotsView.svelte';
+	import RequestsView from '#lib/stock/RequestsView.svelte';
+	import InventoryView from '#lib/stock/InventoryView.svelte';
+	import NfeImport from '#lib/stock/NfeImport.svelte';
+	import type { StockLot } from '#lib/api/types.ts';
 
-	type View = 'posicao' | 'compras' | 'fornecedores';
+	type View = 'posicao' | 'validades' | 'pedidos' | 'inventario' | 'compras' | 'fornecedores';
 	type Only = '' | 'low' | 'out' | 'use' | 'sale';
 	const sp = page.url.searchParams;
 	let view = $state<View>((sp.get('visao') as View) || 'posicao');
@@ -51,7 +56,7 @@
 			} else if (view === 'compras') {
 				const v = await get<Purchase[]>(`/stock/purchases${qs({ status: pst || null, q: q.trim() || null })}`);
 				if (my === seq) purchases = v;
-			} else {
+			} else if (view === 'fornecedores') {
 				const v = await get<Supplier[]>('/stock/suppliers');
 				if (my === seq) suppliers = v;
 			}
@@ -108,11 +113,25 @@
 	}
 
 	// ajuste
-	let adj = $state({ mode: 'loss' as 'loss' | 'count' | 'in', qty: '', notes: '' });
+	let adj = $state({ mode: 'loss' as 'loss' | 'count' | 'in', qty: '', notes: '', lot: '' });
+	let curLots = $state<StockLot[]>([]);
 	function openAdjust(mode: 'loss' | 'count' | 'in') {
-		adj = { mode, qty: mode === 'count' && cur ? qty(cur.qty_milli) : '', notes: '' };
+		adj = { mode, qty: mode === 'count' && cur ? qty(cur.qty_milli) : '', notes: '', lot: '' };
 		err = '';
 		insp = 'adjust';
+		curLots = [];
+		if (mode === 'loss' && cur) {
+			const pid = cur.product_id;
+			get<StockLot[]>(`/stock/lots${qs({ unit_id: unit || null })}`).then((l) => (curLots = l.filter((x) => x.product_id === pid && (x.lot || x.expires_on)))).catch(() => {});
+		}
+	}
+	const lotKey = (l: StockLot) => `${l.lot}|${l.expires_on ?? ''}`;
+	function pickLot() {
+		const l = curLots.find((x) => lotKey(x) === adj.lot);
+		if (l) {
+			adj.qty = qty(l.qty_milli);
+			if (!adj.notes && l.state === 'expired') adj.notes = 'Vencido';
+		}
 	}
 	async function saveAdjust() {
 		if (!cur) return;
@@ -124,7 +143,10 @@
 		busy = true;
 		err = '';
 		try {
-			const m = await post<StockMovement>('/stock/adjustments', { unit_id: unit || null, product_id: cur.product_id, mode: adj.mode, qty_milli: n, notes: adj.notes });
+			const l = adj.mode === 'loss' ? curLots.find((x) => lotKey(x) === adj.lot) : undefined;
+			const m = await post<StockMovement>('/stock/adjustments', {
+				unit_id: l?.unit_id ?? (unit || null), product_id: cur.product_id, mode: adj.mode, qty_milli: n, notes: adj.notes, lot: l ? l.lot : null, expires_on: l?.expires_on ?? null
+			});
 			toasts.show(`${cur.name}: ${m.qty_milli > 0 ? '+' : ''}${measureQty(m.qty_milli, cur.measure)}`);
 			await load();
 			const fresh = positions?.find((p) => p.product_id === cur!.product_id);
@@ -240,7 +262,21 @@
 		rc = { payment: canFin ? 'later' : 'none', n: 1, first: 30, dues: [], account: accounts.find((a) => a.kind === 'bank')?.id ?? '', paid_on: today };
 		err = '';
 		insp = 'receive';
-		if (canFin) await resplit();
+		if (!canFin) return;
+		const nd = (det.nfe_dues ?? []).filter((d) => d.due_on);
+		if (nd.length && nd.reduce((s, d) => s + d.amount_cents, 0) === det.total_cents) {
+			rc.n = nd.length;
+			rc.dues = nd.map((d) => ({ due_on: d.due_on!, amount_cents: d.amount_cents }));
+		} else await resplit();
+	}
+	let nfeOpen = $state(false);
+	let reqView = $state<{ start: () => void } | null>(null);
+	function imported(d: PurchaseDetail) {
+		det = d;
+		view = 'compras';
+		pst = '';
+		load();
+		insp = 'pview';
 	}
 	async function resplit() {
 		if (!det) return;
@@ -346,10 +382,15 @@
 <Page title="Estoque e compras" subtitle={view === 'posicao' && positions ? `${positions.length} produtos${canCost ? ` · ${brl(stockValue)} em estoque` : ''}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['posicao', 'Estoque'], ['compras', 'Compras'], ['fornecedores', 'Fornecedores']]} />
-		{#if view === 'fornecedores' && canCreate}
+		<Seg label="Visão" bind:value={view} options={[['posicao', 'Estoque'], ['validades', 'Validades'], ['pedidos', 'Pedidos'], ['inventario', 'Inventário'], ['compras', 'Compras'], ['fornecedores', 'Fornecedores']]} />
+		{#if view === 'pedidos'}
+			{#if canEdit || session.me?.professional_id}<button class="btn pri" onclick={() => reqView?.start()}><Icon name="plus" />Pedir produto</button>{/if}
+		{:else if view === 'validades' || view === 'inventario'}
+			<!-- ações ficam dentro da visão -->
+		{:else if view === 'fornecedores' && canCreate}
 			<button class="btn pri" onclick={() => openSupplier()}><Icon name="plus" />Novo fornecedor</button>
 		{:else if canCreate}
+			{#if view === 'compras'}<button class="btn" onclick={() => (nfeOpen = true)}><Icon name="file" />Importar XML da NF-e</button>{/if}
 			<button class="btn pri" onclick={() => openNewPurchase()}><Icon name="plus" />Nova compra</button>
 		{/if}
 	{/snippet}
@@ -404,6 +445,19 @@
 				</tbody>
 			</table>
 			<p class="help" style="margin-top:12px">Vendas e serviços faturados dão baixa sozinhos (pelos produtos consumidos de cada serviço). Clique num produto para ver os movimentos ou ajustar.</p>
+		{/if}
+	{:else if view === 'validades' || view === 'pedidos' || view === 'inventario'}
+		{#if units.length > 1 && view !== 'pedidos'}
+			<div class="fin-bar"><select class="inp" bind:value={unit} aria-label="Unidade"><option value="">Todas as unidades</option>{#each units as u (u.id)}<option value={u.id}>{u.name}</option>{/each}</select></div>
+		{/if}
+		{#if view === 'validades'}
+			<div class="fin-bar"><input class="inp grow" type="search" placeholder="Buscar produto ou lote" bind:value={q} aria-label="Buscar" /></div>
+			<LotsView {unit} {q} />
+		{:else if view === 'pedidos'}
+			<div class="fin-bar"><input class="inp grow" type="search" placeholder="Buscar produto, profissional ou nº" bind:value={q} aria-label="Buscar" /></div>
+			<RequestsView {q} bind:this={reqView} />
+		{:else}
+			<InventoryView {unit} />
 		{/if}
 	{:else if view === 'compras'}
 		<div class="fin-bar">
@@ -497,6 +551,14 @@
 <Inspector open={insp === 'adjust'} title={adj.mode === 'loss' ? 'Registrar perda' : adj.mode === 'count' ? 'Ajustar pela contagem' : 'Entrada sem compra'} subtitle={cur?.name ?? ''} onclose={() => (insp = 'product')}>
 	{#if insp === 'adjust' && cur}
 		<form class="stack" onsubmit={(e) => { e.preventDefault(); saveAdjust(); }}>
+			{#if adj.mode === 'loss' && curLots.length}
+				<Field label="Lote" id="aj-l" help="Escolha o lote para dar baixa num lote específico, como o vencido">
+					<select id="aj-l" class="inp" bind:value={adj.lot} onchange={pickLot}>
+						<option value="">O que vence primeiro</option>
+						{#each curLots as l (lotKey(l))}<option value={lotKey(l)}>{l.lot || 'Sem lote'}{l.expires_on ? ` · vence ${dateBR(l.expires_on)}` : ''} · {measureQty(l.qty_milli, l.measure)}{l.state === 'expired' ? ' · vencido' : ''}</option>{/each}
+					</select>
+				</Field>
+			{/if}
 			<Field label={adj.mode === 'count' ? `Quanto você contou (${cur.measure})` : `Quantidade (${cur.measure})`} id="aj-q"
 				help={adj.mode === 'count' ? `O sistema tem ${measureQty(cur.qty_milli, cur.measure)}. Lançamos a diferença.` : cur.measure !== 'un' ? `Uma embalagem tem ${measureQty(cur.content_milli, cur.measure)}.` : ''}>
 				<input id="aj-q" class="inp" inputmode="decimal" bind:value={adj.qty} />
@@ -696,3 +758,5 @@
 		</form>
 	{/if}
 </Inspector>
+
+<NfeImport bind:open={nfeOpen} {unit} onimported={imported} />
