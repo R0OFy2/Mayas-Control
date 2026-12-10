@@ -8,6 +8,9 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
 	import NpsPrompt from '#lib/ui/NpsPrompt.svelte';
+	import OfflineBar from '#lib/offline/OfflineBar.svelte';
+	import { queue } from '#lib/offline/queue.svelte.ts';
+	import { dialog } from '#lib/stores/dialog.svelte.ts';
 	import HelpPanel from '#lib/support/HelpPanel.svelte';
 	import type { Snippet } from 'svelte';
 
@@ -75,7 +78,11 @@
 	}
 
 	async function logout() {
+		if (queue.ops.length && !(await dialog.confirm('Há lançamentos feitos sem internet', 'Eles ainda não subiram ou precisam de conferência. Sair agora pode fazer você perdê-los.', 'Sair mesmo assim'))) return;
 		await post('/auth/logout');
+		// Cópia do dia e fila ficam só enquanto a pessoa está logada neste aparelho.
+		navigator.serviceWorker?.controller?.postMessage('clear-data');
+		for (const o of queue.ops) await queue.dismiss(o.id);
 		session.me = null;
 		await goto('/entrar');
 	}
@@ -190,6 +197,7 @@
 				<div class="banner" role="status">Teste grátis: {trialDays} {trialDays === 1 ? 'dia restante' : 'dias restantes'}.</div>
 			{/if}
 			<button class="btn icon ghost menu-btn" style="position:fixed;top:10px;left:10px;z-index:16" onclick={() => (sideOpen = !sideOpen)} aria-label="Abrir menu"><Icon name="menu" /></button>
+			<OfflineBar />
 			{@render children()}
 		</main>
 		<NpsPrompt />

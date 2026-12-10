@@ -14,6 +14,7 @@
 
 <script lang="ts">
 	import { ApiError, get, post, put, qs, uuid7 } from '#lib/api/client.ts';
+	import { isQueued, postQueued } from '#lib/offline/queue.svelte.ts';
 	import type { AgendaPro, AppointmentDetail, Client, ProSlots, Service } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { brl, hm, parseHm, phoneBR } from '#lib/format.ts';
@@ -27,12 +28,15 @@
 		services,
 		pros,
 		onsaved,
+		onqueued,
 		formId = 'appt-form'
 	}: {
 		draft: Draft;
 		services: Service[];
 		pros: AgendaPro[];
 		onsaved: (d: AppointmentDetail, ids: string[], deposit?: number | null) => void;
+		/** Sem internet: o agendamento ficou guardado no aparelho. */
+		onqueued?: () => void;
 		formId?: string;
 	} = $props();
 
@@ -134,8 +138,9 @@
 				onsaved(d, [d.id]);
 			} else {
 				const b = body(fit);
-				const r = await post<{ ids: string[]; appointment: AppointmentDetail; deposit_requested_cents: number | null }>('/agenda/appointments', b);
-				onsaved(r.appointment, r.ids, r.deposit_requested_cents);
+				const r = await postQueued<{ ids: string[]; appointment: AppointmentDetail; deposit_requested_cents: number | null }>('/agenda/appointments', b, `Agendamento · ${draft.client?.name ?? 'sem cliente'} · ${ddmm(draft.items[0]?.date ?? '')} ${hm(draft.items[0]?.start_min ?? 0)}`);
+				if (isQueued(r)) onqueued?.();
+				else onsaved(r.appointment, r.ids, r.deposit_requested_cents);
 			}
 		} catch (e) {
 			if (e instanceof ApiError && e.code === 'clash') clash = e.message;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Inspetor do agendamento: atendimento, cliente e histórico (AG-09).
 	import { del, get, post } from '#lib/api/client.ts';
+	import { isQueued, postQueued } from '#lib/offline/queue.svelte.ts';
 	import type { AgendaPro, AppointmentDetail, ApptStatus, ClientDetail, HistoryEntry } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
@@ -68,7 +69,17 @@
 		const from = d.status;
 		busy = true;
 		try {
-			d = await post<AppointmentDetail>(`/agenda/appointments/${id}/status`, { status: to, reason: why ?? null, series });
+			const r = await postQueued<AppointmentDetail>(`/agenda/appointments/${id}/status`, { status: to, reason: why ?? null, series }, `${STATUS[to].label} · ${d.items[0]?.client_name ?? 'Atendimento'}`);
+			if (isQueued(r)) {
+				// Sem internet: mostra já o novo estado; a fila confirma quando a conexão voltar.
+				d = { ...d, status: to };
+				asking = null;
+				reason = '';
+				onchanged();
+				toasts.show(`Sem internet: "${STATUS[to].label}" ficou guardado e sobe quando a conexão voltar`);
+				return;
+			}
+			d = r;
 			asking = null;
 			reason = '';
 			onchanged();

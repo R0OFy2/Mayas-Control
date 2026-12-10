@@ -207,6 +207,16 @@
 		show('appt');
 		load();
 	}
+	// Sem internet: o agendamento fica na fila do aparelho e entra na agenda quando a conexão voltar.
+	function savedOffline() {
+		toasts.show('Sem internet: o agendamento ficou guardado neste computador e entra na agenda quando a conexão voltar');
+		closeInsp();
+	}
+	$effect(() => {
+		const sync = () => load();
+		addEventListener('mayas:synced', sync);
+		return () => removeEventListener('mayas:synced', sync);
+	});
 	function selectItem(i: AgendaItem) {
 		if (justDragged) return;
 		selected = i.appointment_id;
@@ -627,7 +637,7 @@
 	{#if mode === 'appt' && selected}
 		<ApptPanel id={selected} pros={data?.professionals ?? []} statusColors={settings?.status_colors} onchanged={load} onedit={editDraft} onclosed={closeInsp} />
 	{:else if mode === 'form' && draft}
-		<ApptForm bind:draft {services} pros={data?.professionals ?? []} onsaved={saved} />
+		<ApptForm bind:draft {services} pros={data?.professionals ?? []} onsaved={saved} onqueued={savedOffline} />
 	{:else if mode === 'block'}
 		<BlockForm preset={blockPreset} block={selectedBlock} pros={data?.professionals ?? []} onsaved={() => { selectedBlock = null; closeInsp(); load(); }} />
 	{:else if mode === 'wait'}

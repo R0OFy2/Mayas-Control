@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Venda rápida de balcão (CM-06): lê o código de barras ou busca o
 	// produto, monta o carrinho, recebe e fatura numa só etapa, sem comanda.
-	import { ApiError, get, post, qs, uuid7 } from '#lib/api/client.ts';
+	import { ApiError, get, qs, uuid7 } from '#lib/api/client.ts';
+	import { isQueued, postQueued } from '#lib/offline/queue.svelte.ts';
 	import type { Client, OrderDetail, PaymentMethod, Professional, StockPosition } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
@@ -92,12 +93,18 @@
 		err = '';
 		try {
 			const amount = method.kind === 'cash' && received > total ? received : total;
-			done = await post<OrderDetail>('/orders/quick', {
+			const r = await postQueued<OrderDetail>('/orders/quick', {
 				id: saleId, client_id: client?.id ?? null, professional_id: pro || null,
 				items: cart.map((l) => ({ product_id: l.p.product_id, qty_milli: l.n * 1000, discount_cents: l.discount })),
 				payments: [{ kind: 'method', method_id: method.id, amount_cents: amount, installments: 1 }],
 				send_receipt: receipt && !!client?.phone
-			});
+			}, `Venda de balcão · ${brl(total)}`);
+			if (isQueued(r)) {
+				toasts.show('Sem internet: a venda ficou guardada neste computador e sobe sozinha quando a conexão voltar');
+				next();
+				return;
+			}
+			done = r;
 			toasts.show(`Venda nº ${done.number} registrada`);
 			load();
 		} catch (x) {
