@@ -42,6 +42,8 @@ pub enum NotificationEvent {
     ClientArrived,
     OnlineBooking,
     LowStock,
+    LotExpiring,
+    ProductRequest,
     CommissionPaid,
     MessageFailed,
     LowRating,
@@ -49,12 +51,14 @@ pub enum NotificationEvent {
 }
 
 impl NotificationEvent {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
         Self::AppointmentCreated,
         Self::AppointmentCancelled,
         Self::ClientArrived,
         Self::OnlineBooking,
         Self::LowStock,
+        Self::LotExpiring,
+        Self::ProductRequest,
         Self::CommissionPaid,
         Self::MessageFailed,
         Self::LowRating,
@@ -69,6 +73,8 @@ impl NotificationEvent {
             Self::ClientArrived => "client_arrived",
             Self::OnlineBooking => "online_booking",
             Self::LowStock => "low_stock",
+            Self::LotExpiring => "lot_expiring",
+            Self::ProductRequest => "product_request",
             Self::CommissionPaid => "commission_paid",
             Self::MessageFailed => "message_failed",
             Self::LowRating => "low_rating",
@@ -84,6 +90,8 @@ impl NotificationEvent {
             Self::ClientArrived => "Cliente chegou",
             Self::OnlineBooking => "Agendamento pela página do salão",
             Self::LowStock => "Produto abaixo do mínimo",
+            Self::LotExpiring => "Lote perto de vencer ou vencido",
+            Self::ProductRequest => "Pedido de produto ao estoque",
             Self::CommissionPaid => "Comissão paga",
             Self::MessageFailed => "Mensagem de WhatsApp com falha",
             Self::LowRating => "Avaliação baixa",

@@ -799,6 +799,16 @@ pub async fn products(tx: &mut TenantTx, f: &CatalogFilter) -> DbResult<Vec<Prod
     .await?)
 }
 
+/// Produto ativo pelo código de barras.
+pub async fn product_by_barcode(tx: &mut TenantTx, code: &str) -> DbResult<Option<Uuid>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM products WHERE barcode = $1 AND deleted_at IS NULL AND active",
+        code
+    )
+    .fetch_optional(tx.conn())
+    .await?)
+}
+
 pub async fn product(tx: &mut TenantTx, id: Uuid) -> DbResult<Option<Product>> {
     Ok(sqlx::query_as!(
         Product,

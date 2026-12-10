@@ -3,6 +3,7 @@
 //! custo médio e contas a pagar.
 
 use axum::http::StatusCode;
+use mayas_db::TenantTx;
 use mayas_db::repo::agenda as agenda_repo;
 use mayas_db::repo::finance::{self, Entry, NewTransaction};
 use mayas_db::repo::purchases::{
@@ -34,8 +35,44 @@ fn stock_error(e: StockError) -> ApiError {
         StockError::Installments { .. } | StockError::InstallmentCount => {
             ApiError::invalid("dues", e.to_string())
         }
-        StockError::Insufficient(_) => ApiError::rule(e.to_string()),
+        StockError::Insufficient(_) | StockError::ExpiredLot { .. } => {
+            ApiError::rule(e.to_string())
+        }
     }
+}
+
+/// Saída de estoque repartida por lote, do que vence antes (FEFO). Venda e
+/// consumo não usam lote vencido; perda e contagem (`allow_expired`)
+/// começam por ele. `m.qty_milli` é negativo.
+pub(crate) async fn take_out(
+    tx: &mut TenantTx,
+    m: &NewMovement<'_>,
+    x: &Extra<'_>,
+    product_name: &str,
+    allow_expired: bool,
+) -> ApiResult<Vec<dom::LotTake>> {
+    let tz = agenda_repo::timezone(tx).await?;
+    let today = agenda_repo::local_now(tx, &tz).await?.0;
+    stock::lock_balance(tx, m.unit_id, m.product_id).await?;
+    let lots = stock::lot_balances(tx, m.unit_id, m.product_id).await?;
+    let parts = dom::allocate_lots(&lots, -m.qty_milli, today, allow_expired)
+        .map_err(|e| ApiError::rule(format!("{product_name}: {e}")))?;
+    for part in &parts {
+        stock::add_with(
+            tx,
+            &NewMovement {
+                qty_milli: -part.qty_milli,
+                ..m.clone()
+            },
+            &Extra {
+                lot: &part.lot,
+                expires_on: part.expires_on,
+                ..x.clone()
+            },
+        )
+        .await?;
+    }
+    Ok(parts)
 }
 
 async fn today(ctx: &mut Ctx) -> ApiResult<Date> {
@@ -108,6 +145,11 @@ pub struct AdjustInput {
     /// Na unidade de consumo (g, ml, un), em milésimos.
     pub qty_milli: i64,
     pub notes: String,
+    /// Perda de um lote específico (ex.: dar baixa no vencido).
+    pub lot: Option<String>,
+    #[serde(default, with = "mayas_db::fmt::date_opt")]
+    #[schema(value_type = Option<String>)]
+    pub expires_on: Option<Date>,
 }
 
 #[utoipa::path(post, path = "/api/stock/adjustments", tag = "stock", request_body = AdjustInput,
@@ -162,22 +204,44 @@ pub async fn adjust(
     if qty == 0 {
         return Err(ApiError::rule("O saldo já é esse: nada a ajustar."));
     }
-    let id = stock::add(
-        &mut ctx.tx,
-        &NewMovement {
-            unit_id: unit,
-            product_id: p.id,
-            qty_milli: qty,
-            reason,
-            unit_cost_cents: p.cost_cents,
-            order_id: None,
-            order_item_id: None,
-            professional_id: None,
-            notes,
-            created_by: Some(ctx.user.id.into_uuid()),
-        },
-    )
-    .await?;
+    let by = Some(ctx.user.id.into_uuid());
+    let base = NewMovement {
+        unit_id: unit,
+        product_id: p.id,
+        qty_milli: qty,
+        reason,
+        unit_cost_cents: p.cost_cents,
+        order_id: None,
+        order_item_id: None,
+        professional_id: None,
+        notes,
+        created_by: by,
+    };
+    let chosen = i.lot.as_deref().map(str::trim).filter(|l| !l.is_empty());
+    if qty > 0 {
+        stock::add(&mut ctx.tx, &base).await?;
+    } else if chosen.is_some() || i.expires_on.is_some() {
+        // Baixa de um lote escolhido: precisa ter saldo nele.
+        let lot = chosen.unwrap_or("");
+        let have = stock::lot_balances(&mut ctx.tx, unit, p.id)
+            .await?
+            .into_iter()
+            .find(|l| l.lot == lot && l.expires_on == i.expires_on)
+            .map_or(0, |l| l.qty_milli);
+        dom::check_out(have, -qty, &p.measure).map_err(stock_error)?;
+        stock::add_with(
+            &mut ctx.tx,
+            &base,
+            &Extra {
+                lot,
+                expires_on: i.expires_on,
+                ..Extra::default()
+            },
+        )
+        .await?;
+    } else {
+        take_out(&mut ctx.tx, &base, &Extra::default(), &p.name, true).await?;
+    }
     ctx.audit("stock.adjusted", "product", Some(p.id), Some(&serde_json::json!({"qty_milli": balance})),
         Some(&serde_json::json!({"mode": i.mode, "delta_milli": qty, "qty_milli": balance + qty, "notes": notes})))
     .await?;
@@ -193,7 +257,7 @@ pub async fn adjust(
     )
     .await?
     .into_iter()
-    .find(|m| m.id == id)
+    .next()
     .ok_or(ApiError::NotFound)?;
     ctx.commit().await?;
     Ok((StatusCode::CREATED, Json(m)))
@@ -229,24 +293,35 @@ pub async fn transfer(mut ctx: Ctx, Json(i): Json<TransferInput>) -> ApiResult<S
     let tid = Uuid::now_v7();
     let by = Some(ctx.user.id.into_uuid());
     let notes = i.notes.trim();
-    for (unit, qty) in [(from, -i.qty_milli), (to, i.qty_milli)] {
+    let base = NewMovement {
+        unit_id: from,
+        product_id: p.id,
+        qty_milli: -i.qty_milli,
+        reason: "transfer",
+        unit_cost_cents: p.cost_cents,
+        order_id: None,
+        order_item_id: None,
+        professional_id: None,
+        notes,
+        created_by: by,
+    };
+    let extra = Extra {
+        transfer_id: Some(tid),
+        ..Extra::default()
+    };
+    // O lote vai junto: sai do que vence antes e entra igual no destino.
+    for part in take_out(&mut ctx.tx, &base, &extra, &p.name, false).await? {
         stock::add_with(
             &mut ctx.tx,
             &NewMovement {
-                unit_id: unit,
-                product_id: p.id,
-                qty_milli: qty,
-                reason: "transfer",
-                unit_cost_cents: p.cost_cents,
-                order_id: None,
-                order_item_id: None,
-                professional_id: None,
-                notes,
-                created_by: by,
+                unit_id: to,
+                qty_milli: part.qty_milli,
+                ..base.clone()
             },
             &Extra {
-                transfer_id: Some(tid),
-                ..Extra::default()
+                lot: &part.lot,
+                expires_on: part.expires_on,
+                ..extra.clone()
             },
         )
         .await?;
@@ -400,6 +475,14 @@ pub struct PurchaseDetail {
     pub purchase: Purchase,
     pub items: Vec<PurchaseItem>,
     pub payables: Vec<Entry>,
+    /// Chave da NF-e importada e as parcelas da nota (para o recebimento).
+    pub nfe_key: Option<String>,
+    #[schema(value_type = Object)]
+    pub nfe_dues: serde_json::Value,
+}
+
+pub(crate) async fn purchase_detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<PurchaseDetail> {
+    detail(ctx, id).await
 }
 
 async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<PurchaseDetail> {
@@ -416,10 +499,13 @@ async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<PurchaseDetail> {
             }
         }
     }
+    let (nfe_key, nfe_dues) = mayas_db::repo::stock_ops::purchase_nfe(&mut ctx.tx, id).await?;
     Ok(PurchaseDetail {
         purchase,
         items,
         payables,
+        nfe_key,
+        nfe_dues,
     })
 }
 
@@ -802,7 +888,7 @@ pub async fn receive(
                 purchase_id: Some(id),
                 lot: &it.lot,
                 expires_on: it.expires_on,
-                transfer_id: None,
+                ..Extra::default()
             },
         )
         .await?;
@@ -884,7 +970,7 @@ pub async fn cancel(
                     purchase_id: Some(id),
                     lot: &it.lot,
                     expires_on: it.expires_on,
-                    transfer_id: None,
+                    ..Extra::default()
                 },
             )
             .await?;

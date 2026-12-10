@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nfe_key, nfe_dues FROM purchases WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nfe_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "purchases",
+            "name": "nfe_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nfe_dues",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "purchases",
+            "name": "nfe_dues"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "11b43ae8c99de50b1318e8e58d037c98e8f42e4c767a45cd790410e266f0d55d"
+}

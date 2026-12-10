@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE product_requests SET status = $2,\n               picked_by = CASE WHEN $2 = 'picked' THEN $3 WHEN $2 = 'open' THEN NULL ELSE picked_by END,\n               picked_at = CASE WHEN $2 = 'picked' THEN now() WHEN $2 = 'open' THEN NULL ELSE picked_at END,\n               done_by = CASE WHEN $2 = 'done' THEN $3 ELSE done_by END,\n               done_at = CASE WHEN $2 = 'done' THEN now() ELSE done_at END,\n               cancelled_by = CASE WHEN $2 = 'cancelled' THEN $3 ELSE cancelled_by END,\n               cancelled_at = CASE WHEN $2 = 'cancelled' THEN now() ELSE cancelled_at END,\n               cancel_reason = CASE WHEN $2 = 'cancelled' THEN $4 ELSE cancel_reason END\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "95c26f4912db0f198f3055407db6b255b526caaa40683c0de9c75ae377cae9a5"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE inventory_counts SET status = $2, closed_by = $3, closed_at = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e02d3a779f75ddb3ee7fd6c00bf001c9801445171c1dc03af4e0c702dab3c6a5"
+}

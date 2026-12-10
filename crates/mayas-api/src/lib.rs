@@ -20,6 +20,7 @@ pub mod jobs {
     pub use crate::routes::finance::auto_settle_all;
     pub use crate::routes::gallery::rfm_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
+    pub use crate::routes::stock_ops::{alerts as stock_alerts, alerts_all as stock_alerts_all};
     pub use crate::routes::subscription::{run as billing, run_all as billing_all};
 }
 pub mod storage;

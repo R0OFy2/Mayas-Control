@@ -27,6 +27,7 @@ pub mod reviews;
 pub mod rfm;
 pub mod sessions;
 pub mod stock;
+pub mod stock_ops;
 pub mod subscriptions;
 pub mod tenants;
 pub mod units;

@@ -5,7 +5,7 @@ use utoipa::OpenApi;
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
     gallery, health, integrations, me, orders, packages, promotions, reception, reports, reviews,
-    settings, status, stock, subscription, team,
+    settings, status, stock, stock_ops, subscription, team,
 };
 
 #[derive(OpenApi)]
@@ -136,6 +136,7 @@ use crate::routes::{
         orders::list,
         orders::get,
         orders::create,
+        orders::quick_sale,
         orders::from_appointment,
         orders::update,
         orders::add_item,
@@ -205,6 +206,18 @@ use crate::routes::{
         stock::movements,
         stock::adjust,
         stock::transfer,
+        stock_ops::lots,
+        stock_ops::requests,
+        stock_ops::create_request,
+        stock_ops::request_status,
+        stock_ops::inventories,
+        stock_ops::start_inventory,
+        stock_ops::inventory,
+        stock_ops::count_item,
+        stock_ops::close_inventory,
+        stock_ops::cancel_inventory,
+        stock_ops::nfe_preview,
+        stock_ops::nfe_import,
         stock::suppliers,
         stock::create_supplier,
         stock::update_supplier,

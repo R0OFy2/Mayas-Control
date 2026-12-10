@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT unit_id, product_id, sum(qty_milli)::bigint AS \"qty!\", max(unit_cost_cents)::bigint AS \"cost!\",\n                  order_item_id\n           FROM stock_movements WHERE order_id = $1 GROUP BY unit_id, product_id, order_item_id\n           HAVING sum(qty_milli) <> 0",
+  "query": "SELECT unit_id, product_id, sum(qty_milli)::bigint AS \"qty_milli!\", max(unit_cost_cents)::bigint AS \"unit_cost_cents!\",\n                  order_item_id, lot, expires_on\n           FROM stock_movements WHERE order_id = $1 GROUP BY unit_id, product_id, order_item_id, lot, expires_on\n           HAVING sum(qty_milli) <> 0",
   "describe": {
     "columns": [
       {
@@ -27,13 +27,13 @@
       },
       {
         "ordinal": 2,
-        "name": "qty!",
+        "name": "qty_milli!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
         "ordinal": 3,
-        "name": "cost!",
+        "name": "unit_cost_cents!",
         "type_info": "Int8",
         "origin": "Expression"
       },
@@ -45,6 +45,28 @@
           "Table": {
             "table": "stock_movements",
             "name": "order_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lot",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "lot"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "expires_on"
           }
         }
       }
@@ -59,8 +81,10 @@
       false,
       null,
       null,
+      true,
+      false,
       true
     ]
   },
-  "hash": "996f2b640dfdbb5ec3b4b376d49cba7ebfa7c68629afe8c17349abba1ae9abb6"
+  "hash": "f87e26043ad5f38ce8b40736a4827d729c70a23cb74bd4bbd0c477cf07ab4632"
 }

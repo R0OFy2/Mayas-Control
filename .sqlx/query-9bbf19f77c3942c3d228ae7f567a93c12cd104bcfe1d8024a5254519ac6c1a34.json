@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT u.id AS \"id!\" FROM users u\n           WHERE u.active AND u.deleted_at IS NULL\n             AND (u.role IN ('owner', 'manager', 'stock')\n                  OR EXISTS (SELECT 1 FROM professionals p WHERE p.user_id = u.id AND p.is_stockist AND p.deleted_at IS NULL))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9bbf19f77c3942c3d228ae7f567a93c12cd104bcfe1d8024a5254519ac6c1a34"
+}

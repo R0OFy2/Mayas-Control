@@ -24,6 +24,10 @@ pub enum StockError {
     InstallmentCount,
     #[error("Saldo insuficiente: há {0} em estoque.")]
     Insufficient(String),
+    #[error(
+        "Só sobrou estoque vencido (lote {lot}, venceu em {expired}). Dê baixa como perda antes de usar."
+    )]
+    ExpiredLot { lot: String, expired: String },
 }
 
 /// Item da compra: quantidade de embalagens (milésimos) e custo por embalagem.
@@ -236,6 +240,245 @@ pub fn qty_label(milli: i64, measure: &str) -> String {
     format!("{s} {unit}")
 }
 
+// ---- Lotes e validades (ES-02) ----
+
+/// Saldo de um lote numa unidade. Lote vazio sem validade = estoque sem
+/// controle de lote.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LotQty {
+    pub lot: String,
+    pub expires_on: Option<time::Date>,
+    pub qty_milli: i64,
+}
+
+impl LotQty {
+    #[must_use]
+    pub fn tracked(&self) -> bool {
+        !self.lot.is_empty() || self.expires_on.is_some()
+    }
+    #[must_use]
+    pub fn expired(&self, today: time::Date) -> bool {
+        self.expires_on.is_some_and(|d| d < today)
+    }
+}
+
+/// Parte da saída tirada de um lote.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LotTake {
+    pub lot: String,
+    pub expires_on: Option<time::Date>,
+    pub qty_milli: i64,
+}
+
+fn br_date(d: time::Date) -> String {
+    format!("{:02}/{:02}/{}", d.day(), u8::from(d.month()), d.year())
+}
+
+/// Reparte uma saída entre os lotes: primeiro o que vence antes (FEFO).
+/// Lote vencido não sai em venda nem em consumo; perda e contagem
+/// (`allow_expired`) começam justamente por ele. O que sobrar sai do
+/// estoque sem lote (que pode ficar negativo, como na V1), exceto quando o
+/// único saldo restante é de lote vencido.
+///
+/// # Errors
+/// [`StockError::ExpiredLot`] quando só resta lote vencido.
+pub fn allocate_lots(
+    lots: &[LotQty],
+    out_milli: i64,
+    today: time::Date,
+    allow_expired: bool,
+) -> Result<Vec<LotTake>, StockError> {
+    if out_milli <= 0 {
+        return Err(StockError::Qty);
+    }
+    let mut usable: Vec<&LotQty> = lots
+        .iter()
+        .filter(|l| l.tracked() && l.qty_milli > 0 && (allow_expired || !l.expired(today)))
+        .collect();
+    usable.sort_by(|a, b| {
+        let ka = (a.expires_on.is_none(), a.expires_on, &a.lot);
+        let kb = (b.expires_on.is_none(), b.expires_on, &b.lot);
+        ka.cmp(&kb)
+    });
+    let mut left = out_milli;
+    let mut out = Vec::new();
+    for l in usable {
+        if left == 0 {
+            break;
+        }
+        let take = left.min(l.qty_milli);
+        out.push(LotTake {
+            lot: l.lot.clone(),
+            expires_on: l.expires_on,
+            qty_milli: take,
+        });
+        left -= take;
+    }
+    if left > 0 {
+        let loose: i64 = lots
+            .iter()
+            .filter(|l| !l.tracked())
+            .map(|l| l.qty_milli)
+            .sum();
+        if !allow_expired
+            && left > loose.max(0)
+            && let Some(e) = lots
+                .iter()
+                .filter(|l| l.qty_milli > 0 && l.expired(today))
+                .min_by_key(|l| l.expires_on)
+        {
+            return Err(StockError::ExpiredLot {
+                lot: if e.lot.is_empty() {
+                    "sem número".into()
+                } else {
+                    e.lot.clone()
+                },
+                expired: e.expires_on.map(br_date).unwrap_or_default(),
+            });
+        }
+        out.push(LotTake {
+            lot: String::new(),
+            expires_on: None,
+            qty_milli: left,
+        });
+    }
+    Ok(out)
+}
+
+/// Situação da validade para a tela e os avisos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExpiryState {
+    Expired,
+    Soon,
+    Ok,
+}
+
+/// Vencido, vence em até `warn_days` dias, ou em dia.
+#[must_use]
+pub fn expiry_state(expires_on: time::Date, today: time::Date, warn_days: i64) -> ExpiryState {
+    let days = (expires_on - today).whole_days();
+    if days < 0 {
+        ExpiryState::Expired
+    } else if days <= warn_days {
+        ExpiryState::Soon
+    } else {
+        ExpiryState::Ok
+    }
+}
+
+// ---- Pedidos de produto (ES-03) ----
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RequestStatus {
+    Open,
+    Picked,
+    Done,
+    Cancelled,
+}
+
+impl RequestStatus {
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "open" => Self::Open,
+            "picked" => Self::Picked,
+            "done" => Self::Done,
+            "cancelled" => Self::Cancelled,
+            _ => return None,
+        })
+    }
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Picked => "picked",
+            Self::Done => "done",
+            Self::Cancelled => "cancelled",
+        }
+    }
+    /// Aberto → separado → entregue; cancela enquanto não foi entregue.
+    #[must_use]
+    pub const fn can_go(self, to: Self) -> bool {
+        matches!(
+            (self, to),
+            (Self::Open, Self::Picked | Self::Done | Self::Cancelled)
+                | (Self::Picked, Self::Done | Self::Cancelled | Self::Open)
+        )
+    }
+}
+
+// ---- Inventário (ES-06) ----
+
+/// Motivo obrigatório para diferença na contagem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CountReason {
+    Loss,
+    Expired,
+    UnrecordedUse,
+    EntryError,
+    Other,
+}
+
+impl CountReason {
+    pub const ALL: [Self; 5] = [
+        Self::Loss,
+        Self::Expired,
+        Self::UnrecordedUse,
+        Self::EntryError,
+        Self::Other,
+    ];
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|r| r.as_str() == s)
+    }
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Loss => "loss",
+            Self::Expired => "expired",
+            Self::UnrecordedUse => "unrecorded_use",
+            Self::EntryError => "entry_error",
+            Self::Other => "other",
+        }
+    }
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Loss => "Perda ou quebra",
+            Self::Expired => "Vencido",
+            Self::UnrecordedUse => "Uso não registrado",
+            Self::EntryError => "Erro de lançamento",
+            Self::Other => "Outro",
+        }
+    }
+}
+
+/// Item contado precisa de motivo quando há diferença; "outro" pede texto.
+///
+/// # Errors
+/// Mensagem para a tela.
+pub fn check_count_reason(
+    expected_milli: i64,
+    counted_milli: i64,
+    reason: Option<CountReason>,
+    notes: &str,
+) -> Result<(), &'static str> {
+    if counted_milli < 0 {
+        return Err("A contagem não pode ser negativa.");
+    }
+    if expected_milli == counted_milli {
+        return Ok(());
+    }
+    match reason {
+        None => Err("Diga o motivo da diferença."),
+        Some(CountReason::Other) if notes.trim().is_empty() => Err("Descreva o motivo."),
+        _ => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,5 +552,98 @@ mod tests {
         assert_eq!(qty_label(1_500_000, "g"), "1,5 kg");
         assert_eq!(qty_label(250_000, "ml"), "250 ml");
         assert_eq!(qty_label(3000, "un"), "3 un");
+    }
+
+    fn d(y: i32, m: u8, day: u8) -> time::Date {
+        time::Date::from_calendar_date(y, time::Month::try_from(m).unwrap(), day).unwrap()
+    }
+    fn lot(l: &str, exp: Option<time::Date>, q: i64) -> LotQty {
+        LotQty {
+            lot: l.into(),
+            expires_on: exp,
+            qty_milli: q,
+        }
+    }
+
+    #[test]
+    fn saida_pelo_lote_que_vence_antes() {
+        let today = d(2026, 12, 10);
+        let lots = [
+            lot("B", Some(d(2027, 6, 1)), 5000),
+            lot("A", Some(d(2027, 1, 1)), 2000),
+            lot("", None, 1000),
+        ];
+        let t = allocate_lots(&lots, 3000, today, false).unwrap();
+        assert_eq!(t.len(), 2);
+        assert_eq!((t[0].lot.as_str(), t[0].qty_milli), ("A", 2000));
+        assert_eq!((t[1].lot.as_str(), t[1].qty_milli), ("B", 1000));
+        // Passa de todos os lotes: o resto sai do estoque sem lote.
+        let t = allocate_lots(&lots, 9000, today, false).unwrap();
+        assert_eq!(t.last().unwrap().lot, "");
+        assert_eq!(t.last().unwrap().qty_milli, 2000);
+    }
+
+    #[test]
+    fn lote_vencido_bloqueia_venda_mas_nao_perda() {
+        let today = d(2026, 12, 10);
+        let lots = [
+            lot("V1", Some(d(2026, 11, 30)), 3000),
+            lot("OK", Some(d(2027, 3, 1)), 1000),
+        ];
+        // 1 un boa sai; a segunda só teria o vencido.
+        assert_eq!(
+            allocate_lots(&lots, 1000, today, false).unwrap()[0].lot,
+            "OK"
+        );
+        let e = allocate_lots(&lots, 2000, today, false).unwrap_err();
+        assert!(
+            matches!(e, StockError::ExpiredLot { ref lot, ref expired } if lot == "V1" && expired == "30/11/2026")
+        );
+        assert!(e.to_string().contains("perda"));
+        // Perda começa pelo vencido.
+        let t = allocate_lots(&lots, 3000, today, true).unwrap();
+        assert_eq!((t[0].lot.as_str(), t[0].qty_milli), ("V1", 3000));
+        // Sem lote nenhum, segue como antes (pode negativar).
+        assert_eq!(
+            allocate_lots(&[], 500, today, false).unwrap()[0].qty_milli,
+            500
+        );
+        // Vence hoje ainda vale.
+        assert!(allocate_lots(&[lot("H", Some(today), 1000)], 1000, today, false).is_ok());
+    }
+
+    #[test]
+    fn situacao_da_validade() {
+        let today = d(2026, 12, 10);
+        assert_eq!(
+            expiry_state(d(2026, 12, 9), today, 30),
+            ExpiryState::Expired
+        );
+        assert_eq!(expiry_state(d(2027, 1, 5), today, 30), ExpiryState::Soon);
+        assert_eq!(expiry_state(d(2027, 3, 1), today, 30), ExpiryState::Ok);
+    }
+
+    #[test]
+    fn pedido_de_produto_segue_o_fluxo() {
+        use RequestStatus::*;
+        assert!(Open.can_go(Picked));
+        assert!(Picked.can_go(Done));
+        assert!(Open.can_go(Cancelled));
+        assert!(!Done.can_go(Cancelled));
+        assert!(!Cancelled.can_go(Open));
+        assert_eq!(RequestStatus::parse("picked"), Some(Picked));
+    }
+
+    #[test]
+    fn contagem_com_diferenca_pede_motivo() {
+        assert!(check_count_reason(5000, 5000, None, "").is_ok());
+        assert!(check_count_reason(5000, 4000, None, "").is_err());
+        assert!(check_count_reason(5000, 4000, Some(CountReason::Loss), "").is_ok());
+        assert!(check_count_reason(5000, 4000, Some(CountReason::Other), " ").is_err());
+        assert!(check_count_reason(5000, -1, None, "").is_err());
+        assert_eq!(
+            CountReason::parse("unrecorded_use").unwrap().label(),
+            "Uso não registrado"
+        );
     }
 }

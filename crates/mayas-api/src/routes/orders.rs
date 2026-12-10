@@ -17,7 +17,7 @@ use mayas_db::repo::orders::{
 };
 use mayas_db::repo::packages::{self as pkg_repo, NewMove, NewPackage};
 use mayas_db::repo::promotions::{self as promo_repo, Promotion};
-use mayas_db::repo::stock::{self, NewMovement};
+use mayas_db::repo::stock::{self, Extra, NewMovement};
 use mayas_db::repo::{cash, catalog, clients, commissions, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::catalog::Commission;
@@ -1028,7 +1028,15 @@ pub async fn bill(
 ) -> ApiResult<Json<OrderDetail>> {
     ctx.require(Module::Sales, Action::Edit)?;
     ctx.require(Module::Cash, Action::Create)?;
-    let version = require_open(&mut ctx, id).await?;
+    bill_inner(&mut ctx, id, &i).await?;
+    let d = detail(&mut ctx, id).await?;
+    ctx.commit().await?;
+    Ok(Json(d))
+}
+
+/// Fatura dentro da transação do chamador (comanda e PDV rápido).
+async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
+    let version = require_open(ctx, id).await?;
     if i.version.is_some_and(|v| v != version) {
         return Err(ApiError::Conflict);
     }
@@ -1051,7 +1059,7 @@ pub async fn bill(
         ));
     }
     // Cupom (MK-08): confere de novo na hora de faturar.
-    let coupon = match coupon_calc(&mut ctx, &order, &items).await? {
+    let coupon = match coupon_calc(ctx, &order, &items).await? {
         Some(Ok(c)) => Some(c),
         Some(Err(e)) => {
             return Err(ApiError::invalid(
@@ -1125,7 +1133,7 @@ pub async fn bill(
                 "Gorjeta precisa ser maior que zero.",
             ));
         }
-        check_pro(&mut ctx, Some(t.professional_id), "tips").await?;
+        check_pro(ctx, Some(t.professional_id), "tips").await?;
         if tips.iter().any(|(p, _)| *p == t.professional_id) {
             return Err(ApiError::invalid(
                 "tips",
@@ -1424,7 +1432,7 @@ pub async fn bill(
             let t = pkg_repo::template(&mut ctx.tx, tid)
                 .await?
                 .ok_or(ApiError::NotFound)?;
-            sell_package(&mut ctx, &order, it, net.net_cents, &t, today, by).await?;
+            sell_package(ctx, &order, it, net.net_cents, &t, today, by).await?;
             rule = Commission::Percent {
                 bp: t.seller_commission_bp,
             };
@@ -1485,7 +1493,8 @@ pub async fn bill(
             deduct = s.commission_deducts_cost;
             for c in consumed {
                 let p = catalog::product(&mut ctx.tx, c.product_id).await?;
-                stock::add(
+                let pname = p.as_ref().map_or_else(String::new, |p| p.name.clone());
+                super::stock::take_out(
                     &mut ctx.tx,
                     &NewMovement {
                         unit_id: order.unit_id,
@@ -1502,6 +1511,9 @@ pub async fn bill(
                         notes: &format!("{label} · {}", s.name),
                         created_by: by,
                     },
+                    &Extra::default(),
+                    &pname,
+                    false,
                 )
                 .await?;
             }
@@ -1514,7 +1526,7 @@ pub async fn bill(
             rule = Commission::Percent {
                 bp: p.commission_bp,
             };
-            stock::add(
+            super::stock::take_out(
                 &mut ctx.tx,
                 &NewMovement {
                     unit_id: order.unit_id,
@@ -1531,6 +1543,9 @@ pub async fn bill(
                     notes: &label,
                     created_by: by,
                 },
+                &Extra::default(),
+                &p.name,
+                false,
             )
             .await?;
         }
@@ -1710,11 +1725,100 @@ pub async fn bill(
     .await?;
     mayas_db::repo::tenants::complete_onboarding_step(&mut ctx.tx, "first_order").await?;
     if i.send_receipt {
-        send_receipt_tx(&mut ctx, id).await?;
+        send_receipt_tx(ctx, id).await?;
     }
+    Ok(())
+}
+
+// ---- PDV rápido (CM-06) ----
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct QuickLine {
+    pub product_id: Uuid,
+    /// Unidades vendidas, em milésimos (1000 = 1). Padrão 1.
+    pub qty_milli: Option<i64>,
+    #[serde(default)]
+    pub discount_cents: i64,
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct QuickSaleInput {
+    /// Gerado pelo app: repetir o envio não vende duas vezes.
+    pub id: Option<Uuid>,
+    pub client_id: Option<Uuid>,
+    /// Profissional que indicou a venda (comissão do produto).
+    pub professional_id: Option<Uuid>,
+    pub items: Vec<QuickLine>,
+    pub payments: Vec<PaymentInput>,
+    #[serde(default)]
+    pub send_receipt: bool,
+}
+
+/// Venda de balcão: abre, lança e fatura numa só transação, sem passar
+/// pela comanda completa. Se o pagamento falhar, nada fica gravado.
+#[utoipa::path(post, path = "/api/orders/quick", tag = "orders", request_body = QuickSaleInput,
+    responses((status = 201, body = OrderDetail), (status = 400), (status = 409)))]
+pub async fn quick_sale(
+    mut ctx: Ctx,
+    Json(i): Json<QuickSaleInput>,
+) -> ApiResult<(StatusCode, Json<OrderDetail>)> {
+    ctx.require(Module::Sales, Action::Create)?;
+    ctx.require(Module::Cash, Action::Create)?;
+    if i.items.is_empty() {
+        return Err(ApiError::invalid("items", "Passe ao menos um produto."));
+    }
+    if i.items.len() > 100 {
+        return Err(ApiError::invalid("items", "Até 100 itens por venda."));
+    }
+    let id = i.id.unwrap_or_else(Uuid::now_v7);
+    if repo::get(&mut ctx.tx, id).await?.is_some() {
+        return Err(ApiError::rule("Esta venda já foi registrada."));
+    }
+    check_client(&mut ctx, i.client_id).await?;
+    let number = open_order(&mut ctx, id, i.client_id, "Venda rápida").await?;
+    for l in &i.items {
+        let it = ItemInput {
+            id: None,
+            kind: "product".into(),
+            service_id: None,
+            product_id: Some(l.product_id),
+            package_template_id: None,
+            package_item_id: None,
+            professional_id: i.professional_id,
+            assistant_id: None,
+            qty_milli: l.qty_milli,
+            unit_price_cents: None,
+            discount_cents: l.discount_cents,
+            courtesy: false,
+            description: None,
+        };
+        let (kind, mut f) = item_fields(&mut ctx, &it, None, i.client_id).await?;
+        auto_promo(&mut ctx, &kind, &mut f).await?;
+        repo::insert_item(&mut ctx.tx, id, Uuid::now_v7(), &f.as_fields(&kind)).await?;
+    }
+    ctx.audit(
+        "order.opened",
+        "order",
+        Some(id),
+        NONE,
+        Some(&serde_json::json!({"number": number, "client_id": i.client_id, "quick": true})),
+    )
+    .await?;
+    bill_inner(
+        &mut ctx,
+        id,
+        &BillInput {
+            tips: Vec::new(),
+            payments: i.payments,
+            leave_debt: false,
+            send_receipt: i.send_receipt,
+            version: None,
+        },
+    )
+    .await?;
     let d = detail(&mut ctx, id).await?;
     ctx.commit().await?;
-    Ok(Json(d))
+    Ok((StatusCode::CREATED, Json(d)))
 }
 
 /// Cria o pacote do cliente a partir do modelo vendido na comanda: o valor
@@ -1917,20 +2021,25 @@ pub async fn reopen(
     let label = format!("Estorno da comanda nº {}", order.number);
     finance::cancel_order_transactions(&mut ctx.tx, id).await?;
     pix::release_order(&mut ctx.tx, id).await?;
-    for (unit, product, qty, cost, item) in stock::order_movements(&mut ctx.tx, id).await? {
-        stock::add(
+    for m in stock::order_movements(&mut ctx.tx, id).await? {
+        stock::add_with(
             &mut ctx.tx,
             &NewMovement {
-                unit_id: unit,
-                product_id: product,
-                qty_milli: -qty,
+                unit_id: m.unit_id,
+                product_id: m.product_id,
+                qty_milli: -m.qty_milli,
                 reason: "reversal",
-                unit_cost_cents: cost,
+                unit_cost_cents: m.unit_cost_cents,
                 order_id: Some(id),
-                order_item_id: item,
+                order_item_id: m.order_item_id,
                 professional_id: None,
                 notes: &label,
                 created_by: by,
+            },
+            &Extra {
+                lot: &m.lot,
+                expires_on: m.expires_on,
+                ..Extra::default()
             },
         )
         .await?;

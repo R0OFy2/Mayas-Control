@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM supplier_product_codes WHERE supplier_id = $1 AND code = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "307e2cdbf165890c26f84eb0ba7b701d3adf3b769929b89d30c0c8ca9b8f7286"
+}

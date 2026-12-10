@@ -27,6 +27,8 @@ pub struct Extra<'a> {
     pub lot: &'a str,
     pub expires_on: Option<time::Date>,
     pub transfer_id: Option<Uuid>,
+    pub request_id: Option<Uuid>,
+    pub inventory_id: Option<Uuid>,
 }
 
 /// Grava o movimento e atualiza o saldo na mesma transação.
@@ -39,8 +41,9 @@ pub async fn add_with(tx: &mut TenantTx, m: &NewMovement<'_>, x: &Extra<'_>) -> 
     let id = Uuid::now_v7();
     sqlx::query!(
         r#"INSERT INTO stock_movements (tenant_id, id, unit_id, product_id, qty_milli, reason, unit_cost_cents,
-               order_id, order_item_id, professional_id, notes, created_by, purchase_id, lot, expires_on, transfer_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)"#,
+               order_id, order_item_id, professional_id, notes, created_by, purchase_id, lot, expires_on, transfer_id,
+               request_id, inventory_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)"#,
         tenant,
         id,
         m.unit_id,
@@ -56,7 +59,9 @@ pub async fn add_with(tx: &mut TenantTx, m: &NewMovement<'_>, x: &Extra<'_>) -> 
         x.purchase_id,
         x.lot,
         x.expires_on,
-        x.transfer_id
+        x.transfer_id,
+        x.request_id,
+        x.inventory_id
     )
     .execute(tx.conn())
     .await
@@ -85,24 +90,90 @@ pub async fn balance(tx: &mut TenantTx, unit: Uuid, product: Uuid) -> DbResult<i
     .unwrap_or(0))
 }
 
-/// Movimentos de uma comanda (para estornar ao reabrir).
-pub async fn order_movements(
-    tx: &mut TenantTx,
-    order: Uuid,
-) -> DbResult<Vec<(Uuid, Uuid, i64, i64, Option<Uuid>)>> {
-    let rows = sqlx::query!(
-        r#"SELECT unit_id, product_id, sum(qty_milli)::bigint AS "qty!", max(unit_cost_cents)::bigint AS "cost!",
-                  order_item_id
-           FROM stock_movements WHERE order_id = $1 GROUP BY unit_id, product_id, order_item_id
+/// Movimento de comanda ainda não estornado, por lote.
+#[derive(Debug, Clone)]
+pub struct OrderMovement {
+    pub unit_id: Uuid,
+    pub product_id: Uuid,
+    pub qty_milli: i64,
+    pub unit_cost_cents: i64,
+    pub order_item_id: Option<Uuid>,
+    pub lot: String,
+    pub expires_on: Option<time::Date>,
+}
+
+/// Movimentos de uma comanda (para estornar ao reabrir), lote a lote.
+pub async fn order_movements(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderMovement>> {
+    Ok(sqlx::query_as!(
+        OrderMovement,
+        r#"SELECT unit_id, product_id, sum(qty_milli)::bigint AS "qty_milli!", max(unit_cost_cents)::bigint AS "unit_cost_cents!",
+                  order_item_id, lot, expires_on
+           FROM stock_movements WHERE order_id = $1 GROUP BY unit_id, product_id, order_item_id, lot, expires_on
            HAVING sum(qty_milli) <> 0"#,
         order
+    )
+    .fetch_all(tx.conn())
+    .await?)
+}
+
+/// Saldo por lote do produto na unidade (só os que não zeraram).
+pub async fn lot_balances(
+    tx: &mut TenantTx,
+    unit: Uuid,
+    product: Uuid,
+) -> DbResult<Vec<mayas_domain::stock::LotQty>> {
+    let rows = sqlx::query!(
+        r#"SELECT lot, expires_on, sum(qty_milli)::bigint AS "qty!" FROM stock_movements
+           WHERE unit_id = $1 AND product_id = $2 GROUP BY lot, expires_on HAVING sum(qty_milli) <> 0"#,
+        unit,
+        product
     )
     .fetch_all(tx.conn())
     .await?;
     Ok(rows
         .into_iter()
-        .map(|r| (r.unit_id, r.product_id, r.qty, r.cost, r.order_item_id))
+        .map(|r| mayas_domain::stock::LotQty {
+            lot: r.lot,
+            expires_on: r.expires_on,
+            qty_milli: r.qty,
+        })
         .collect())
+}
+
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct LotRow {
+    pub unit_id: Uuid,
+    pub unit_name: String,
+    pub product_id: Uuid,
+    pub product_name: String,
+    pub measure: String,
+    pub lot: String,
+    #[serde(with = "crate::fmt::date_opt")]
+    #[schema(value_type = Option<String>)]
+    pub expires_on: Option<time::Date>,
+    pub qty_milli: i64,
+    /// Custo do saldo do lote (custo atual da embalagem).
+    pub value_cents: i64,
+}
+
+/// Lotes com saldo (com número ou validade), do que vence antes ao depois.
+pub async fn lots(tx: &mut TenantTx, unit: Option<Uuid>) -> DbResult<Vec<LotRow>> {
+    Ok(sqlx::query_as!(
+        LotRow,
+        r#"SELECT m.unit_id, un.name AS unit_name, m.product_id, p.name AS product_name, p.measure, m.lot, m.expires_on,
+                  sum(m.qty_milli)::bigint AS "qty_milli!",
+                  (greatest(sum(m.qty_milli), 0) * max(p.cost_cents) / max(p.content_milli))::bigint AS "value_cents!"
+           FROM stock_movements m
+           JOIN products p ON p.id = m.product_id AND p.deleted_at IS NULL
+           JOIN units un ON un.id = m.unit_id
+           WHERE (m.lot <> '' OR m.expires_on IS NOT NULL) AND ($1::uuid IS NULL OR m.unit_id = $1)
+           GROUP BY m.unit_id, un.name, m.product_id, p.name, p.measure, m.lot, m.expires_on
+           HAVING sum(m.qty_milli) > 0
+           ORDER BY m.expires_on NULLS LAST, p.name, m.lot"#,
+        unit
+    )
+    .fetch_all(tx.conn())
+    .await?)
 }
 
 /// Trava o saldo de um produto na unidade até o fim da transação.

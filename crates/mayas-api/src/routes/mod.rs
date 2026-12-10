@@ -23,6 +23,7 @@ pub mod seed;
 pub mod settings;
 pub mod status;
 pub mod stock;
+pub mod stock_ops;
 pub mod subscription;
 pub mod team;
 
@@ -241,6 +242,7 @@ pub fn router() -> Router<AppState> {
         )
         // Comandas
         .route("/orders", get(orders::list).post(orders::create))
+        .route("/orders/quick", post(orders::quick_sale))
         .route(
             "/orders/from-appointment/{id}",
             post(orders::from_appointment),
@@ -365,6 +367,42 @@ pub fn router() -> Router<AppState> {
         .route("/stock/movements", get(stock::movements))
         .route("/stock/adjustments", post(stock::adjust))
         .route("/stock/transfers", post(stock::transfer))
+        .route("/stock/lots", get(stock_ops::lots))
+        .route(
+            "/stock/requests",
+            get(stock_ops::requests).post(stock_ops::create_request),
+        )
+        .route(
+            "/stock/requests/{id}/status",
+            post(stock_ops::request_status),
+        )
+        .route(
+            "/stock/inventories",
+            get(stock_ops::inventories).post(stock_ops::start_inventory),
+        )
+        .route("/stock/inventories/{id}", get(stock_ops::inventory))
+        .route(
+            "/stock/inventories/{id}/items/{product}",
+            put(stock_ops::count_item),
+        )
+        .route(
+            "/stock/inventories/{id}/close",
+            post(stock_ops::close_inventory),
+        )
+        .route(
+            "/stock/inventories/{id}/cancel",
+            post(stock_ops::cancel_inventory),
+        )
+        .route(
+            "/stock/nfe/preview",
+            post(stock_ops::nfe_preview)
+                .layer(axum::extract::DefaultBodyLimit::max(3 * 1024 * 1024)),
+        )
+        .route(
+            "/stock/nfe/import",
+            post(stock_ops::nfe_import)
+                .layer(axum::extract::DefaultBodyLimit::max(3 * 1024 * 1024)),
+        )
         .route(
             "/stock/suppliers",
             get(stock::suppliers).post(stock::create_supplier),

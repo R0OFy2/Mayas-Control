@@ -202,6 +202,12 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha na segmentação RFM"),
                 }
+                // Validades e estoque mínimo (ES-02).
+                match mayas_api::jobs::stock_alerts_all(&pool).await {
+                    Ok(n) if n > 0 => tracing::info!(avisos = n, "avisos de estoque"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha nos avisos de estoque"),
+                }
                 // Assinatura: faturas, avisos, carência e modo leitura (CF-04, CF-05).
                 if let Err(e) = mayas_api::jobs::billing_all(&pool, &prices, billing.as_ref()).await
                 {
