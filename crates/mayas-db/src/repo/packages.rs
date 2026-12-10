@@ -203,6 +203,7 @@ pub struct ClientPackage {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PackageFilter {
     pub client_id: Option<Uuid>,
     /// `active`, `expiring`, `expired`, `exhausted`, `cancelled`.

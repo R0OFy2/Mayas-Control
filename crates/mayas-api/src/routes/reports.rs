@@ -22,6 +22,7 @@ use crate::extract::{Json, Query};
 use crate::{ApiError, ApiResult};
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PeriodQuery {
     #[serde(default, with = "mayas_db::fmt::date_opt")]
     #[param(value_type = Option<String>)]
@@ -185,6 +186,7 @@ pub async fn finance(mut ctx: Ctx, Query(q): Query<PeriodQuery>) -> ApiResult<Js
 // ---- Agendamentos (RL-03) ----
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ApptQuery {
     #[serde(default, with = "mayas_db::fmt::date_opt")]
     #[param(value_type = Option<String>)]
@@ -356,6 +358,7 @@ async fn occupancy(
 // ---- Clientes (RL-04) ----
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ClientsQuery {
     /// birthdays, inactive, debtors, returning ou ranking.
     pub kind: String,

@@ -16,9 +16,12 @@ use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, header};
 use mayas_db::TenantTx;
-use mayas_db::repo::{access_profiles, audit, professionals, sessions, tenants, users};
-use mayas_domain::access::{Action, Grants, Module, Scope, tenant_can_write};
+use mayas_db::repo::{
+    access_profiles, audit, integrations, professionals, sessions, tenants, users,
+};
+use mayas_domain::access::{Action, Grants, Module, PermissionMatrix, Scope, tenant_can_write};
 use mayas_domain::account::TenantStatus;
+use mayas_domain::people::Role;
 use mayas_domain::{ProfessionalId, TenantId, UserId};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -179,6 +182,8 @@ pub struct Ctx {
     pub tenant_status: TenantStatus,
     /// Profissional ligado ao usuário (escopo "somente os seus").
     pub professional_id: Option<ProfessionalId>,
+    /// Chave de API usada, quando a requisição não vem de uma sessão.
+    pub api_key_id: Option<Uuid>,
     pub state: AppState,
 }
 
@@ -275,6 +280,17 @@ impl FromRequestParts<AppState> for Ctx {
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, ApiError> {
         let token = token_from_headers(&parts.headers).ok_or(ApiError::Unauthorized)?;
+        if token.starts_with(mayas_domain::integration::KEY_PREFIX) {
+            // Senha, sessões e preferências são da pessoa, não da integração.
+            let path = parts.uri.path().trim_start_matches("/api");
+            if ["/auth", "/me", "/subscription", "/integrations"]
+                .iter()
+                .any(|p| path.starts_with(p))
+            {
+                return Err(ApiError::Forbidden);
+            }
+            return Self::from_api_key(&token, state).await;
+        }
         let session = sessions::resolve(&state.pool, &token_hash(&token))
             .await?
             .ok_or(ApiError::Unauthorized)?;
@@ -301,6 +317,68 @@ impl FromRequestParts<AppState> for Ctx {
             grants,
             tenant_status: tenant.status,
             professional_id,
+            api_key_id: None,
+            state: state.clone(),
+        })
+    }
+}
+
+impl Ctx {
+    /// Integração por chave de API (PL-02): age em nome de quem criou a
+    /// chave, com as permissões da chave. Nunca é proprietário.
+    async fn from_api_key(token: &str, state: &AppState) -> Result<Self, ApiError> {
+        let (tenant_id, key_id) = integrations::key_by_hash(&state.pool, &token_hash(token))
+            .await?
+            .ok_or(ApiError::Unauthorized)?;
+        let bucket = key_id.to_string();
+        if state.api_limiter.is_blocked(&bucket) {
+            return Err(ApiError::TooManyRequests);
+        }
+        state.api_limiter.fail(&bucket);
+        let mut tx = TenantTx::begin(&state.pool, tenant_id.into()).await?;
+        let key = integrations::use_key(&mut tx, key_id)
+            .await?
+            .ok_or(ApiError::Unauthorized)?;
+        let user = users::get(&mut tx, key.created_by.into())
+            .await?
+            .filter(|u| u.active)
+            .ok_or(ApiError::Unauthorized)?;
+        let tenant = tenants::current(&mut tx)
+            .await?
+            .ok_or(ApiError::Unauthorized)?;
+        let matrix: PermissionMatrix =
+            serde_json::from_value(key.permissions).map_err(|_| ApiError::Unauthorized)?;
+        // Uma chave nunca pode mais do que quem a criou.
+        let creator = {
+            let profile = match user.access_profile_id {
+                Some(id) => access_profiles::get(&mut tx, id).await?.map(|p| p.matrix.0),
+                None => None,
+            };
+            Grants::resolve(user.role, profile, user.permissions_override.clone())
+        };
+        let mut allowed = PermissionMatrix::new();
+        for module in Module::ALL {
+            let actions: Vec<Action> = matrix
+                .actions(module)
+                .into_iter()
+                .filter(|a| creator.allows(module, *a))
+                .collect();
+            allowed.set(module, &actions);
+        }
+        let role = if user.role == Role::Owner {
+            Role::Manager
+        } else {
+            user.role
+        };
+        integrations::act_as_key(&mut tx, key_id).await?;
+        Ok(Self {
+            tx,
+            session_id: Uuid::nil(),
+            user,
+            grants: Grants::resolve(role, Some(allowed), None),
+            tenant_status: tenant.status,
+            professional_id: None,
+            api_key_id: Some(key_id),
             state: state.clone(),
         })
     }

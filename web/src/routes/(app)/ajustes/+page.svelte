@@ -14,7 +14,8 @@
 		]],
 		['Equipe e acesso', [
 			{ href: '/ajustes/acessos', icon: 'lock', label: 'Acessos ao sistema', value: '', show: session.can('team', 'view_all') },
-			{ href: '/ajustes/perfis', icon: 'shield', label: 'Perfis de acesso', value: '', show: session.me?.is_owner }
+			{ href: '/ajustes/perfis', icon: 'shield', label: 'Perfis de acesso', value: '', show: session.me?.is_owner },
+			{ href: '/ajustes/integracoes', icon: 'link', label: 'Integrações e exportação de dados', value: '', show: session.me?.is_owner }
 		]],
 		['Você', [
 			{ href: '/ajustes/notificacoes', icon: 'bell', label: 'Notificações', value: '', show: true },

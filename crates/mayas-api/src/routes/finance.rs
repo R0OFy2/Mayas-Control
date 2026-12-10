@@ -137,6 +137,7 @@ pub async fn delete_account(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Sta
 // ---- Formas de pagamento ----
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct MethodQuery {
     /// Inclui as inativas (tela de configuração).
     #[serde(default)]
@@ -898,6 +899,7 @@ pub async fn unsettle(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<Entr
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ScopeQuery {
     /// `following` cancela também os próximos da recorrência.
     pub scope: Option<String>,
@@ -1129,6 +1131,7 @@ pub async fn transfer(
 }
 
 #[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PeriodQuery {
     #[serde(default, with = "mayas_db::fmt::date_opt")]
     #[param(value_type = Option<String>)]

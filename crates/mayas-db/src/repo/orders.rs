@@ -66,6 +66,7 @@ pub struct Order {
 }
 
 #[derive(Debug, Clone, Default, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct OrderFilter {
     /// `open`, `billed` ou `cancelled`.
     pub status: Option<String>,

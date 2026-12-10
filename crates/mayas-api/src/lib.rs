@@ -14,6 +14,7 @@ mod routes;
 
 /// Rotinas de fundo chamadas pelo servidor.
 pub mod jobs {
+    pub use crate::integrations::webhooks::{deliver as webhooks, deliver_all as webhooks_all};
     pub use crate::routes::automations::{run, run_all};
     pub use crate::routes::booking::expire_all as expire_deposits;
     pub use crate::routes::finance::auto_settle_all;
@@ -85,11 +86,14 @@ pub struct AppState {
     pub version: &'static str,
     pub config: Arc<ApiConfig>,
     pub login_limiter: Arc<auth::Limiter>,
+    /// Limite de requisições por chave de API (600 por minuto).
+    pub api_limiter: Arc<auth::Limiter>,
     pub storage: storage::Storage,
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
     pub card: Arc<dyn integrations::card::CardProvider>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
+    pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
 }
 
 impl AppState {
@@ -103,8 +107,10 @@ impl AppState {
             pix: Arc::new(integrations::pix::SimulatedPix),
             card: Arc::new(integrations::card::SimulatedCard),
             billing: Arc::new(integrations::billing::SimulatedBilling),
+            webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
+            api_limiter: Arc::new(auth::Limiter::new(600, Duration::from_secs(60))),
         }
     }
 }

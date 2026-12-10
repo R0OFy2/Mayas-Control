@@ -17,6 +17,7 @@ pub mod clients;
 pub mod commission;
 pub mod finance;
 pub mod id;
+pub mod integration;
 pub mod money;
 pub mod package;
 pub mod people;

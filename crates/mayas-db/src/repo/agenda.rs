@@ -120,6 +120,7 @@ pub struct AgendaItem {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AgendaQuery {
     /// Primeiro dia (AAAA-MM-DD).
     #[serde(default, with = "crate::fmt::date_opt")]

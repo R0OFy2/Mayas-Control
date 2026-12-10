@@ -4,16 +4,17 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    health, me, orders, packages, promotions, reports, reviews, settings, stock, subscription,
-    team,
+    health, integrations, me, orders, packages, promotions, reports, reviews, settings, stock,
+    subscription, team,
 };
 
 #[derive(OpenApi)]
 #[openapi(
     info(
         title = "Mayas Control API",
-        description = "API REST do Mayas Control. Autentique com o cookie de sessão ou `Authorization: Bearer <token>`."
+        description = "API REST do Mayas Control. Integrações autenticam com `Authorization: Bearer mk_...` (chave criada em Configurações > Integrações); o app usa o cookie de sessão."
     ),
+    modifiers(&Security),
     paths(
         health::health,
         auth::signup,
@@ -219,6 +220,19 @@ use crate::routes::{
         subscription::reactivate,
         subscription::pay,
         subscription::webhook,
+        integrations::get,
+        integrations::create_key,
+        integrations::revoke_key,
+        integrations::create_endpoint,
+        integrations::update_endpoint,
+        integrations::delete_endpoint,
+        integrations::reveal_secret,
+        integrations::rotate_secret,
+        integrations::test_endpoint,
+        integrations::deliveries,
+        integrations::retry,
+        integrations::export,
+        integrations::events,
         automations::list,
         automations::update,
         automations::run_now,
@@ -255,3 +269,24 @@ use crate::routes::{
     components(schemas(health::Health))
 )]
 pub struct ApiDoc;
+
+/// Esquema de autenticação por chave de API (PL-02).
+struct Security;
+
+impl utoipa::Modify for Security {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        use utoipa::openapi::security::{
+            Http, HttpAuthScheme, SecurityRequirement, SecurityScheme,
+        };
+        if let Some(c) = openapi.components.as_mut() {
+            c.add_security_scheme(
+                "chave",
+                SecurityScheme::Http(Http::new(HttpAuthScheme::Bearer)),
+            );
+        }
+        openapi.security = Some(vec![SecurityRequirement::new(
+            "chave",
+            Vec::<String>::new(),
+        )]);
+    }
+}

@@ -66,6 +66,7 @@ async fn check_category(ctx: &mut Ctx, id: Option<Uuid>, kind: &str) -> ApiResul
 // ---- Categorias ----
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct KindQuery {
     /// `service` ou `product`.
     pub kind: Option<String>,
@@ -472,6 +473,7 @@ async fn service_detail(ctx: &mut Ctx, id: Uuid, fee_bp: i32) -> ApiResult<Servi
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct FeeQuery {
     /// Taxa média do meio de pagamento para simular a margem, em pontos-base.
     pub fee_bp: Option<i32>,

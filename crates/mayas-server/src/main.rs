@@ -96,6 +96,20 @@ pub(crate) async fn serve(
             }
         });
     }
+    // Webhooks de saída (PL-02): entrega e reenvio a cada 30 s.
+    {
+        let pool = state.pool.clone();
+        let sender = state.webhooks.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(30));
+            loop {
+                tick.tick().await;
+                if let Err(e) = mayas_api::jobs::webhooks_all(&pool, sender.as_ref()).await {
+                    tracing::warn!(error = %e, "falha ao entregar webhooks");
+                }
+            }
+        });
+    }
     // Baixa automática dos recebíveis vencidos (cartões), aviso de pacotes e
     // automações de mensagens (lembretes, aniversário...): de hora em hora.
     {

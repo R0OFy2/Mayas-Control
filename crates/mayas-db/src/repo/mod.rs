@@ -11,6 +11,7 @@ pub mod catalog;
 pub mod clients;
 pub mod commissions;
 pub mod finance;
+pub mod integrations;
 pub mod notifications;
 pub mod orders;
 pub mod packages;

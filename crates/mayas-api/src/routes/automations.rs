@@ -718,6 +718,7 @@ pub async fn settings(
 // ---- Webhook de status do WhatsApp Cloud API ----
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct VerifyQuery {
     #[serde(rename = "hub.mode")]
     pub mode: Option<String>,

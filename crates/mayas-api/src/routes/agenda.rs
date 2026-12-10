@@ -972,6 +972,7 @@ pub async fn set_status(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct SeriesQuery {
     /// Exclui também as ocorrências seguintes da recorrência.
     pub series: Option<bool>,
@@ -1135,6 +1136,7 @@ pub async fn delete_block(
 // ---- Disponibilidade (AG-06) ----
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AvailabilityQuery {
     #[serde(with = "mayas_db::fmt::date")]
     #[param(value_type = String)]

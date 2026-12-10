@@ -36,6 +36,7 @@ pub struct TemplateDetail {
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TemplateQuery {
     /// Inclui os inativos.
     #[serde(default)]
@@ -292,6 +293,7 @@ pub async fn get(mut ctx: Ctx, Path(id): Path<Uuid>) -> ApiResult<Json<PackageDe
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AvailableQuery {
     pub client_id: Uuid,
 }

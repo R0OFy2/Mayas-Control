@@ -33,6 +33,7 @@ pub struct Review {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ReviewFilter {
     #[serde(default, with = "crate::fmt::date_opt")]
     #[param(value_type = Option<String>)]

@@ -87,6 +87,7 @@ impl ClientFields {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ClientFilter {
     /// Nome, apelido, e-mail, CPF ou final do telefone.
     pub q: Option<String>,

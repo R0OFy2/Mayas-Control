@@ -68,6 +68,8 @@ pub struct AuditEntry {
     pub id: Uuid,
     pub actor_id: Option<Uuid>,
     pub actor_name: Option<String>,
+    /// Nome da chave de API, quando a ação veio de uma integração.
+    pub api_key_name: Option<String>,
     pub action: String,
     pub entity_type: String,
     pub entity_id: Option<Uuid>,
@@ -80,6 +82,7 @@ pub struct AuditEntry {
 }
 
 #[derive(Debug, Clone, Default, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AuditFilter {
     pub entity_type: Option<String>,
     pub entity_id: Option<Uuid>,
@@ -105,9 +108,10 @@ pub async fn search(tx: &mut TenantTx, f: &AuditFilter) -> DbResult<Vec<AuditEnt
             .map(|s| format!("%{}%", s.replace('%', "\\%").replace('_', "\\_")));
     Ok(sqlx::query_as!(
         AuditEntry,
-        r#"SELECT e.id, e.actor_id, u.full_name AS "actor_name?", e.action, e.entity_type, e.entity_id,
-                  e.before, e.after, e.occurred_at
+        r#"SELECT e.id, e.actor_id, u.full_name AS "actor_name?", k.name AS "api_key_name?",
+                  e.action, e.entity_type, e.entity_id, e.before, e.after, e.occurred_at
            FROM audit_events e LEFT JOIN users u ON u.id = e.actor_id
+                LEFT JOIN api_keys k ON k.id = e.api_key_id
            WHERE ($1::text IS NULL OR e.entity_type = $1)
              AND ($2::uuid IS NULL OR e.entity_id = $2)
              AND ($3::uuid IS NULL OR e.actor_id = $3)

@@ -257,6 +257,7 @@ pub async fn photo(
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct SlotsQuery {
     #[serde(with = "mayas_db::fmt::date")]
     #[param(value_type = String)]

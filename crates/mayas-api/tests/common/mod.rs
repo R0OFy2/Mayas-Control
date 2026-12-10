@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use axum::body::Body;
-use axum::http::{Method, Request, StatusCode, header};
+use axum::http::{HeaderMap, Method, Request, StatusCode, header};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -70,10 +70,40 @@ impl TestApp {
 
     pub fn with_config(pool: PgPool, config: mayas_api::ApiConfig) -> Self {
         let state = mayas_api::AppState::new(pool.clone(), "test", config);
+        Self::with_state(state)
+    }
+
+    pub fn with_state(state: mayas_api::AppState) -> Self {
         Self {
+            pool: state.pool.clone(),
             router: mayas_api::router(state),
-            pool,
         }
+    }
+
+    /// Resposta binária (arquivos).
+    pub async fn bytes(
+        &self,
+        method: Method,
+        uri: &str,
+        token: &str,
+    ) -> (StatusCode, HeaderMap, Vec<u8>) {
+        let req = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::AUTHORIZATION, format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        let resp = self.router.clone().oneshot(req).await.unwrap();
+        let status = resp.status();
+        let headers = resp.headers().clone();
+        let bytes = resp
+            .into_body()
+            .collect()
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec();
+        (status, headers, bytes)
     }
 
     pub async fn call(

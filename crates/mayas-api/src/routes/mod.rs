@@ -9,6 +9,7 @@ pub mod clients;
 pub mod commissions;
 pub mod finance;
 pub mod health;
+pub mod integrations;
 pub mod me;
 pub mod orders;
 pub mod packages;
@@ -406,6 +407,32 @@ pub fn router() -> Router<AppState> {
         .route("/subscription/reactivate", post(subscription::reactivate))
         .route("/subscription/invoices/{id}/pay", post(subscription::pay))
         .route("/public/billing/webhook", post(subscription::webhook))
+        .route("/integrations", get(integrations::get))
+        .route("/integrations/keys", post(integrations::create_key))
+        .route("/integrations/keys/{id}", delete(integrations::revoke_key))
+        .route(
+            "/integrations/webhooks",
+            post(integrations::create_endpoint),
+        )
+        .route(
+            "/integrations/webhooks/{id}",
+            put(integrations::update_endpoint).delete(integrations::delete_endpoint),
+        )
+        .route(
+            "/integrations/webhooks/{id}/secret",
+            get(integrations::reveal_secret).post(integrations::rotate_secret),
+        )
+        .route(
+            "/integrations/webhooks/{id}/test",
+            post(integrations::test_endpoint),
+        )
+        .route("/integrations/deliveries", get(integrations::deliveries))
+        .route(
+            "/integrations/deliveries/{id}/retry",
+            post(integrations::retry),
+        )
+        .route("/integrations/export", post(integrations::export))
+        .route("/public/webhook-events", get(integrations::events))
         // Pacotes
         .route(
             "/packages/templates",

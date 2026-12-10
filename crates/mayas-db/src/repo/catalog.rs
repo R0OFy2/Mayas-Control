@@ -389,6 +389,7 @@ impl Default for ServiceFields {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct CatalogFilter {
     /// Parte do nome.
     pub q: Option<String>,

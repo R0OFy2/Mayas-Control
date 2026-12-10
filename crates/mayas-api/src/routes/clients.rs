@@ -639,6 +639,7 @@ pub async fn update_sheet(
 // ---- Carteiras ----
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LedgerQuery {
     pub wallet: Option<String>,
 }

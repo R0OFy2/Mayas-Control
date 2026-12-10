@@ -531,6 +531,7 @@ pub struct Entry {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct EntryFilter {
     /// `in` ou `out`.
     pub direction: Option<String>,

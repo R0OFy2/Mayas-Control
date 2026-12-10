@@ -547,6 +547,7 @@ pub struct Message {
 }
 
 #[derive(Debug, Clone, Default, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct MessageFilter {
     pub status: Option<String>,
     pub kind: Option<String>,

@@ -339,6 +339,8 @@ const GLOBAL_TABLES: &[&str] = &[
     "message_directory",
     // Retorno do gateway de cobrança da assinatura: referência → salão.
     "billing_directory",
+    // Chave de API chega sem sessão: hash da chave → salão.
+    "api_key_directory",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]
