@@ -337,6 +337,8 @@ const GLOBAL_TABLES: &[&str] = &[
     "pix_directory",
     // Aviso de status do WhatsApp/SMS chega sem sessão: id do provedor → salão.
     "message_directory",
+    // Retorno do gateway de cobrança da assinatura: referência → salão.
+    "billing_directory",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]

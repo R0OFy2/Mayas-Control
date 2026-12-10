@@ -93,7 +93,7 @@
 		</aside>
 		<main>
 			{#if status === 'past_due'}
-				<div class="banner warn" role="status"><Icon name="alert" />Assinatura em atraso: a agenda continua funcionando; o resto fica só leitura até o pagamento. <a href="/ajustes/assinatura">Regularizar</a></div>
+				<div class="banner warn" role="status"><Icon name="alert" />Assinatura em atraso: agenda, clientes e configurações continuam funcionando; o resto fica só leitura até o pagamento. <a href="/ajustes/assinatura">Regularizar</a></div>
 			{:else if status === 'read_only' || status === 'cancelled'}
 				<div class="banner err" role="status"><Icon name="lock" />Conta em modo leitura. Seus dados estão guardados. <a href="/ajustes/assinatura">Reativar</a></div>
 			{:else if status === 'trial' && trialDays !== null}

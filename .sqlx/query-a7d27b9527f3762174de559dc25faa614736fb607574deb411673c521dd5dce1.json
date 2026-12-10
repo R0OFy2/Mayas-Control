@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO subscriptions (tenant_id, id, plan, status, price_cents, current_period_start, current_period_end, billing_day)\n           VALUES ($1, $2, $3, 'trialing', 0, $4, $5, $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a7d27b9527f3762174de559dc25faa614736fb607574deb411673c521dd5dce1"
+}

@@ -9,6 +9,7 @@ pub mod access;
 pub mod account;
 pub mod agenda;
 pub mod automation;
+pub mod billing;
 pub mod booking;
 pub mod br;
 pub mod catalog;

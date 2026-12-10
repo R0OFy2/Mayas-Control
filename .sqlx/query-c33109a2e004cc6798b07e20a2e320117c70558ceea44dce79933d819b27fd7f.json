@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscription_invoices SET refunded_cents = refunded_cents + $2,\n                      status = CASE WHEN refunded_cents + $2 >= amount_cents THEN 'refunded' ELSE status END\n               WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c33109a2e004cc6798b07e20a2e320117c70558ceea44dce79933d819b27fd7f"
+}

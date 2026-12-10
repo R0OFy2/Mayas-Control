@@ -60,6 +60,12 @@ impl Config {
                 whatsapp_verify_token: std::env::var("WHATSAPP_VERIFY_TOKEN")
                     .ok()
                     .filter(|v| !v.is_empty()),
+                plan_prices: std::env::var("PLAN_PRICES")
+                    .map(|v| mayas_api::Prices::parse(&v))
+                    .unwrap_or_default(),
+                billing_webhook_token: std::env::var("BILLING_WEBHOOK_TOKEN")
+                    .ok()
+                    .filter(|v| v.len() >= 16),
             },
             log_dir,
         })

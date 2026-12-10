@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscription_invoices SET provider_ref = $2, pay_url = $3, pix_payload = $4 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "26d70fc1b483af3f131f8fccebeb16cc2d8b9cc42439555b0426e2b01dcef746"
+}

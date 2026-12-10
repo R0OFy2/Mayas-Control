@@ -101,6 +101,8 @@ pub(crate) async fn serve(
     {
         let pool = state.pool.clone();
         let domain = state.config.public_domain.clone();
+        let prices = state.config.plan_prices;
+        let billing = state.billing.clone();
         tokio::spawn(async move {
             // A cada 15 min: o lembrete sai perto do prazo e as diárias na hora escolhida.
             let mut tick = tokio::time::interval(std::time::Duration::from_secs(900));
@@ -130,6 +132,11 @@ pub(crate) async fn serve(
                     Ok(n) if n > 0 => tracing::info!(mensagens = n, "automações enfileiradas"),
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha nas automações"),
+                }
+                // Assinatura: faturas, avisos, carência e modo leitura (CF-04, CF-05).
+                if let Err(e) = mayas_api::jobs::billing_all(&pool, &prices, billing.as_ref()).await
+                {
+                    tracing::warn!(error = %e, "falha na rotina de cobrança da assinatura");
                 }
             }
         });

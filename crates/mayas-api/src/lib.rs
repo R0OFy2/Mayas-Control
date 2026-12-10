@@ -18,6 +18,7 @@ pub mod jobs {
     pub use crate::routes::booking::expire_all as expire_deposits;
     pub use crate::routes::finance::auto_settle_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
+    pub use crate::routes::subscription::{run as billing, run_all as billing_all};
 }
 pub mod storage;
 
@@ -33,6 +34,7 @@ use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
 pub use error::{ApiError, ApiResult};
+pub use mayas_domain::billing::Prices;
 pub use openapi::ApiDoc;
 
 /// Configuração da API lida pelo binário.
@@ -54,6 +56,10 @@ pub struct ApiConfig {
     pub whatsapp_app_secret: Option<String>,
     /// Texto combinado com a Meta para validar a URL do webhook.
     pub whatsapp_verify_token: Option<String>,
+    /// Preços mensais dos planos (env `PLAN_PRICES`, ex.: "solo=4990,equipe=9990").
+    pub plan_prices: mayas_domain::billing::Prices,
+    /// Segredo do retorno do gateway de cobrança (`x-webhook-token`).
+    pub billing_webhook_token: Option<String>,
 }
 
 impl Default for ApiConfig {
@@ -66,6 +72,8 @@ impl Default for ApiConfig {
             pix_webhook_token: None,
             whatsapp_app_secret: None,
             whatsapp_verify_token: None,
+            plan_prices: mayas_domain::billing::Prices::default(),
+            billing_webhook_token: None,
         }
     }
 }
@@ -81,6 +89,7 @@ pub struct AppState {
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
     pub card: Arc<dyn integrations::card::CardProvider>,
+    pub billing: Arc<dyn integrations::billing::BillingGateway>,
 }
 
 impl AppState {
@@ -93,6 +102,7 @@ impl AppState {
             messenger: Arc::new(integrations::messaging::SimulatedMessenger),
             pix: Arc::new(integrations::pix::SimulatedPix),
             card: Arc::new(integrations::card::SimulatedCard),
+            billing: Arc::new(integrations::billing::SimulatedBilling),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
         }

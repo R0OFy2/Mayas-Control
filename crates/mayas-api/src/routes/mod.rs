@@ -18,6 +18,7 @@ pub mod reviews;
 pub mod seed;
 pub mod settings;
 pub mod stock;
+pub mod subscription;
 pub mod team;
 
 use axum::Router;
@@ -398,6 +399,13 @@ pub fn router() -> Router<AppState> {
         .route("/reports/appointments", get(reports::appointments))
         .route("/reports/clients", get(reports::clients))
         .route("/reports/export", post(reports::export))
+        .route("/subscription", get(subscription::get))
+        .route("/subscription/billing-day", put(subscription::set_day))
+        .route("/subscription/plan", put(subscription::set_plan))
+        .route("/subscription/cancel", post(subscription::cancel))
+        .route("/subscription/reactivate", post(subscription::reactivate))
+        .route("/subscription/invoices/{id}/pay", post(subscription::pay))
+        .route("/public/billing/webhook", post(subscription::webhook))
         // Pacotes
         .route(
             "/packages/templates",
