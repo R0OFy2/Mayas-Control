@@ -1,0 +1,131 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.name, p.description, p.price_cents, p.items AS \"items: Json<Vec<PlanItem>>\",\n                  p.service_discount_bp, p.product_discount_bp, p.active,\n                  (SELECT count(*) FROM memberships m WHERE m.plan_id = p.id AND m.status <> 'cancelled') AS \"members!\",\n                  p.version\n           FROM membership_plans p WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "items: Json<Vec<PlanItem>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "items"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "service_discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "service_discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "product_discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "product_discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "members!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "membership_plans",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false
+    ]
+  },
+  "hash": "b0d4c522f593a34d915a4f52356859de34b475e4458a3d5677698fe828a3b4cd"
+}

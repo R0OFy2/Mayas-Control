@@ -1,0 +1,280 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.client_id, c.full_name AS client_name, c.phone AS client_phone, m.plan_id, m.name,\n                      m.price_cents, m.items AS \"items: Json<Vec<PlanItem>>\", m.service_discount_bp,\n                      m.product_discount_bp, m.status, m.method, m.card_token, m.card_last4, m.anchor_day,\n                      m.period_from, m.period_to, m.cancel_at_period_end, m.cancelled_at, m.cancel_reason,\n                      m.created_at, m.version\n               FROM memberships m JOIN clients c ON c.id = m.client_id WHERE m.client_id = $1 ORDER BY (m.status = 'cancelled'), m.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "client_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plan_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "plan_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "items: Json<Vec<PlanItem>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "items"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "service_discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "service_discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "product_discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "product_discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "method",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "method"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "card_token",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "card_token"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "card_last4",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "card_last4"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "anchor_day",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "anchor_day"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "period_from",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "period_from"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "period_to",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "period_to"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "cancel_at_period_end",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "cancel_at_period_end"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "cancelled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "cancelled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "477291739daef81da401f0629adc5e1852ea3bf2e65badc11468f41a6beb1ae4"
+}

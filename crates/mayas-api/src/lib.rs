@@ -22,6 +22,7 @@ pub mod jobs {
     pub use crate::routes::fiscal::retry_all as fiscal_retry_all;
     pub use crate::routes::gallery::rfm_all;
     pub use crate::routes::goals::{evaluate as goals, evaluate_all as goals_all};
+    pub use crate::routes::memberships::{run as memberships, run_all as memberships_all};
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
     pub use crate::routes::partners::{
         warn_expiring as contracts_expiring, warn_expiring_all as contracts_expiring_all,
@@ -109,6 +110,8 @@ pub struct AppState {
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
     pub card: Arc<dyn integrations::card::CardProvider>,
+    /// Cartão salvo das assinaturas de clientes (PC-04).
+    pub recurring: Arc<dyn integrations::recurring::RecurringCard>,
     pub fiscal: Arc<dyn integrations::fiscal::FiscalProvider>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
@@ -128,6 +131,7 @@ impl AppState {
             messenger: Arc::new(integrations::messaging::SimulatedMessenger),
             pix: Arc::new(integrations::pix::SimulatedPix),
             card: Arc::new(integrations::card::SimulatedCard),
+            recurring: Arc::new(integrations::recurring::SimulatedRecurring),
             fiscal: Arc::new(integrations::fiscal::SimulatedFiscal),
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),

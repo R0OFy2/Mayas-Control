@@ -168,7 +168,7 @@ export type Order = {
 };
 export type OrderItem = {
 	id: string; order_id: string; kind: 'service' | 'product' | 'package'; service_id: string | null; product_id: string | null; description: string;
-	package_template_id: string | null; package_item_id: string | null; package_name: string | null;
+	package_template_id: string | null; package_item_id: string | null; package_name: string | null; membership_id: string | null; membership_name: string | null;
 	promotion_id: string | null; promotion_name: string | null;
 	professional_id: string | null; professional_name: string | null; assistant_id: string | null; assistant_name: string | null;
 	qty_milli: number; unit_price_cents: number; discount_cents: number; courtesy: boolean; appointment_item_id: string | null;
@@ -606,3 +606,27 @@ export type SupportLink = { label: string; href: string };
 export type SupportMessage = { id: string; author: 'user' | 'assistant' | 'staff' | 'system'; staff_name: string | null; body: string; links: SupportLink[]; created_at: string };
 export type SupportConversation = { id: string; tenant_id: string; user_id: string; status: 'bot' | 'waiting' | 'staff' | 'closed'; page: string; context: Record<string, unknown>; handed_off_at: string | null; staff_id: string | null; closed_at: string | null; last_message_at: string; unread_user: boolean; created_at: string };
 export type SupportView = { conversation: SupportConversation | null; messages: SupportMessage[]; greeting: string; simulated: boolean; hours: string };
+
+// Assinaturas recorrentes de clientes (PC-04).
+export type PlanItem = { service_id: string; qty: number };
+export type MembershipPlan = {
+	id: string; name: string; description: string; price_cents: number; items: PlanItem[]; service_discount_bp: number; product_discount_bp: number;
+	active: boolean; members: number; version: number;
+};
+export type MembershipStatus = 'pending' | 'active' | 'past_due' | 'cancelled';
+export type Membership = {
+	id: string; client_id: string; client_name: string; client_phone: string | null; plan_id: string; name: string; price_cents: number; items: PlanItem[];
+	service_discount_bp: number; product_discount_bp: number; status: MembershipStatus; method: 'pix' | 'card'; card_last4: string | null; anchor_day: number;
+	period_from: string | null; period_to: string | null; cancel_at_period_end: boolean; cancelled_at: string | null; cancel_reason: string | null; created_at: string; version: number;
+};
+export type MembershipInvoice = {
+	id: string; membership_id: string; period_from: string; period_to: string; amount_cents: number; method: 'pix' | 'card'; status: 'pending' | 'paid' | 'void';
+	attempts: number; next_attempt_at: string | null; last_error: string | null; pix_charge_id: string | null; paid_at: string | null; created_at: string;
+};
+export type MembershipUsage = { service_id: string; service_name: string; included: number; used: number };
+export type MembershipView = Membership & { usage: MembershipUsage[]; open_invoice: MembershipInvoice | null };
+export type MembershipDetail = MembershipView & { invoices: MembershipInvoice[] };
+export type MembershipList = {
+	items: Membership[]; numbers: { active: number; past_due: number; mrr_cents: number; paid_month_cents: number }; plans: MembershipPlan[];
+	pix_ready: boolean; card_simulated: boolean;
+};

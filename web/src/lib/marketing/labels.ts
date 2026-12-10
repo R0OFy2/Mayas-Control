@@ -14,6 +14,7 @@ export const KIND_LABEL: Record<string, string> = {
 	waitlist_offer: 'Vaga da lista de espera',
 	commission_receipt: 'Recibo de comissão',
 	booking: 'Reserva online',
+	membership: 'Assinatura',
 	inbox_reply: 'Resposta na conversa',
 	report: 'Relatório por e-mail',
 	deposit: 'Pedido de sinal'

@@ -23,6 +23,7 @@ pub mod goal;
 pub mod id;
 pub mod inbox;
 pub mod integration;
+pub mod membership;
 pub mod metrics;
 pub mod money;
 pub mod nfe;

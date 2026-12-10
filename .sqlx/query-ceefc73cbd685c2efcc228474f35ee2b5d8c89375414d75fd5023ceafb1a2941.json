@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE memberships SET status = 'cancelled', cancelled_at = now(), cancel_reason = $2\n         WHERE id = $1 AND status <> 'cancelled'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ceefc73cbd685c2efcc228474f35ee2b5d8c89375414d75fd5023ceafb1a2941"
+}

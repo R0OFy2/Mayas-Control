@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO memberships (tenant_id, id, client_id, plan_id, name, price_cents, items,\n                service_discount_bp, product_discount_bp, method, anchor_day, seller_id, created_by)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Jsonb",
+        "Int4",
+        "Int4",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a1e5035013d0d85d955e36a41e04bac9283d9aa92649664d5c6a3b4185a4d349"
+}

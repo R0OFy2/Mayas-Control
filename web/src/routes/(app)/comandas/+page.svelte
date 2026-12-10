@@ -197,7 +197,7 @@
 		return {
 			kind: it.kind, professional_id: it.professional_id, assistant_id: it.assistant_id, qty_milli: it.qty_milli,
 			unit_price_cents: it.unit_price_cents, discount_cents: it.discount_cents, courtesy: it.courtesy, description: it.description,
-			package_item_id: it.package_item_id, package_template_id: it.package_template_id
+			package_item_id: it.package_item_id, package_template_id: it.package_template_id, membership_id: it.membership_id
 		};
 	}
 	async function removeItem(it: OrderItem) {

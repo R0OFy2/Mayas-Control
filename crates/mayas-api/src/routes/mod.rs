@@ -19,6 +19,7 @@ pub mod health;
 pub mod inbox;
 pub mod integrations;
 pub mod me;
+pub mod memberships;
 pub mod noshow;
 pub mod orders;
 pub mod packages;
@@ -246,6 +247,10 @@ pub fn router() -> Router<AppState> {
                 .delete(reception::delete_link),
         )
         .route("/public/reception/{token}", get(reception::public_view))
+        .route(
+            "/public/membership/{token}",
+            get(memberships::public_get).post(memberships::public_post),
+        )
         .route(
             "/public/image-term/{token}",
             get(gallery::public_term).post(gallery::public_sign),
@@ -715,6 +720,20 @@ pub fn router() -> Router<AppState> {
             get(packages::templates).post(packages::create_template),
         )
         .route("/packages/templates/{id}", put(packages::update_template))
+        .route(
+            "/membership-plans",
+            get(memberships::list_plans).post(memberships::create_plan),
+        )
+        .route("/membership-plans/{id}", put(memberships::update_plan))
+        .route(
+            "/memberships",
+            get(memberships::list).post(memberships::sell),
+        )
+        .route("/memberships/{id}", get(memberships::get))
+        .route("/memberships/{id}/cancel", post(memberships::cancel))
+        .route("/memberships/{id}/resume", post(memberships::resume))
+        .route("/memberships/{id}/charge", post(memberships::charge_now))
+        .route("/clients/{id}/memberships", get(memberships::of_client))
         .route("/packages", get(packages::list))
         .route("/packages/available", get(packages::available))
         .route(

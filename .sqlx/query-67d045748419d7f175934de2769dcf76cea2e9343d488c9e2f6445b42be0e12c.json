@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE membership_invoices SET status = 'paid', paid_at = now(), method = $2, provider_ref = $3,\n                transaction_id = $4, next_attempt_at = NULL, attempts = attempts + 1\n         WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "67d045748419d7f175934de2769dcf76cea2e9343d488c9e2f6445b42be0e12c"
+}

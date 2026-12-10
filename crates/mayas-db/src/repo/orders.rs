@@ -236,6 +236,9 @@ pub struct OrderItem {
     /// Sessão de pacote usada neste serviço.
     pub package_item_id: Option<Uuid>,
     pub package_name: Option<String>,
+    /// Assinatura do cliente que cobre este serviço (PC-04).
+    pub membership_id: Option<Uuid>,
+    pub membership_name: Option<String>,
     /// Promoção automática que deu o desconto do item.
     pub promotion_id: Option<Uuid>,
     pub promotion_name: Option<String>,
@@ -255,6 +258,7 @@ pub async fn items(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderItem>> {
                   p.display_name AS "professional_name?", i.assistant_id, a.display_name AS "assistant_name?",
                   i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,
                   i.package_template_id, i.package_item_id, cp.name AS "package_name?",
+                  mu.membership_id AS "membership_id?", ms.name AS "membership_name?",
                   i.promotion_id, pr.name AS "promotion_name?", i.sort_order,
                   i.general_discount_cents, i.net_cents, i.cost_cents, i.cashback_cents, i.version
            FROM order_items i
@@ -263,6 +267,8 @@ pub async fn items(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderItem>> {
            LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id
            LEFT JOIN client_packages cp ON cp.id = cpi.package_id
            LEFT JOIN promotions pr ON pr.id = i.promotion_id
+           LEFT JOIN membership_uses mu ON mu.order_item_id = i.id
+           LEFT JOIN memberships ms ON ms.id = mu.membership_id
            WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at"#,
         order
     )

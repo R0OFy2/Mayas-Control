@@ -625,6 +625,58 @@ async fn catalog_names(tx: &mut TenantTx, ids: &[Uuid]) -> ApiResult<String> {
     Ok(names.join(" + "))
 }
 
+/// Cria uma cobrança Pix avulsa (sem comanda): (id, txid, vencimento).
+pub(crate) async fn new_pix_charge(
+    state: &AppState,
+    tx: &mut TenantTx,
+    amount_cents: i64,
+    expires_in_secs: i64,
+    prefix: &str,
+) -> ApiResult<(Uuid, String, OffsetDateTime)> {
+    let (method, key) = pix_method(tx)
+        .await?
+        .ok_or_else(|| ApiError::rule("Pix indisponível."))?;
+    let (salon, city): (String, Option<String>) =
+        sqlx::query_as("SELECT name, address->>'city' FROM tenants")
+            .fetch_one(tx.conn())
+            .await
+            .map_err(DbError::from)?;
+    let cid = Uuid::now_v7();
+    let txid: String = format!("{prefix}{}", cid.simple())
+        .chars()
+        .take(25)
+        .collect();
+    let created = state
+        .pix
+        .create(&crate::integrations::pix::ChargeRequest {
+            txid: &txid,
+            amount_cents,
+            key: &key,
+            merchant: &salon,
+            city: city.as_deref().unwrap_or("BRASIL"),
+            expires_in_secs,
+        })
+        .await
+        .map_err(|e| ApiError::rule(format!("O banco não gerou o Pix: {e}")))?;
+    let expires = OffsetDateTime::now_utc() + Duration::seconds(created.expires_in_secs);
+    pix::insert(
+        tx,
+        &pix::NewCharge {
+            id: cid,
+            txid: &txid,
+            order_id: None,
+            method_id: method,
+            amount_cents,
+            payload: &created.payload,
+            provider: state.pix.name(),
+            expires_at: expires,
+            created_by: None,
+        },
+    )
+    .await?;
+    Ok((cid, txid, expires))
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn create_deposit(
     state: &AppState,
@@ -640,45 +692,9 @@ pub(crate) async fn create_deposit(
     let hold = OffsetDateTime::now_utc() + Duration::minutes(i64::from(b.hold_min));
     match pay {
         Pay::Pix => {
-            let (method, key) = pix_method(tx)
-                .await?
-                .ok_or_else(|| ApiError::rule("Pix indisponível."))?;
-            let (salon, city): (String, Option<String>) =
-                sqlx::query_as("SELECT name, address->>'city' FROM tenants")
-                    .fetch_one(tx.conn())
-                    .await
-                    .map_err(DbError::from)?;
-            let cid = Uuid::now_v7();
-            let txid: String = format!("MR{}", cid.simple()).chars().take(25).collect();
-            let created = state
-                .pix
-                .create(&crate::integrations::pix::ChargeRequest {
-                    txid: &txid,
-                    amount_cents: due,
-                    key: &key,
-                    merchant: &salon,
-                    city: city.as_deref().unwrap_or("BRASIL"),
-                    expires_in_secs: i64::from(b.hold_min) * 60,
-                })
-                .await
-                .map_err(|e| ApiError::rule(format!("O banco não gerou o Pix: {e}")))?;
-            let expires =
-                (OffsetDateTime::now_utc() + Duration::seconds(created.expires_in_secs)).min(hold);
-            pix::insert(
-                tx,
-                &pix::NewCharge {
-                    id: cid,
-                    txid: &txid,
-                    order_id: None,
-                    method_id: method,
-                    amount_cents: due,
-                    payload: &created.payload,
-                    provider: state.pix.name(),
-                    expires_at: expires,
-                    created_by: None,
-                },
-            )
-            .await?;
+            let (cid, txid, expires) =
+                new_pix_charge(state, tx, due, i64::from(b.hold_min) * 60, "MR").await?;
+            let expires = expires.min(hold);
             repo::insert_deposit(
                 tx,
                 &NewDeposit {
@@ -820,7 +836,8 @@ pub(crate) async fn simulate_payment(
 /// Pix pago (webhook do banco ou simulação): se for sinal de reserva, liquida.
 pub(crate) async fn settle_pix(tx: &mut TenantTx, charge: Uuid) -> Result<bool, DbError> {
     let Some(d) = repo::deposit_by_charge(tx, charge).await? else {
-        return Ok(false);
+        // Mensalidade de assinatura (PC-04).
+        return crate::routes::memberships::settle_pix(tx, charge).await;
     };
     let ok = settle(tx, &d).await?;
     if ok {

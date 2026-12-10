@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE membership_plans SET name = $3, description = $4, price_cents = $5, items = $6,\n                service_discount_bp = $7, product_discount_bp = $8, active = $9\n         WHERE id = $1 AND version = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb",
+        "Int4",
+        "Int4",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e3ad0a3154d18613adfc33e9f448777f275ad6f3cfa065671180d3e010db33d1"
+}

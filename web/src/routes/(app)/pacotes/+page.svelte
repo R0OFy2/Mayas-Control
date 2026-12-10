@@ -16,8 +16,9 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Money from '#lib/ui/Money.svelte';
+	import MembershipsView from '#lib/packages/MembershipsView.svelte';
 
-	type View = 'vendidos' | 'modelos';
+	type View = 'vendidos' | 'modelos' | 'assinaturas';
 	type St = '' | 'active' | 'expiring' | 'expired' | 'exhausted' | 'cancelled';
 	const sp = page.url.searchParams;
 	let view = $state<View>((sp.get('visao') as View) || 'vendidos');
@@ -39,6 +40,7 @@
 	async function load() {
 		const my = ++seq;
 		try {
+			if (view === 'assinaturas') return;
 			if (view === 'vendidos') {
 				const v = await get<ClientPackage[]>(`/packages${qs({ status: st || null, q: q.trim() || null })}`);
 				if (my === seq) rows = v;
@@ -209,10 +211,10 @@
 	}
 </script>
 
-<Page title="Pacotes" subtitle={view === 'vendidos' && rows ? plural(rows.length, 'pacote', 'pacotes') : ''}>
+<Page title={view === 'assinaturas' ? 'Assinaturas' : 'Pacotes'} subtitle={view === 'vendidos' && rows ? plural(rows.length, 'pacote', 'pacotes') : view === 'assinaturas' ? 'Planos mensais com cobrança automática' : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['vendidos', 'Vendidos'], ['modelos', 'Modelos']]} />
+		<Seg label="Visão" bind:value={view} options={[['vendidos', 'Vendidos'], ['modelos', 'Modelos'], ['assinaturas', 'Assinaturas']]} />
 		{#if view === 'modelos' && canEdit}
 			<button class="btn pri" onclick={() => openTemplate()}><Icon name="plus" />Novo modelo</button>
 		{:else if view === 'vendidos' && canCreate}
@@ -220,7 +222,9 @@
 		{/if}
 	{/snippet}
 
-	{#if failed}
+	{#if view === 'assinaturas'}
+		<MembershipsView {services} {pros} />
+	{:else if failed}
 		<Empty text="Não foi possível carregar os pacotes. Verifique a conexão.">
 			<button class="btn" onclick={load}><Icon name="refresh" />Tentar de novo</button>
 		</Empty>

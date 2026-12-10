@@ -12,6 +12,7 @@ use mayas_db::TenantTx;
 use mayas_db::repo::agenda as agenda_repo;
 use mayas_db::repo::cashback as cashback_repo;
 use mayas_db::repo::finance::{self, NewTransaction, PaymentMethod, Transaction};
+use mayas_db::repo::memberships as mem_repo;
 use mayas_db::repo::orders::{
     self as repo, BillSnapshot, CommissionEntry, ItemFields, NewCommission, Order, OrderFilter,
     OrderItem, OrderPayment, Tip,
@@ -350,6 +351,9 @@ pub struct ItemInput {
     /// Sessão de pacote do cliente que paga este serviço (CM-02).
     #[serde(default)]
     pub package_item_id: Option<Uuid>,
+    /// Assinatura do cliente que cobre este serviço (PC-04).
+    #[serde(default)]
+    pub membership_id: Option<Uuid>,
     pub professional_id: Option<Uuid>,
     pub assistant_id: Option<Uuid>,
     /// Milésimos (1000 = 1 unidade). Padrão 1.
@@ -462,6 +466,58 @@ async fn item_fields(
         .map_err(|e| ApiError::invalid("package_item_id", e.to_string()))?;
         use_pkg = Some((item.service_id, p.name));
     }
+    // Sessão da assinatura do cliente (PC-04): sem cobrança na comanda.
+    let mut use_mem: Option<MemUse> = None;
+    if let Some(mid) = i.membership_id {
+        if i.kind != "service" || i.package_item_id.is_some() {
+            return Err(ApiError::invalid(
+                "membership_id",
+                "A assinatura cobre só serviços.",
+            ));
+        }
+        let m = mem_repo::get(&mut ctx.tx, mid)
+            .await?
+            .ok_or_else(|| ApiError::invalid("membership_id", "Assinatura não encontrada."))?;
+        if client != Some(m.client_id) {
+            return Err(ApiError::invalid(
+                "membership_id",
+                "A assinatura é de outro cliente. Escolha o cliente da comanda primeiro.",
+            ));
+        }
+        let sid = i
+            .service_id
+            .ok_or_else(|| ApiError::invalid("service_id", "Escolha o serviço."))?;
+        if qty % 1000 != 0 {
+            return Err(ApiError::invalid("qty_milli", "Use sessões inteiras."));
+        }
+        let n = i32::try_from(qty / 1000).unwrap_or(i32::MAX);
+        let included = m
+            .items
+            .0
+            .iter()
+            .find(|x| x.service_id == sid)
+            .map_or(0, |x| x.qty);
+        let from = m.period_from.ok_or_else(|| {
+            ApiError::invalid(
+                "membership_id",
+                "Assinatura aguardando o primeiro pagamento.",
+            )
+        })?;
+        let used = mem_repo::used(&mut ctx.tx, mid, from)
+            .await?
+            .into_iter()
+            .find(|x| x.0 == sid)
+            .map_or(0, |x| i32::try_from(x.1).unwrap_or(i32::MAX));
+        mayas_domain::membership::check_use(&m.status, included, used, n)
+            .map_err(|e| ApiError::invalid("membership_id", e))?;
+        use_mem = Some(MemUse {
+            membership: mid,
+            service: sid,
+            period_from: from,
+            qty: n,
+            name: m.name,
+        });
+    }
     let mut template_id = None;
     let (kind, desc, price, service_id, product_id) = match i.kind.as_str() {
         "package" => {
@@ -520,7 +576,7 @@ async fn item_fields(
         }
         _ => return Err(ApiError::invalid("kind", "Tipo de item inválido.")),
     };
-    let (unit_price, discount, courtesy) = if use_pkg.is_some() {
+    let (unit_price, mut discount, courtesy) = if use_pkg.is_some() || use_mem.is_some() {
         (0, 0, false)
     } else {
         (
@@ -529,6 +585,35 @@ async fn item_fields(
             i.courtesy,
         )
     };
+    // Desconto de assinante nos demais serviços e produtos (PC-04).
+    let mut member_discount: Option<String> = None;
+    if use_pkg.is_none()
+        && use_mem.is_none()
+        && discount == 0
+        && !courtesy
+        && let Some(c) = client
+        && matches!(kind, "service" | "product")
+    {
+        let best = mem_repo::of_client(&mut ctx.tx, c)
+            .await?
+            .into_iter()
+            .filter(|m| m.status == "active")
+            .map(|m| {
+                let bp = if kind == "service" {
+                    m.service_discount_bp
+                } else {
+                    m.product_discount_bp
+                };
+                (bp, m.name)
+            })
+            .max_by_key(|x| x.0);
+        if let Some((bp, name)) = best
+            && bp > 0
+        {
+            discount = dom::line_gross(unit_price, qty) * i64::from(bp) / 10_000;
+            member_discount = Some(name);
+        }
+    }
     if discount > dom::line_gross(unit_price, qty) {
         return Err(ApiError::invalid(
             "discount_cents",
@@ -544,6 +629,15 @@ async fn item_fields(
     let description = match &use_pkg {
         Some((_, name)) if !description.contains(name.as_str()) => {
             format!("{description} · {name}")
+        }
+        _ => description,
+    };
+    let description = match (&use_mem, &member_discount) {
+        (Some(u), _) if !description.contains(u.name.as_str()) => {
+            format!("{description} · Assinatura {}", u.name)
+        }
+        (None, Some(name)) if !description.contains("assinante") => {
+            format!("{description} · desconto assinante {name}")
         }
         _ => description,
     };
@@ -563,8 +657,37 @@ async fn item_fields(
             package_template_id: template_id,
             package_item_id: i.package_item_id,
             promotion_id: None,
+            membership: use_mem,
         },
     ))
+}
+
+/// Uso de sessão da assinatura que a linha vai gravar.
+struct MemUse {
+    membership: Uuid,
+    service: Uuid,
+    period_from: time::Date,
+    qty: i32,
+    name: String,
+}
+
+/// Grava (ou apaga) o uso da assinatura ligado à linha.
+async fn save_use(ctx: &mut Ctx, item: Uuid, f: &ItemFieldsOwned) -> ApiResult<()> {
+    match &f.membership {
+        Some(u) => {
+            mem_repo::insert_use(
+                &mut ctx.tx,
+                u.membership,
+                item,
+                u.service,
+                u.period_from,
+                u.qty,
+            )
+            .await?;
+        }
+        None => mem_repo::delete_use(&mut ctx.tx, item).await?,
+    }
+    Ok(())
 }
 
 struct ItemFieldsOwned {
@@ -581,6 +704,7 @@ struct ItemFieldsOwned {
     package_template_id: Option<Uuid>,
     package_item_id: Option<Uuid>,
     promotion_id: Option<Uuid>,
+    membership: Option<MemUse>,
 }
 
 impl ItemFieldsOwned {
@@ -625,13 +749,9 @@ pub async fn create(
     for it in &i.items {
         let (kind, mut f) = item_fields(&mut ctx, it, None, i.client_id).await?;
         auto_promo(&mut ctx, &kind, &mut f).await?;
-        repo::insert_item(
-            &mut ctx.tx,
-            id,
-            it.id.unwrap_or_else(Uuid::now_v7),
-            &f.as_fields(&kind),
-        )
-        .await?;
+        let iid = it.id.unwrap_or_else(Uuid::now_v7);
+        repo::insert_item(&mut ctx.tx, id, iid, &f.as_fields(&kind)).await?;
+        save_use(&mut ctx, iid, &f).await?;
     }
     ctx.audit(
         "order.opened",
@@ -684,18 +804,48 @@ pub async fn from_appointment(
         Some(c) => pkg_repo::available(&mut ctx.tx, c, today).await?,
         None => Vec::new(),
     };
+    // Sessões livres das assinaturas do cliente neste mês (PC-04).
+    let mut mem_avail: Vec<(Uuid, Uuid, i32)> = Vec::new();
+    if let Some(c) = a.client_id {
+        for m in mem_repo::of_client(&mut ctx.tx, c).await? {
+            let (true, Some(from)) = (m.status == "active", m.period_from) else {
+                continue;
+            };
+            let used = mem_repo::used(&mut ctx.tx, m.id, from).await?;
+            for x in &m.items.0 {
+                let u = used
+                    .iter()
+                    .find(|u| u.0 == x.service_id)
+                    .map_or(0, |u| i32::try_from(u.1).unwrap_or(i32::MAX));
+                mem_avail.push((m.id, x.service_id, x.qty - u));
+            }
+        }
+    }
     for it in &items {
+        let pkg = pkg_avail
+            .iter()
+            .find(|x| x.service_id == it.service_id && !x.expired)
+            .map(|x| x.package_item_id);
+        let mem = if pkg.is_none() {
+            mem_avail
+                .iter_mut()
+                .find(|x| x.1 == it.service_id && x.2 > 0)
+                .map(|x| {
+                    x.2 -= 1;
+                    x.0
+                })
+        } else {
+            None
+        };
         let input = ItemInput {
             id: None,
             kind: "service".into(),
             service_id: Some(it.service_id),
             product_id: None,
             package_template_id: None,
-            // Cliente com sessão do serviço no pacote: já usa (CM-02).
-            package_item_id: pkg_avail
-                .iter()
-                .find(|x| x.service_id == it.service_id && !x.expired)
-                .map(|x| x.package_item_id),
+            // Cliente com sessão do serviço no pacote ou na assinatura: já usa (CM-02).
+            package_item_id: pkg,
+            membership_id: mem,
             professional_id: Some(it.professional_id),
             assistant_id: None,
             qty_milli: Some(1000),
@@ -714,7 +864,9 @@ pub async fn from_appointment(
                 x.expired = true;
             }
         }
-        repo::insert_item(&mut ctx.tx, id, Uuid::now_v7(), &f.as_fields(&kind)).await?;
+        let iid = Uuid::now_v7();
+        repo::insert_item(&mut ctx.tx, id, iid, &f.as_fields(&kind)).await?;
+        save_use(&mut ctx, iid, &f).await?;
     }
     sqlx::query("UPDATE appointments SET order_id = $2 WHERE id = $1")
         .bind(appt)
@@ -837,6 +989,7 @@ pub async fn add_item(
     auto_promo(&mut ctx, &kind, &mut f).await?;
     let item = i.id.unwrap_or_else(Uuid::now_v7);
     repo::insert_item(&mut ctx.tx, id, item, &f.as_fields(&kind)).await?;
+    save_use(&mut ctx, item, &f).await?;
     repo::touch(&mut ctx.tx, id).await?;
     ctx.audit("order.item_added", "order", Some(id), NONE, Some(&serde_json::json!({
         "item": item, "description": f.description, "unit_price_cents": f.unit_price_cents, "qty_milli": f.qty_milli
@@ -873,9 +1026,12 @@ pub async fn update_item(
         product_id: cur.product_id,
         package_template_id: cur.package_template_id,
         unit_price_cents: i.unit_price_cents.or(Some(cur.unit_price_cents)),
+        membership_id: i.membership_id.or(cur.membership_id),
         ..i
     };
     let client = repo::get(&mut ctx.tx, id).await?.and_then(|o| o.client_id);
+    // O uso atual da assinatura não conta contra o saldo ao reavaliar.
+    mem_repo::delete_use(&mut ctx.tx, item).await?;
     let (kind, mut f) = item_fields(&mut ctx, &input, cur.appointment_item_id, client).await?;
     // Promoção continua se o desconto não foi mexido (recalcula na nova
     // quantidade ou preço); desconto editado à mão tira a promoção.
@@ -889,6 +1045,7 @@ pub async fn update_item(
         f.promotion_id = Some(pid);
     }
     repo::update_item(&mut ctx.tx, item, &f.as_fields(&kind)).await?;
+    save_use(&mut ctx, item, &f).await?;
     repo::touch(&mut ctx.tx, id).await?;
     ctx.audit(
         "order.item_updated",
@@ -1492,6 +1649,32 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
             .await?;
             session_value = Some(value);
         }
+        if let Some(mid) = it.membership_id {
+            let m = mem_repo::get(&mut ctx.tx, mid)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            let sid = it.service_id.unwrap_or_default();
+            let included = m
+                .items
+                .0
+                .iter()
+                .find(|x| x.service_id == sid)
+                .map_or(0, |x| x.qty);
+            let used = match m.period_from {
+                Some(from) => mem_repo::used(&mut ctx.tx, mid, from)
+                    .await?
+                    .into_iter()
+                    .find(|x| x.0 == sid)
+                    .map_or(0, |x| i32::try_from(x.1).unwrap_or(i32::MAX)),
+                None => i32::MAX,
+            };
+            // O uso já está gravado: confere que não passou do mês nem venceu.
+            mayas_domain::membership::check_use(&m.status, included, used - 1, 1)
+                .map_err(|e| ApiError::invalid("membership_id", format!("{label}: {e}")))?;
+            let n = it.qty_milli / 1000;
+            session_value =
+                Some(mayas_domain::membership::session_value(m.price_cents, &m.items.0) * n);
+        }
         if let Some(sid) = it.service_id {
             let s = catalog::service(&mut ctx.tx, sid)
                 .await?
@@ -1868,6 +2051,7 @@ pub async fn quick_sale(
             product_id: Some(l.product_id),
             package_template_id: None,
             package_item_id: None,
+            membership_id: None,
             professional_id: i.professional_id,
             assistant_id: None,
             qty_milli: l.qty_milli,

@@ -2,7 +2,7 @@
 	// Adicionar serviço, produto ou pacote à comanda: busca, profissional e
 	// auxiliar. Com cliente que tem pacote, mostra as sessões para usar (CM-02).
 	import { ApiError, get, post, qs } from '#lib/api/client.ts';
-	import type { OrderDetail, PackageAvailable, PackageTemplate, Product, Professional, Service } from '#lib/api/types.ts';
+	import type { MembershipView, OrderDetail, PackageAvailable, PackageTemplate, Product, Professional, Service } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { brl, dateBR, duration } from '#lib/format.ts';
@@ -28,6 +28,28 @@
 		avail = [];
 		if (c) get<PackageAvailable[]>(`/packages/available${qs({ client_id: c })}`).then((a) => (avail = a)).catch(() => {});
 	});
+	// Assinaturas da cliente (PC-04): o uso já conta as linhas desta comanda.
+	let mems = $state<MembershipView[]>([]);
+	$effect(() => {
+		const c = order.client_id;
+		void order.version;
+		mems = [];
+		if (c) get<MembershipView[]>(`/clients/${c}/memberships`).then((m) => (mems = m.filter((x) => x.status !== 'cancelled'))).catch(() => {});
+	});
+	async function useMem(m: MembershipView, serviceId: string, name: string) {
+		busy = true;
+		try {
+			const d = await post<OrderDetail>(`/orders/${order.id}/items`, {
+				kind: 'service', service_id: serviceId, membership_id: m.id, professional_id: pro || null, assistant_id: assistant || null
+			});
+			toasts.show(`${name} da assinatura ${m.name} lançado sem cobrança`);
+			onadded(d);
+		} catch (e) {
+			toasts.error(e instanceof ApiError ? e.message : e);
+		} finally {
+			busy = false;
+		}
+	}
 	$effect(() => {
 		if (tab === 'package' && !templates) get<PackageTemplate[]>('/packages/templates').then((t) => (templates = t)).catch(() => (templates = []));
 	});
@@ -123,6 +145,23 @@
 			</div>
 		{/if}
 	</div>
+	{#if tab === 'service' && mems.some((m) => m.usage.length)}
+		<div class="lh" style="margin:0">Assinatura de {order.client_name ?? 'cliente'}</div>
+		<div class="list card">
+			{#each mems as m (m.id)}
+				{#each m.usage as u (u.service_id)}
+					{@const left = u.included - u.used}
+					<div class="li">
+						<div class="grow">
+							{u.service_name}
+							<small>{m.name} · {m.status === 'past_due' ? 'mensalidade em atraso: uso suspenso' : m.status === 'pending' ? 'aguardando o 1º pagamento' : left > 0 ? `${left} de ${u.included} restantes no mês` : 'todas usadas no mês'}</small>
+						</div>
+						<button class="btn" disabled={busy || !pro || left <= 0 || m.status !== 'active'} onclick={() => useMem(m, u.service_id, u.service_name)}>Usar assinatura</button>
+					</div>
+				{/each}
+			{/each}
+		</div>
+	{/if}
 	{#if tab === 'service' && avail.length}
 		<div class="lh" style="margin:0">Sessões de pacote de {order.client_name ?? 'cliente'}</div>
 		<div class="list card">
