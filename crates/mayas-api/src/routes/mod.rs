@@ -24,6 +24,7 @@ pub mod noshow;
 pub mod orders;
 pub mod packages;
 pub mod partners;
+pub mod payouts;
 pub mod promotions;
 pub mod reception;
 pub mod reconcile;
@@ -734,6 +735,26 @@ pub fn router() -> Router<AppState> {
         .route("/memberships/{id}/resume", post(memberships::resume))
         .route("/memberships/{id}/charge", post(memberships::charge_now))
         .route("/clients/{id}/memberships", get(memberships::of_client))
+        .route(
+            "/team/professionals/{id}/pix-key",
+            get(payouts::get_key)
+                .put(payouts::put_key)
+                .delete(payouts::delete_key),
+        )
+        .route("/commissions/payouts/preview", get(payouts::preview))
+        .route(
+            "/commissions/payouts",
+            get(payouts::batches).post(payouts::send),
+        )
+        .route("/commissions/payouts/{id}", get(payouts::batch))
+        .route(
+            "/commissions/payouts/items/{id}/check",
+            post(payouts::check),
+        )
+        .route(
+            "/commissions/closings/{id}/payouts",
+            get(payouts::of_closing),
+        )
         .route("/packages", get(packages::list))
         .route("/packages/available", get(packages::available))
         .route(

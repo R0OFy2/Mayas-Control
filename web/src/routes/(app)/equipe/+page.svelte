@@ -12,6 +12,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import ScheduleEditor from '#lib/ui/ScheduleEditor.svelte';
+	import PixKeyForm from '#lib/team/PixKeyForm.svelte';
 	import ContractsView from '#lib/team/ContractsView.svelte';
 	import { FormState } from '#lib/ui/form.svelte.ts';
 
@@ -24,7 +25,7 @@
 	let view = $state<'pros' | 'contratos'>('pros');
 	const showContracts = $derived(session.can('team', 'view_all') || list.some((p) => p.is_partner && p.id === session.me?.professional_id));
 	let open = $state(false);
-	let tab = $state<'dados' | 'expediente'>('dados');
+	let tab = $state<'dados' | 'expediente' | 'pix'>('dados');
 	let editing = $state<Professional | null>(null);
 	let f = $state(blank());
 	const form = new FormState();
@@ -148,7 +149,7 @@
 
 <Inspector bind:open title={editing ? editing.display_name : 'Nova profissional'} subtitle={editing ? 'Cadastro e expediente' : 'Cadastro rápido'}>
 	{#snippet tabs()}
-		<Seg label="Seções" bind:value={tab} options={[['dados', 'Cadastro'], ['expediente', 'Expediente']]} />
+		<Seg label="Seções" bind:value={tab} options={editing && (canEdit || editing.id === session.me?.professional_id) ? [['dados', 'Cadastro'], ['expediente', 'Expediente'], ['pix', 'Pix']] : [['dados', 'Cadastro'], ['expediente', 'Expediente']]} />
 	{/snippet}
 	<form id="fPro" onsubmit={save} style="display:grid;gap:14px">
 		{#if tab === 'dados'}
@@ -182,13 +183,17 @@
 					</Field>
 				{/if}
 			{/if}
+		{:else if tab === 'pix' && editing}
+			<PixKeyForm professionalId={editing.id} self={editing.id === session.me?.professional_id} />
 		{:else}
 			{#if form.errors.schedule}<div class="note" role="alert" style="color:var(--danger)">{form.errors.schedule}</div>{/if}
 			<ScheduleEditor bind:days={f.schedule.days} />
 		{/if}
 	</form>
 	{#snippet footer()}
-		{#if editing && session.can('team', 'delete')}<button class="btn danger" onclick={remove}>Excluir</button>{/if}
-		<button class="btn pri" type="submit" form="fPro" disabled={form.busy}>{form.busy ? 'Salvando…' : 'Salvar'}</button>
+		{#if tab !== 'pix'}
+			{#if editing && session.can('team', 'delete')}<button class="btn danger" onclick={remove}>Excluir</button>{/if}
+			<button class="btn pri" type="submit" form="fPro" disabled={form.busy}>{form.busy ? 'Salvando…' : 'Salvar'}</button>
+		{/if}
 	{/snippet}
 </Inspector>

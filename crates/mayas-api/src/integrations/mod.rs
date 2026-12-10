@@ -7,6 +7,7 @@ pub mod billing;
 pub mod card;
 pub mod fiscal;
 pub mod messaging;
+pub mod payout;
 pub mod pix;
 pub mod recurring;
 pub mod webhooks;

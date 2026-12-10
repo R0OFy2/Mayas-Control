@@ -630,3 +630,23 @@ export type MembershipList = {
 	items: Membership[]; numbers: { active: number; past_due: number; mrr_cents: number; paid_month_cents: number }; plans: MembershipPlan[];
 	pix_ready: boolean; card_simulated: boolean;
 };
+
+// Repasse de comissões por Pix (CO-07)
+export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random';
+export type PixKeyView = { key_type: PixKeyType; key_type_label: string; masked: string; key: string | null; holder_name: string; updated_at: string };
+export type PayoutPreviewItem = {
+	closing_id: string; number: number; professional_id: string; professional_name: string; amount_cents: number;
+	key: PixKeyView | null; key_recent: boolean; blocked: string | null;
+};
+export type PayoutPreview = { items: PayoutPreviewItem[]; total_cents: number; provider: string; simulated: boolean };
+export type Payout = {
+	id: string; batch_id: string; batch_number: number; account_id: string; closing_id: string; closing_number: number;
+	professional_id: string; professional_name: string; key_type: PixKeyType; key: string; amount_cents: number;
+	status: 'pending' | 'sent' | 'failed'; provider_id: string | null; end_to_end_id: string | null; error: string | null;
+	attempts: number; sent_at: string | null; created_at: string;
+};
+export type PayoutBatch = {
+	id: string; number: number; account_id: string; account_name: string; total_cents: number; items: number;
+	sent: number; pending: number; failed: number; sent_cents: number; created_by_name: string | null; created_at: string;
+};
+export type PayoutBatchList = { items: PayoutBatch[]; provider: string; simulated: boolean };

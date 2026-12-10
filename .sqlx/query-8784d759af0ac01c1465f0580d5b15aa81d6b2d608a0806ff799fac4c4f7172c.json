@@ -1,0 +1,76 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT professional_id, key_type, key, holder_name, updated_at\n           FROM professional_pix_keys WHERE professional_id = ANY($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professional_pix_keys",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "key_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professional_pix_keys",
+            "name": "key_type"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professional_pix_keys",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "holder_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professional_pix_keys",
+            "name": "holder_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "professional_pix_keys",
+            "name": "updated_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8784d759af0ac01c1465f0580d5b15aa81d6b2d608a0806ff799fac4c4f7172c"
+}

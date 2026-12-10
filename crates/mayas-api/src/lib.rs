@@ -27,6 +27,7 @@ pub mod jobs {
     pub use crate::routes::partners::{
         warn_expiring as contracts_expiring, warn_expiring_all as contracts_expiring_all,
     };
+    pub use crate::routes::payouts::run_all as payouts_all;
     pub use crate::routes::reports_v15::{
         send_due as report_schedules, send_due_all as report_schedules_all,
     };
@@ -113,6 +114,8 @@ pub struct AppState {
     /// Cartão salvo das assinaturas de clientes (PC-04).
     pub recurring: Arc<dyn integrations::recurring::RecurringCard>,
     pub fiscal: Arc<dyn integrations::fiscal::FiscalProvider>,
+    /// Envio de Pix da conta do salão (repasse de comissões, CO-07).
+    pub payout: Arc<dyn integrations::payout::PixPayout>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
     /// Assistente do suporte com IA (PL-06).
@@ -133,6 +136,7 @@ impl AppState {
             card: Arc::new(integrations::card::SimulatedCard),
             recurring: Arc::new(integrations::recurring::SimulatedRecurring),
             fiscal: Arc::new(integrations::fiscal::SimulatedFiscal),
+            payout: Arc::new(integrations::payout::SimulatedPayout),
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
             assistant: Arc::new(integrations::assistant::SimulatedAssistant),

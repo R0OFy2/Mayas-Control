@@ -23,7 +23,7 @@ use crate::auth::{Ctx, NONE};
 use crate::extract::{Json, Path, Query};
 use crate::{ApiError, ApiResult, AppState};
 
-async fn today(tx: &mut TenantTx) -> ApiResult<Date> {
+pub(crate) async fn today(tx: &mut TenantTx) -> ApiResult<Date> {
     let tz = agenda_repo::timezone(tx).await?;
     Ok(agenda_repo::local_now(tx, &tz).await?.0)
 }
@@ -709,9 +709,16 @@ pub async fn pay(mut ctx: Ctx, Json(i): Json<PayInput>) -> ApiResult<Json<Vec<Cl
         .into_iter()
         .find(|a| a.id == i.account_id && a.active)
         .ok_or_else(|| ApiError::invalid("account_id", "Conta não encontrada."))?;
-    let category = finance::category_by_key(&mut ctx.tx, "commissions").await?;
     let session = super::finance::cash_link(&mut ctx, Some(account.id), true, &frules).await?;
     let by = Some(ctx.user.id.into_uuid());
+    if !mayas_db::repo::payouts::live_closings(&mut ctx.tx, &i.ids)
+        .await?
+        .is_empty()
+    {
+        return Err(ApiError::rule(
+            "Um dos fechamentos tem um Pix em andamento. Aguarde o banco confirmar.",
+        ));
+    }
     let mut out = Vec::new();
     for id in &i.ids {
         let c = repo::closing(&mut ctx.tx, *id)
@@ -729,61 +736,7 @@ pub async fn pay(mut ctx: Ctx, Json(i): Json<PayInput>) -> ApiResult<Json<Vec<Cl
                 }
             )));
         }
-        let txn = if c.total_cents > 0 {
-            let tid = Uuid::now_v7();
-            let unit = professionals::get(&mut ctx.tx, c.professional_id.into())
-                .await?
-                .map(|p| p.unit_id.into_uuid())
-                .ok_or(ApiError::NotFound)?;
-            finance::insert_transaction(
-                &mut ctx.tx,
-                &NewTransaction {
-                    id: tid,
-                    unit_id: unit,
-                    direction: "out",
-                    description: &format!(
-                        "Comissões nº {} · {} · {} a {}",
-                        c.number,
-                        c.professional_name,
-                        br_date(c.period_from),
-                        br_date(c.period_to)
-                    ),
-                    category_id: category,
-                    account_id: Some(account.id),
-                    method_id: None,
-                    gross_cents: c.total_cents,
-                    fee_cents: 0,
-                    due_on: paid_on,
-                    competence_on: c.period_to,
-                    settled_on: Some(paid_on),
-                    order_id: None,
-                    payment_id: None,
-                    installment: 1,
-                    installments: 1,
-                    client_id: None,
-                    professional_id: Some(c.professional_id),
-                    created_by: by,
-                    kind: "entry",
-                    counterparty: &c.professional_name,
-                    notes: "",
-                    document: "",
-                    recurrence_id: None,
-                    transfer_id: None,
-                    cash_session_id: session,
-                },
-            )
-            .await?;
-            Some(tid)
-        } else {
-            None
-        };
-        // Trava: só paga se ainda estiver fechado neste instante.
-        if !repo::mark_paid(&mut ctx.tx, *id, paid_on, Some(account.id), txn, by).await? {
-            return Err(ApiError::rule(format!(
-                "O fechamento nº {} acabou de ser pago por outra pessoa.",
-                c.number
-            )));
-        }
+        settle(&mut ctx.tx, &c, account.id, paid_on, session, by, "").await?;
         let paid = repo::closing(&mut ctx.tx, *id)
             .await?
             .ok_or(ApiError::NotFound)?;
@@ -796,6 +749,77 @@ pub async fn pay(mut ctx: Ctx, Json(i): Json<PayInput>) -> ApiResult<Json<Vec<Cl
     }
     ctx.commit().await?;
     Ok(Json(out))
+}
+
+/// Baixa um fechamento: lança a saída em Comissões na conta e marca como pago.
+/// A trava contra pagamento duplicado é o `mark_paid` só valer para `closed`.
+pub(crate) async fn settle(
+    tx: &mut TenantTx,
+    c: &repo::Closing,
+    account_id: Uuid,
+    paid_on: Date,
+    session: Option<Uuid>,
+    by: Option<Uuid>,
+    document: &str,
+) -> ApiResult<Option<Uuid>> {
+    let id = &c.id;
+    let category = finance::category_by_key(tx, "commissions").await?;
+    let txn = if c.total_cents > 0 {
+        let tid = Uuid::now_v7();
+        let unit = professionals::get(tx, c.professional_id.into())
+            .await?
+            .map(|p| p.unit_id.into_uuid())
+            .ok_or(ApiError::NotFound)?;
+        finance::insert_transaction(
+            tx,
+            &NewTransaction {
+                id: tid,
+                unit_id: unit,
+                direction: "out",
+                description: &format!(
+                    "Comissões nº {} · {} · {} a {}",
+                    c.number,
+                    c.professional_name,
+                    br_date(c.period_from),
+                    br_date(c.period_to)
+                ),
+                category_id: category,
+                account_id: Some(account_id),
+                method_id: None,
+                gross_cents: c.total_cents,
+                fee_cents: 0,
+                due_on: paid_on,
+                competence_on: c.period_to,
+                settled_on: Some(paid_on),
+                order_id: None,
+                payment_id: None,
+                installment: 1,
+                installments: 1,
+                client_id: None,
+                professional_id: Some(c.professional_id),
+                created_by: by,
+                kind: "entry",
+                counterparty: &c.professional_name,
+                notes: "",
+                document,
+                recurrence_id: None,
+                transfer_id: None,
+                cash_session_id: session,
+            },
+        )
+        .await?;
+        Some(tid)
+    } else {
+        None
+    };
+    // Trava: só paga se ainda estiver fechado neste instante.
+    if !repo::mark_paid(tx, *id, paid_on, Some(account_id), txn, by).await? {
+        return Err(ApiError::rule(format!(
+            "O fechamento nº {} acabou de ser pago por outra pessoa.",
+            c.number
+        )));
+    }
+    Ok(txn)
 }
 
 fn br_date(d: Date) -> String {
@@ -828,6 +852,14 @@ pub async fn unpay(
     ctx.require(Module::Commissions, Action::Special)?;
     let why = reason(&i.reason)?.to_owned();
     let before = detail_tx(&mut ctx.tx, id).await?;
+    if !mayas_db::repo::payouts::live_closings(&mut ctx.tx, &[id])
+        .await?
+        .is_empty()
+    {
+        return Err(ApiError::rule(
+            "Pago por Pix: o dinheiro já saiu da conta. Para desfazer, combine a devolução com a profissional e lance no Financeiro.",
+        ));
+    }
     let Some(txn) = repo::unpay(&mut ctx.tx, id).await? else {
         return Err(ApiError::rule("Este fechamento não está pago."));
     };

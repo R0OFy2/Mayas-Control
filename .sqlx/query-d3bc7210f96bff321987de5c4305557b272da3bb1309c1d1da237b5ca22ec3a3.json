@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO payout_batches (tenant_id, id, number, account_id, total_cents, items, provider, created_by)\n         VALUES ($1, $2, (SELECT COALESCE(max(number), 0) + 1 FROM payout_batches), $3, $4, $5, $6, $7)\n         RETURNING number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Int4",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d3bc7210f96bff321987de5c4305557b272da3bb1309c1d1da237b5ca22ec3a3"
+}

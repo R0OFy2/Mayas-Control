@@ -236,6 +236,12 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = ?e, "falha ao reenviar notas fiscais"),
                 }
+                // Repasses por Pix que ficaram em processamento no banco (CO-07).
+                match mayas_api::jobs::payouts_all(&st).await {
+                    Ok(n) if n > 0 => tracing::info!(repasses = n, "repasses Pix conferidos"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha na rotina de repasses"),
+                }
                 // Assinaturas das clientes: renovação, cartão e atraso (PC-04).
                 match mayas_api::jobs::memberships_all(&st).await {
                     Ok(n) if n > 0 => {

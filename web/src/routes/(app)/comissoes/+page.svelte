@@ -5,8 +5,10 @@
 	import { goto } from '$app/navigation';
 	import { ApiError, get, post, qs } from '#lib/api/client.ts';
 	import type {
-		Account, ClosingDetail, CommissionClosing, CommissionLine, CommissionSimulation, CommissionSummary, FinOverview, Professional
+		Account, ClosingDetail, CommissionClosing, CommissionLine, CommissionSimulation, CommissionSummary, FinOverview, Payout, PayoutBatchList,
+		PayoutPreview, Professional
 	} from '#lib/api/types.ts';
+	import PixKeyForm from '#lib/team/PixKeyForm.svelte';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { dialog } from '#lib/stores/dialog.svelte.ts';
@@ -79,6 +81,7 @@
 				const c = await get<CommissionClosing[]>(`/commissions/closings${qs(p)}`);
 				if (my !== seq) return;
 				closings = c;
+				if (special) get<PayoutBatchList>('/commissions/payouts').then((b) => (batches = b)).catch(() => {});
 			}
 			failed = false;
 		} catch {
@@ -133,10 +136,13 @@
 			insp = null;
 		}
 	}
+	let detPix = $state<Payout[]>([]);
 	async function openClosing(id: string) {
 		det = null;
 		link = '';
+		detPix = [];
 		insp = 'closing';
+		get<Payout[]>(`/commissions/closings/${id}/payouts`).then((p) => (detPix = p)).catch(() => {});
 		try {
 			det = await get<ClosingDetail>(`/commissions/closings/${id}`);
 		} catch (x) {
@@ -214,12 +220,56 @@
 
 	// ---- pagamento em lote ----
 	let pay = $state({ account: '', on: '' });
+	let payMode = $state<'pix' | 'manual'>('pix');
+	let preview = $state<PayoutPreview | null>(null);
+	let pixDone = $state<Payout[] | null>(null);
+	let batches = $state<PayoutBatchList | null>(null);
 	function openPay(ids: string[]) {
 		picked = ids;
 		pay = { account: accounts.find((a) => a.kind === 'bank')?.id ?? accounts[0]?.id ?? '', on: today };
 		err = '';
+		preview = null;
+		pixDone = null;
+		payMode = 'pix';
 		insp = 'pay';
+		get<PayoutPreview>(`/commissions/payouts/preview${qs({ ids: ids.join(',') })}`)
+			.then((p) => {
+				preview = p;
+				if (p.total_cents === 0) payMode = 'manual';
+			})
+			.catch(() => (payMode = 'manual'));
 	}
+	async function doPix() {
+		if (!preview) return;
+		const ids = preview.items.filter((i) => !i.blocked).map((i) => i.closing_id);
+		busy = true;
+		err = '';
+		try {
+			const r = await post<{ number: number; items: Payout[] }>('/commissions/payouts', { ids, account_id: pay.account, expected_total_cents: preview.total_cents });
+			pixDone = r.items;
+			const ok = r.items.filter((i) => i.status === 'sent');
+			toasts.show(`Lote nº ${r.number}: ${ok.length} de ${r.items.length} Pix enviados (${brl(ok.reduce((s, i) => s + i.amount_cents, 0))})`);
+			picked = [];
+			load();
+		} catch (x) {
+			err = x instanceof ApiError ? x.message : 'Não foi possível enviar.';
+		} finally {
+			busy = false;
+		}
+	}
+	async function checkPix(p: Payout) {
+		try {
+			const n = await post<Payout>(`/commissions/payouts/items/${p.id}/check`, {});
+			detPix = detPix.map((x) => (x.id === n.id ? n : x));
+			if (pixDone) pixDone = pixDone.map((x) => (x.id === n.id ? n : x));
+			toasts.show(n.status === 'sent' ? 'Pix confirmado pelo banco' : n.status === 'failed' ? `Pix recusado: ${n.error ?? ''}` : 'Ainda em processamento no banco');
+			if (n.status !== 'pending') load();
+		} catch (x) {
+			toasts.error(x);
+		}
+	}
+	const PIX: Record<Payout['status'], string> = { pending: 'Processando no banco', sent: 'Pix enviado', failed: 'Recusado' };
+	const PIXC: Record<Payout['status'], string> = { pending: 'var(--st-agu)', sent: 'var(--st-conf)', failed: 'var(--st-canc)' };
 	async function doPay() {
 		busy = true;
 		err = '';
@@ -501,6 +551,22 @@
 			</tbody>
 		</table>
 	{/if}
+	{#if view === 'fechamentos' && special && batches?.items.length}
+		<h3 class="lh" style="margin-top:24px">Lotes de Pix</h3>
+		<div class="list card">
+			{#each batches.items.slice(0, 8) as b (b.id)}
+				<div class="li">
+					<Icon name="pix" />
+					<div class="grow">Lote nº {b.number} · {b.account_name}<small>{dateTimeBR(b.created_at)}{b.created_by_name ? ` · ${b.created_by_name}` : ''} · {b.sent} {b.sent === 1 ? 'enviado' : 'enviados'}{b.pending ? ` · ${b.pending} processando` : ''}{b.failed ? ` · ${b.failed} ${b.failed === 1 ? 'recusado' : 'recusados'}` : ''}</small></div>
+					<span class="v money">{brl(b.sent_cents)}{b.sent_cents !== b.total_cents ? ` de ${brl(b.total_cents)}` : ''}</span>
+				</div>
+			{/each}
+		</div>
+	{/if}
+	{#if view === 'fechamentos' && me && !special}
+		<h3 class="lh" style="margin-top:24px">Sua chave Pix para receber</h3>
+		<div class="card" style="padding:12px var(--pad)"><PixKeyForm professionalId={me} self /></div>
+	{/if}
 </Page>
 
 <Inspector open={insp === 'sim'} title={sim?.professional_name ?? 'Simulação'} subtitle={range ? `A fechar · ${range.label}` : ''} onclose={() => (insp = null)}>
@@ -557,6 +623,21 @@
 			<h3 class="cap" style="margin:16px 0 6px">Lançamentos ({d.lines.length})</h3>
 			{@render lineList(d.lines, false)}
 
+			{#if detPix.length}
+				<h3 class="cap" style="margin:16px 0 6px">Pix</h3>
+				<div class="list card">
+					{#each detPix as px (px.id)}
+						<div class="li">
+							<div class="grow">{brl(px.amount_cents)} para {px.key}
+								<small><span class="tag"><i style="background:{PIXC[px.status]}"></i>{PIX[px.status]}</span> Lote nº {px.batch_number} · {px.sent_at ? dateTimeBR(px.sent_at) : dateTimeBR(px.created_at)}{px.error ? ` · ${px.error}` : ''}</small>
+								{#if px.end_to_end_id}<small class="e2e">Código do Pix: {px.end_to_end_id}</small>{/if}
+							</div>
+							{#if px.status === 'pending' && special}<button class="btn ghost" onclick={() => checkPix(px)}><Icon name="refresh" />Conferir</button>{/if}
+						</div>
+					{/each}
+				</div>
+			{/if}
+
 			<h3 class="cap" style="margin:16px 0 6px">Recibo</h3>
 			{#if d.signed_at}
 				<div class="card" style="padding:12px var(--pad)">
@@ -580,7 +661,7 @@
 				{#if d.status === 'closed' && special}<button class="btn pri" onclick={() => openPay([d.id])}><Icon name="wallet" />Pagar {brl(d.total_cents)}</button>{/if}
 				{#if d.status !== 'cancelled' && !d.signed_at && me === d.professional_id}<button class="btn pri" onclick={openSign}><Icon name="edit" />Assinar</button>{/if}
 				{#if d.status !== 'cancelled' && special}<button class="btn" disabled={busy} onclick={sendReceipt}><Icon name="send" />{d.signed_at ? 'Link do recibo' : 'Enviar para assinar'}</button>{/if}
-				{#if d.status === 'paid' && special}
+				{#if d.status === 'paid' && special && !detPix.some((x) => x.status === 'sent')}
 					<button class="btn" disabled={busy} onclick={() => withReason('Desfazer pagamento?', 'A saída no financeiro é cancelada e o fechamento volta a aguardar pagamento.', 'Desfazer', `/commissions/closings/${d.id}/unpay`, 'Pagamento desfeito')}>
 						<Icon name="undo" />Desfazer pagamento
 					</button>
@@ -622,19 +703,65 @@
 		{@const sel = (closings ?? []).filter((c) => picked.includes(c.id))}
 		{@const fromDet = det && picked.length === 1 && det.id === picked[0] && !sel.length ? [det] : []}
 		{@const all = sel.length ? sel : fromDet}
-		<form class="stack" onsubmit={(e) => { e.preventDefault(); doPay(); }}>
-			<div class="total" style="font-size:36px">{brl(all.reduce((s, c) => s + c.total_cents, 0))}</div>
-			<div class="list card">
-				{#each all as c (c.id)}<div class="li"><div class="grow">{c.professional_name}<small>Nº {c.number}</small></div><span class="v money">{brl(c.total_cents)}</span></div>{/each}
+		{#if pixDone}
+			<div class="stack">
+				<div class="list card">
+					{#each pixDone as px (px.id)}
+						<div class="li">
+							<div class="grow">{px.professional_name}
+								<small><span class="tag"><i style="background:{PIXC[px.status]}"></i>{PIX[px.status]}</span> Nº {px.closing_number}{px.error ? ` · ${px.error}` : ''}</small>
+							</div>
+							<span class="v money">{brl(px.amount_cents)}</span>
+						</div>
+					{/each}
+				</div>
+				<p class="help">Cada Pix enviado baixa o fechamento e lança a saída em Comissões. A profissional recebe o aviso no WhatsApp. Recusados continuam a pagar: corrija a chave em Equipe e envie de novo.</p>
+				<div><button class="btn" onclick={() => (insp = null)}>Fechar</button></div>
 			</div>
-			<Field label="Sai da conta" id="pay-a">
-				<select id="pay-a" class="inp" bind:value={pay.account}>{#each accounts as a (a.id)}<option value={a.id}>{a.name} · {brl(a.balance_cents)}</option>{/each}</select>
-			</Field>
-			<Field label="Data do pagamento" id="pay-d"><input id="pay-d" type="date" class="inp" bind:value={pay.on} max={today} /></Field>
-			<p class="help">Cada fechamento vira uma despesa paga na categoria Comissões. Um fechamento pago não pode ser pago de novo.</p>
-			{#if err}<div class="banner err" role="alert">{err}</div>{/if}
-			<div><button class="btn pri" disabled={busy || !pay.account || !all.length}><Icon name="check" />Confirmar pagamento</button></div>
-		</form>
+		{:else}
+			<Seg label="Como pagar" bind:value={payMode} options={[['pix', 'Enviar Pix agora'], ['manual', 'Registrar pagamento feito']]} />
+			{#if payMode === 'pix'}
+				{#if !preview}
+					<div class="skeleton" style="height:200px"></div>
+				{:else}
+					{@const ok = preview.items.filter((i) => !i.blocked)}
+					<form class="stack" onsubmit={(e) => { e.preventDefault(); doPix(); }}>
+						<div class="total" style="font-size:36px">{brl(preview.total_cents)}</div>
+						<div class="list card">
+							{#each preview.items as it (it.closing_id)}
+								<div class="li" class:dim={!!it.blocked}>
+									<div class="grow">{it.professional_name}
+										<small>{#if it.blocked}Fica de fora: {it.blocked}{:else}{it.key?.key_type_label}: {it.key?.masked}{it.key?.holder_name ? ` · ${it.key.holder_name}` : ''}{/if}</small>
+										{#if it.key_recent && !it.blocked}<small class="warn-t"><Icon name="alert" /> Chave trocada nas últimas 24 h: confirme com a profissional</small>{/if}
+									</div>
+									<span class="v money">{brl(it.amount_cents)}</span>
+								</div>
+							{/each}
+						</div>
+						<Field label="Sai da conta" id="pix-a" help="Conta do banco ligado ao Mayas para enviar Pix.">
+							<select id="pix-a" class="inp" bind:value={pay.account}>{#each accounts.filter((a) => a.kind === 'bank') as a (a.id)}<option value={a.id}>{a.name} · {brl(a.balance_cents)}</option>{/each}</select>
+						</Field>
+						{#if preview.simulated}<p class="help">Modo de teste: o banco ainda não foi conectado, então os Pix são simulados (nenhum dinheiro sai). O resto do fluxo é o real.</p>{/if}
+						{#if err}<div class="banner err" role="alert">{err}</div>{/if}
+						<div><button class="btn pri" disabled={busy || !ok.length || !pay.account}><Icon name="pix" />Enviar {ok.length} {ok.length === 1 ? 'Pix' : 'Pix'} · {brl(preview.total_cents)}</button></div>
+					</form>
+				{/if}
+			{:else}
+		<form class="stack" onsubmit={(e) => { e.preventDefault(); doPay(); }}>
+					<div class="total" style="font-size:36px">{brl(all.reduce((s, c) => s + c.total_cents, 0))}</div>
+					<div class="list card">
+						{#each all as c (c.id)}<div class="li"><div class="grow">{c.professional_name}<small>Nº {c.number}</small></div><span class="v money">{brl(c.total_cents)}</span></div>{/each}
+					</div>
+					<Field label="Sai da conta" id="pay-a">
+						<select id="pay-a" class="inp" bind:value={pay.account}>{#each accounts as a (a.id)}<option value={a.id}>{a.name} · {brl(a.balance_cents)}</option>{/each}</select>
+					</Field>
+					<Field label="Data do pagamento" id="pay-d"><input id="pay-d" type="date" class="inp" bind:value={pay.on} max={today} /></Field>
+					<p class="help">Cada fechamento vira uma despesa paga na categoria Comissões. Um fechamento pago não pode ser pago de novo.</p>
+					{#if err}<div class="banner err" role="alert">{err}</div>{/if}
+					<div><button class="btn pri" disabled={busy || !pay.account || !all.length}><Icon name="check" />Confirmar pagamento</button></div>
+				</form>
+			{/if}
+		{/if}
 	{/if}
 </Inspector>
 
@@ -649,3 +776,9 @@
 		</form>
 	{/if}
 </Inspector>
+
+<style>
+	.li.dim { opacity: 0.55; }
+	.e2e { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 11px; }
+	.warn-t { color: color-mix(in srgb, var(--st-agu) 70%, var(--text)); display: flex; gap: 4px; align-items: center; }
+</style>

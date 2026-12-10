@@ -26,6 +26,7 @@ pub mod ops;
 pub mod orders;
 pub mod packages;
 pub mod partners;
+pub mod payouts;
 pub mod pix;
 pub mod professionals;
 pub mod promotions;

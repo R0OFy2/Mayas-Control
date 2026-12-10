@@ -1,0 +1,140 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.number, b.account_id, a.name AS account_name, b.total_cents, b.items,\n                  count(*) FILTER (WHERE p.status = 'sent') AS \"sent!\",\n                  count(*) FILTER (WHERE p.status = 'pending') AS \"pending!\",\n                  count(*) FILTER (WHERE p.status = 'failed') AS \"failed!\",\n                  COALESCE(sum(p.amount_cents) FILTER (WHERE p.status = 'sent'), 0)::bigint AS \"sent_cents!\",\n                  u.full_name AS \"created_by_name?\", b.created_at\n             FROM payout_batches b\n             JOIN finance_accounts a ON a.id = b.account_id\n             LEFT JOIN payouts p ON p.batch_id = b.id\n             LEFT JOIN users u ON u.id = b.created_by\n            GROUP BY b.id, a.name, u.full_name\n            ORDER BY b.number DESC\n            LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "account_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "total_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "total_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "items",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "items"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "sent_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "85c81134b020940baf88114891ece2a0c7ce6d9ddccf0d1fd8bf75f5c7f8ff09"
+}

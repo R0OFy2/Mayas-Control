@@ -31,6 +31,7 @@ pub mod noshow;
 pub mod ops;
 pub mod package;
 pub mod partnership;
+pub mod payout;
 pub mod pdf;
 pub mod people;
 pub mod pix;
