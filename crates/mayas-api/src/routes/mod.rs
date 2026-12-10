@@ -35,6 +35,7 @@ pub mod reconcile;
 pub mod reports;
 pub mod reports_v15;
 pub mod restock;
+pub mod retro;
 pub mod reviews;
 pub mod seed;
 pub mod settings;
@@ -573,6 +574,9 @@ pub fn router() -> Router<AppState> {
         .route("/inbox/{id}/client", post(inbox::link_client))
         .route("/inbox/{id}/assistant", post(concierge::pause))
         .route("/assistant", get(concierge::get).put(concierge::put))
+        .route("/reports/retrospective", get(retro::get))
+        .route("/reports/retrospective/share", post(retro::share))
+        .route("/public/retrospective/{token}", get(retro::public))
         .route("/listings", get(listing::get))
         .route("/listings/settings", put(listing::put_settings))
         .route("/listings/sync", post(listing::post_sync))

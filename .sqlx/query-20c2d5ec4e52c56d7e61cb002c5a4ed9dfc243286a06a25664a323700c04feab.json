@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.display_name AS \"name!\", count(*) AS \"count!\", coalesce(sum(i.net_cents), 0)::bigint AS \"cents!\"\n           FROM orders o JOIN order_items i ON i.order_id = o.id JOIN professionals p ON p.id = i.professional_id\n           WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3 AND i.kind = 'service'\n           GROUP BY p.id, p.display_name ORDER BY 2 DESC, 3 DESC LIMIT 5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "20c2d5ec4e52c56d7e61cb002c5a4ed9dfc243286a06a25664a323700c04feab"
+}

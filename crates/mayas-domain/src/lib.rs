@@ -42,6 +42,7 @@ pub mod promo;
 pub mod ranking;
 pub mod report;
 pub mod restock;
+pub mod retro;
 pub mod review;
 pub mod sales;
 pub mod schedule;

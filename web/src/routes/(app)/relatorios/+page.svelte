@@ -108,6 +108,7 @@
 	{#snippet actions()}
 		<span class="sp"></span>
 		<PeriodPicker bind:from bind:to bind:preset {today} />
+		{#if all}<a class="btn" href="/relatorios/retrospectiva" title="Os números do ano em cartões"><Icon name="gift" /><span class="opt-l">Retrospectiva</span></a>{/if}
 		{#if session.can('reports', 'access')}<button class="btn" onclick={startFav} title="Salvar este relatório e período nos favoritos"><Icon name="star" /><span class="opt-l">Favoritar</span></button>{/if}
 		{#if canExport && all}<button class="btn" onclick={() => (mailOpen = true)} title="Receber por e-mail toda semana ou todo mês"><Icon name="send" /><span class="opt-l">Envio por e-mail</span></button>{/if}
 	{/snippet}

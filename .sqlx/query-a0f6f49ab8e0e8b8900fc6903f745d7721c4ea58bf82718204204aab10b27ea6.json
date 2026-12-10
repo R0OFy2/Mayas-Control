@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pr.name AS \"name!\", (sum(i.qty_milli) / 1000)::bigint AS \"count!\",\n                  coalesce(sum(i.net_cents), 0)::bigint AS \"cents!\"\n           FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products pr ON pr.id = i.product_id\n           WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3 AND i.kind = 'product'\n           GROUP BY pr.id, pr.name ORDER BY 2 DESC, 3 DESC LIMIT 5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "a0f6f49ab8e0e8b8900fc6903f745d7721c4ea58bf82718204204aab10b27ea6"
+}

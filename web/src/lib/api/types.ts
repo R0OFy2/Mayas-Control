@@ -579,6 +579,9 @@ export type ConversationDetail = {
 	conversation: Conversation; messages: ThreadMessage[]; window_left_secs: number; quick_replies: QuickRendered[];
 	assistant: AssistantPause | null;
 };
+// ---- Retrospectiva anual (RL-08) ----
+export type RetroCard = { key: string; title: string; value: string; caption: string; items: string[] };
+export type RetroView = { year: number; years: number[]; partial: boolean; salon: string; accent_color: string; cards: RetroCard[]; by_month: number[]; can_share: boolean };
 // ---- Google e Instagram (MK-13) ----
 export type ListingChannel = {
 	channel: 'google_booking' | 'google_profile' | 'instagram'; label: string; enabled: boolean;
