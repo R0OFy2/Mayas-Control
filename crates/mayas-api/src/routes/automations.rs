@@ -793,6 +793,7 @@ pub fn parse_statuses(body: &[u8]) -> Vec<StatusUpdate> {
 
 #[derive(Debug, Serialize, ToSchema)]
 pub struct StatusResult {
+    /// Avisos de status recebidos.
     pub received: usize,
     pub applied: usize,
 }
@@ -820,6 +821,11 @@ pub async fn whatsapp_status(
     mac.update(&body);
     if mac.verify_slice(&got).is_err() {
         return Err(ApiError::Unauthorized);
+    }
+    // Mensagens recebidas vão para a caixa de entrada (MK-07).
+    let incoming = super::inbox::parse_messages(&body);
+    if !incoming.is_empty() {
+        super::inbox::ingest(&state.pool, &incoming).await?;
     }
     let updates = parse_statuses(&body);
     let mut applied = 0;

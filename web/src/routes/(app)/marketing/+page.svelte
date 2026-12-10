@@ -11,11 +11,14 @@
 	import Automations from '#lib/marketing/Automations.svelte';
 	import Messages from '#lib/marketing/Messages.svelte';
 	import PublicPage from '#lib/marketing/PublicPage.svelte';
+	import QuickReplies from '#lib/marketing/QuickReplies.svelte';
+	import Cashback from '#lib/marketing/Cashback.svelte';
 
-	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'avaliacoes' | 'pagina';
+	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'respostas' | 'cashback' | 'avaliacoes' | 'pagina';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
 	let runAuto = $state(0);
+	let newQuick = $state(0);
 	$effect(() => {
 		const u = new URL(page.url.href);
 		u.searchParams.set('visao', view);
@@ -26,16 +29,20 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['respostas', 'Respostas rápidas'], ['cashback', 'Cashback'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
 		{:else if view === 'automacoes' && session.can('marketing', 'edit')}
 			<button class="btn" onclick={() => runAuto++}><Icon name="send" />Rodar agora</button>
+		{:else if view === 'respostas' && session.can('marketing', 'edit')}
+			<button class="btn pri" onclick={() => newQuick++}><Icon name="plus" />Nova resposta</button>
 		{/if}
 	{/snippet}
 	{#if view === 'promocoes'}<Promotions newSignal={newPromo} />
 	{:else if view === 'automacoes'}<Automations runSignal={runAuto} />
 	{:else if view === 'mensagens'}<Messages />
+	{:else if view === 'respostas'}<QuickReplies newSignal={newQuick} />
+	{:else if view === 'cashback'}<Cashback />
 	{:else if view === 'avaliacoes'}<Reviews />
 	{:else if view === 'pagina'}<PublicPage />{/if}
 </Page>

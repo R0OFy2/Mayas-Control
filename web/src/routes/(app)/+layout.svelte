@@ -73,6 +73,24 @@
 		return () => clearInterval(t);
 	});
 
+	// Conversas não lidas no menu (MK-07): atualiza a cada minuto.
+	$effect(() => {
+		if (!session.can('marketing')) return;
+		const t = setInterval(() => {
+			if (document.hidden) return;
+			fetch('/api/auth/me', { credentials: 'same-origin' })
+				.then((r) => (r.ok ? r.json() : null))
+				.then((m: { unread_conversations: number; unread_notifications: number } | null) => {
+					if (m && session.me) {
+						session.me.unread_conversations = m.unread_conversations;
+						session.me.unread_notifications = m.unread_notifications;
+					}
+				})
+				.catch(() => {});
+		}, 60_000);
+		return () => clearInterval(t);
+	});
+
 	const status = $derived(session.me?.tenant.status);
 	const trialDays = $derived.by(() => {
 		const t = session.me?.tenant.trial_ends_at;
@@ -94,6 +112,7 @@
 						<a class="nav" href={it.href} title={it.label} onclick={() => (sideOpen = false)}
 							aria-current={page.url.pathname.startsWith(it.href) ? 'page' : undefined}>
 							<Icon name={it.icon} /><span class="lbl">{it.label}</span>
+							{#if it.href === '/conversas' && session.me?.unread_conversations}<span class="nav-badge" aria-label="{session.me.unread_conversations} não lidas">{session.me.unread_conversations}</span>{/if}
 						</a>
 					{/each}
 				{/each}

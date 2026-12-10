@@ -377,7 +377,7 @@ pub const VARIABLES: [(&str, &str); 14] = [
     ("valor", "Valor do serviço do atendimento escolhido"),
 ];
 
-fn variables_in(body: &str) -> Vec<(usize, usize, &str)> {
+pub(crate) fn variables_in(body: &str) -> Vec<(usize, usize, &str)> {
     let mut out = Vec::new();
     let b = body.as_bytes();
     let mut i = 0;

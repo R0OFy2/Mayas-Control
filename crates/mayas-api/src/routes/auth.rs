@@ -69,6 +69,8 @@ pub struct MeView {
     #[schema(value_type = Object)]
     pub permissions: PermissionMatrix,
     pub unread_notifications: i64,
+    /// Conversas do WhatsApp com mensagem não lida (MK-07).
+    pub unread_conversations: i64,
     pub units: Vec<units::Unit>,
     /// Recursos liberados para o salão (feature flags, seção 4.5).
     pub features: Vec<String>,
@@ -81,6 +83,7 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
     let unread =
         mayas_db::repo::notifications::unread_count(&mut ctx.tx, ctx.user.id.into_uuid()).await?;
     let units = units::list(&mut ctx.tx).await?;
+    let unread_conversations = crate::routes::inbox::unread_for(ctx).await?;
     let features = crate::routes::status::features(ctx).await?;
     let support_staff = match ctx.support_staff {
         Some(id) => mayas_db::repo::ops::staff(&ctx.state.pool, id)
@@ -95,6 +98,7 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
         is_owner: ctx.grants.is_owner() && ctx.support_staff.is_none(),
         permissions: ctx.grants.effective(),
         unread_notifications: unread,
+        unread_conversations,
         units,
         features,
         support_staff,

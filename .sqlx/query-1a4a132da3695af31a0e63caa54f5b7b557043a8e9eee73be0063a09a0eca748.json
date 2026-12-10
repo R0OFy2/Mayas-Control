@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(amount_cents) FILTER (WHERE amount_cents > 0 AND source_type = 'order'\n                                                      AND reason NOT LIKE 'Estorno%'), 0)::bigint AS \"earned!\",\n                  (coalesce(-sum(amount_cents) FILTER (WHERE amount_cents < 0 AND source_type = 'order'\n                                                        AND reason NOT LIKE 'Estorno%'), 0)\n                   - coalesce(sum(amount_cents) FILTER (WHERE amount_cents > 0 AND source_type = 'order'\n                                                        AND reason LIKE 'Estorno da comanda%'), 0))::bigint AS \"used!\"\n           FROM client_ledger WHERE wallet = 'cashback' AND created_at >= $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "earned!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "1a4a132da3695af31a0e63caa54f5b7b557043a8e9eee73be0063a09a0eca748"
+}

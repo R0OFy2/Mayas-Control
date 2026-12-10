@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use axum::http::StatusCode;
 use mayas_db::TenantTx;
 use mayas_db::repo::agenda as agenda_repo;
+use mayas_db::repo::cashback as cashback_repo;
 use mayas_db::repo::finance::{self, NewTransaction, PaymentMethod, Transaction};
 use mayas_db::repo::orders::{
     self as repo, BillSnapshot, CommissionEntry, ItemFields, NewCommission, Order, OrderFilter,
@@ -20,6 +21,7 @@ use mayas_db::repo::promotions::{self as promo_repo, Promotion};
 use mayas_db::repo::stock::{self, Extra, NewMovement};
 use mayas_db::repo::{cash, catalog, clients, commissions, pix, professionals};
 use mayas_domain::access::{Action, Module, Scope};
+use mayas_domain::cashback as cbdom;
 use mayas_domain::catalog::Commission;
 use mayas_domain::commission as cdom;
 use mayas_domain::package as pdom;
@@ -208,6 +210,19 @@ pub struct OrderDetail {
     pub appointment_ids: Vec<Uuid>,
     /// Cupom aplicado que deixou de valer (motivo).
     pub coupon_error: Option<String>,
+    /// Cashback por item (MK-10).
+    pub cashback: CashbackInfo,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CashbackInfo {
+    pub enabled: bool,
+    /// Quanto dá para usar nesta comanda pela regra do salão (sem contar o saldo).
+    pub limit_cents: Option<i64>,
+    /// Valor mínimo da comanda para usar.
+    pub min_order_cents: i64,
+    /// O que esta comanda gerou (faturada).
+    pub earned_cents: i64,
 }
 
 async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
@@ -281,7 +296,17 @@ async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
     .fetch_all(ctx.tx.conn())
     .await
     .map_err(mayas_db::DbError::from)?;
+    let cb = cashback_repo::settings(&mut ctx.tx).await?;
+    let cashback = CashbackInfo {
+        enabled: cb.enabled,
+        limit_cents: (cb.enabled)
+            .then(|| totals.as_ref().map(|t| cb.max_use(t.total_cents)))
+            .flatten(),
+        min_order_cents: cb.min_order_cents,
+        earned_cents: cashback_repo::earned(&mut ctx.tx, id).await?,
+    };
     Ok(OrderDetail {
+        cashback,
         tips: repo::tips(&mut ctx.tx, id).await?,
         payments: repo::payments(&mut ctx.tx, id).await?,
         order,
@@ -1237,6 +1262,12 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
             ));
         }
     }
+    // Teto e mínimo de uso por comanda (MK-10).
+    let cb = cashback_repo::settings(&mut ctx.tx).await?;
+    if cb.enabled {
+        cb.check_use(use_cashback, totals.total_cents)
+            .map_err(|e| ApiError::invalid("payments", e.to_string()))?;
+    }
     let settlement =
         dom::settle(due, &checks, i.leave_debt && order.client_id.is_some()).map_err(sale_error)?;
 
@@ -1690,6 +1721,57 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
         .await?;
     }
 
+    // Cashback por item (MK-10): gera sobre o que não foi pago com cashback.
+    let mut cashback_earned = 0_i64;
+    if cb.enabled
+        && let Some(c) = order.client_id
+    {
+        let svc: Vec<Uuid> = items.iter().filter_map(|x| x.service_id).collect();
+        let prd: Vec<Uuid> = items.iter().filter_map(|x| x.product_id).collect();
+        let own = cashback_repo::rates(&mut ctx.tx, &svc, &prd).await?;
+        let cb_lines: Vec<cbdom::Line> = items
+            .iter()
+            .zip(&totals.lines)
+            .map(|(it, net)| {
+                let eligible = !it.courtesy
+                    && it.package_template_id.is_none()
+                    && it.package_item_id.is_none();
+                let rate_bp = match it.service_id.or(it.product_id) {
+                    Some(k) if eligible => cb.rate_for(own.get(&k).copied().flatten()),
+                    _ => 0,
+                };
+                cbdom::Line {
+                    net_cents: net.net_cents,
+                    rate_bp,
+                }
+            })
+            .collect();
+        let earned = cbdom::earn(&cb_lines, totals.total_cents, use_cashback);
+        let per: Vec<(Uuid, i64)> = items
+            .iter()
+            .zip(&earned)
+            .filter(|(_, e)| **e > 0)
+            .map(|(it, e)| (it.id, *e))
+            .collect();
+        cashback_earned = cashback_repo::set_earned(&mut ctx.tx, id, &per).await?;
+        if cashback_earned > 0 {
+            let expires = today
+                .checked_add(Duration::days(i64::from(cb.validity_days)))
+                .unwrap_or(today);
+            clients::ledger_add(
+                &mut ctx.tx,
+                c,
+                "cashback",
+                cashback_earned,
+                Some(expires),
+                &format!("Cashback da comanda nº {}", order.number),
+                Some(("order", id)),
+                by,
+            )
+            .await?;
+        }
+    }
+
     promo_repo::set_coupon_cents(&mut ctx.tx, id, coupon_cents).await?;
     repo::mark_billed(
         &mut ctx.tx,
@@ -1720,6 +1802,7 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
     ctx.audit("order.billed", "order", Some(id), NONE, Some(&serde_json::json!({
         "number": order.number, "total_cents": totals.total_cents, "tip_cents": tip_total,
         "change_cents": settlement.change_cents, "debt_cents": settlement.debt_cents,
+        "cashback_earned_cents": cashback_earned,
         "payments": i.payments.iter().map(|p| serde_json::json!({"kind": p.kind, "method_id": p.method_id, "amount_cents": p.amount_cents, "installments": p.installments})).collect::<Vec<_>>()
     })))
     .await?;
@@ -2106,12 +2189,18 @@ pub async fn reopen(
         {
             match p.kind.as_str() {
                 "credit" | "cashback" => {
+                    // Cashback devolvido volta com validade, não vira crédito eterno.
+                    let expires = if p.kind == "cashback" {
+                        cashback_repo::refund_expiry(&mut ctx.tx, c).await?
+                    } else {
+                        None
+                    };
                     clients::ledger_add(
                         &mut ctx.tx,
                         c,
                         &p.kind,
                         p.amount_cents,
-                        None,
+                        expires,
                         &label,
                         Some(("order", id)),
                         by,
@@ -2135,6 +2224,24 @@ pub async fn reopen(
             }
         }
     }
+    // Cashback que a comanda gerou sai da carteira.
+    let earned = cashback_repo::earned(&mut ctx.tx, id).await?;
+    if earned > 0
+        && let Some(c) = order.client_id
+    {
+        clients::ledger_add(
+            &mut ctx.tx,
+            c,
+            "cashback",
+            -earned,
+            None,
+            &format!("Estorno do cashback da comanda nº {}", order.number),
+            Some(("order", id)),
+            by,
+        )
+        .await?;
+    }
+    cashback_repo::clear_earned(&mut ctx.tx, id).await?;
     repo::void_payments(&mut ctx.tx, id).await?;
     repo::set_tips(&mut ctx.tx, id, &[]).await?;
     repo::reopen(&mut ctx.tx, id).await?;

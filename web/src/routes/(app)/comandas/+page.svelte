@@ -399,6 +399,9 @@
 								{#if c.change_cents} · troco {brl(c.change_cents)}{/if}
 								{#if c.billed_by_name} · por {c.billed_by_name}{/if}
 							</div>
+							{#if c.cashback.earned_cents}
+								<div class="sec"><Icon name="gift" /> {c.client_name ? c.client_name.split(' ')[0] : 'A cliente'} ganhou {brl(c.cashback.earned_cents)} de cashback.</div>
+							{/if}
 						{:else if c.status === 'cancelled'}
 							<div class="sec">Motivo: {c.cancel_reason}</div>
 						{/if}

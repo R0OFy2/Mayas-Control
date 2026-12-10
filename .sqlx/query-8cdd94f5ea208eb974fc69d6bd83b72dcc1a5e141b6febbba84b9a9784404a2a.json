@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conversations SET status = $2, unread = CASE WHEN $2 = 'closed' THEN 0 ELSE unread END,\n                closed_at = CASE WHEN $2 = 'closed' THEN now() END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8cdd94f5ea208eb974fc69d6bd83b72dcc1a5e141b6febbba84b9a9784404a2a"
+}

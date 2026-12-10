@@ -27,7 +27,7 @@ export type Unit = { id: string; name: string; timezone: string | null };
 
 export type Me = {
 	user: User; tenant: Company; professional_id: string | null; is_owner: boolean;
-	permissions: Matrix; unread_notifications: number; units: Unit[];
+	permissions: Matrix; unread_notifications: number; unread_conversations: number; units: Unit[];
 	/** Recursos liberados para o salão (feature flags). */
 	features: string[];
 	/** Quem da equipe Mayas está em sessão de suporte. */
@@ -163,7 +163,7 @@ export type OrderItem = {
 	promotion_id: string | null; promotion_name: string | null;
 	professional_id: string | null; professional_name: string | null; assistant_id: string | null; assistant_name: string | null;
 	qty_milli: number; unit_price_cents: number; discount_cents: number; courtesy: boolean; appointment_item_id: string | null;
-	sort_order: number; general_discount_cents: number; net_cents: number; cost_cents: number; version: number;
+	sort_order: number; general_discount_cents: number; net_cents: number; cost_cents: number; cashback_cents: number; version: number;
 };
 export type LineNet = { gross_cents: number; discount_cents: number; general_discount_cents: number; courtesy_cents: number; net_cents: number };
 export type Totals = { subtotal_cents: number; item_discount_cents: number; general_discount_cents: number; courtesy_cents: number; total_cents: number; lines: LineNet[] };
@@ -184,6 +184,7 @@ export type OrderDetail = Order & {
 	coupon_error: string | null;
 	items: OrderItem[]; tips: { professional_id: string; professional_name: string; amount_cents: number }[]; payments: OrderPayment[];
 	totals: Totals | null; wallet: Balances | null; transactions: Transaction[]; commissions: CommissionEntry[]; appointment_ids: string[];
+	cashback: { enabled: boolean; limit_cents: number | null; min_order_cents: number; earned_cents: number };
 };
 export type PaymentMethod = {
 	id: string; name: string; kind: 'cash' | 'pix' | 'debit' | 'credit' | 'voucher' | 'transfer' | 'exchange' | 'other';
@@ -548,4 +549,33 @@ export type PublicClientForm = {
 	salon: string; title: string; kind: 'anamnesis' | 'document'; client_name: string; status: string; fields: FormField[];
 	body: string | null; lines: QaLine[]; signer_name: string | null; signature: string | null; signed_at: string | null;
 	content_hash: string | null;
+};
+
+// ---- Caixa de entrada do WhatsApp (MK-07) ----
+export type Conversation = {
+	id: string; phone: string; contact_name: string; client_id: string | null; client_name: string | null;
+	status: 'open' | 'closed'; assigned_to: string | null; assigned_name: string | null; unread: number;
+	last_inbound_at: string | null; last_message_at: string; last_preview: string; version: number;
+};
+export type InboxList = {
+	items: Conversation[]; unread: number; simulated: boolean; phone_number_id: string | null;
+	can_reply: boolean; can_view_all: boolean; can_manage: boolean; agents: { id: string; name: string }[];
+};
+export type ThreadMessage = {
+	id: string; direction: 'in' | 'out'; kind: string; body: string; status: string | null;
+	author_name: string | null; error: string | null; at: string;
+};
+export type QuickRendered = { id: string; shortcut: string; title: string; text: string };
+export type ConversationDetail = {
+	conversation: Conversation; messages: ThreadMessage[]; window_left_secs: number; quick_replies: QuickRendered[];
+};
+export type QuickReply = { id: string; shortcut: string; title: string; body: string; active: boolean; version: number };
+export type QuickList = { items: QuickReply[]; variables: [string, string][] };
+
+// ---- Cashback por item (MK-10) ----
+export type CashbackSettings = { enabled: boolean; default_bp: number; validity_days: number; max_use_bp: number; min_order_cents: number };
+export type CashbackItem = { kind: 'service' | 'product'; id: string; name: string; category: string | null; price_cents: number; cashback_bp: number | null };
+export type CashbackView = {
+	settings: CashbackSettings; can_edit: boolean; items: CashbackItem[];
+	summary: { outstanding_cents: number; clients_with_balance: number; expiring_30d_cents: number; earned_month_cents: number; used_month_cents: number };
 };

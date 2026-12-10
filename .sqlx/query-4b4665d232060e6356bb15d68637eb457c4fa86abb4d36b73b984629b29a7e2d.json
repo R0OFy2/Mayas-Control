@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE quick_replies SET shortcut = $2, title = $3, body = $4, active = $5 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4b4665d232060e6356bb15d68637eb457c4fa86abb4d36b73b984629b29a7e2d"
+}

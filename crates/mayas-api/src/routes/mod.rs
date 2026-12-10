@@ -5,6 +5,7 @@ pub mod automations;
 pub mod backoffice;
 pub mod booking;
 pub mod cash;
+pub mod cashback;
 pub mod catalog;
 pub mod clients;
 pub mod commissions;
@@ -15,6 +16,7 @@ pub mod forms;
 pub mod gallery;
 pub mod goals;
 pub mod health;
+pub mod inbox;
 pub mod integrations;
 pub mod me;
 pub mod orders;
@@ -528,6 +530,24 @@ pub fn router() -> Router<AppState> {
         .route("/messages", get(automations::messages))
         .route("/messages/settings", put(automations::settings))
         .route("/messages/{id}/resend", post(automations::resend))
+        // Caixa de entrada do WhatsApp (MK-07)
+        .route("/inbox", get(inbox::list))
+        .route("/inbox/settings", put(inbox::settings))
+        .route("/inbox/simulate", post(inbox::simulate))
+        .route("/inbox/{id}", get(inbox::get))
+        .route("/inbox/{id}/reply", post(inbox::reply))
+        .route("/inbox/{id}/assign", post(inbox::assign))
+        .route("/inbox/{id}/close", post(inbox::close))
+        .route("/inbox/{id}/reopen", post(inbox::reopen))
+        .route("/inbox/{id}/client", post(inbox::link_client))
+        .route(
+            "/quick-replies",
+            get(inbox::quick_list).post(inbox::quick_create),
+        )
+        .route("/quick-replies/{id}", put(inbox::quick_update))
+        // Cashback por item (MK-10)
+        .route("/cashback", get(cashback::get).put(cashback::put))
+        .route("/cashback/items/{kind}/{id}", put(cashback::set_rate))
         .route(
             "/public/appointment/{token}",
             get(automations::public_appointment).post(automations::public_appointment_action),

@@ -243,6 +243,8 @@ pub struct OrderItem {
     pub general_discount_cents: i64,
     pub net_cents: i64,
     pub cost_cents: i64,
+    /// Cashback que o item gerou no faturamento (MK-10).
+    pub cashback_cents: i64,
     pub version: i64,
 }
 
@@ -254,7 +256,7 @@ pub async fn items(tx: &mut TenantTx, order: Uuid) -> DbResult<Vec<OrderItem>> {
                   i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,
                   i.package_template_id, i.package_item_id, cp.name AS "package_name?",
                   i.promotion_id, pr.name AS "promotion_name?", i.sort_order,
-                  i.general_discount_cents, i.net_cents, i.cost_cents, i.version
+                  i.general_discount_cents, i.net_cents, i.cost_cents, i.cashback_cents, i.version
            FROM order_items i
            LEFT JOIN professionals p ON p.id = i.professional_id
            LEFT JOIN professionals a ON a.id = i.assistant_id

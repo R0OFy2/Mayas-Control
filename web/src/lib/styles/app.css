@@ -80,6 +80,8 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.5;fill
 .nav:hover{background:var(--fill)}
 .nav[aria-current=page]{background:var(--fill2);font-weight:600}
 .nav[aria-current=page] svg{color:var(--accent)}
+.nav .nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--on-accent,#fff);font-size:12px;font-weight:600;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.app.rail .nav{position:relative}.app.rail .nav .nav-badge{position:absolute;top:2px;right:8px;min-width:16px;height:16px;font-size:10px;padding:0 4px}
 .nav .cnt{margin-left:auto;font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums}
 .side-foot{margin-top:auto;padding-top:8px;border-top:1px solid var(--sep);display:flex;align-items:center;gap:8px}
 .side-foot .who{flex:1;font-size:13px;line-height:1.25}.side-foot .who span{display:block;font-size:11px;color:var(--text2)}

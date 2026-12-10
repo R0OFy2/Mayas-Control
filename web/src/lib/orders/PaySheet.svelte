@@ -79,11 +79,15 @@
 	const serviceBase = $derived(order.items.reduce((s, i, k) => (i.kind === 'service' ? s + (order.totals?.lines[k]?.net_cents ?? 0) : s), 0));
 	const tipPro = $derived(servicePros[0]?.[0] ?? '');
 
+	// Teto de uso por comanda (MK-10): o menor entre o saldo e a regra do salão.
+	const cashbackMax = $derived(
+		Math.max(0, Math.min(order.wallet?.cashback_cents ?? 0, order.cashback.limit_cents ?? Number.MAX_SAFE_INTEGER))
+	);
 	function addPay(kind: Pay['kind'], m?: PaymentMethod) {
 		const left = Math.max(0, rest);
 		let amount = left;
 		if (kind === 'credit') amount = Math.min(left, order.wallet?.credit_cents ?? 0);
-		if (kind === 'cashback') amount = Math.min(left, order.wallet?.cashback_cents ?? 0);
+		if (kind === 'cashback') amount = Math.min(left, cashbackMax);
 		pays.push({ kind, method: m, amount, installments: 1, payer: '' });
 	}
 	function setTip(pct: number) {
@@ -150,9 +154,13 @@
 			<button class="mth" onclick={() => addPay('credit')}><Icon name="wallet" />Crédito {brl(order.wallet.credit_cents)}</button>
 		{/if}
 		{#if order.wallet?.cashback_cents}
-			<button class="mth" onclick={() => addPay('cashback')}><Icon name="gift" />Cashback {brl(order.wallet.cashback_cents)}</button>
+			<button class="mth" disabled={!cashbackMax} title={order.cashback.limit_cents === 0 ? `Cashback só em comandas a partir de ${brl(order.cashback.min_order_cents)}` : ''}
+				onclick={() => addPay('cashback')}><Icon name="gift" />Cashback {brl(cashbackMax)}</button>
 		{/if}
 	</div>
+	{#if order.wallet?.cashback_cents && order.cashback.limit_cents !== null && cashbackMax < order.wallet.cashback_cents}
+		<p class="sec cb-note">Saldo de cashback: {brl(order.wallet.cashback_cents)}. {order.cashback.limit_cents === 0 ? `Pode ser usado em comandas a partir de ${brl(order.cashback.min_order_cents)}.` : `Nesta comanda dá para usar até ${brl(order.cashback.limit_cents)}.`}</p>
+	{/if}
 
 	{#if pays.length}
 		<div class="list" style="margin-top:14px;background:var(--fill)">
@@ -220,3 +228,7 @@
 		<Icon name="check" />Faturar {brl(due)}
 	</button>
 </div>
+
+<style>
+	.cb-note { margin: 8px 0 0; font-size: 13px; }
+</style>

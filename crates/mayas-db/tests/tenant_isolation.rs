@@ -344,6 +344,8 @@ const GLOBAL_TABLES: &[&str] = &[
     // Backoffice da equipe Mayas: ajuste de flag por salão e log da equipe.
     "tenant_feature_flags",
     "staff_audit",
+    // Mensagem recebida no WhatsApp chega sem sessão: id do número → salão.
+    "whatsapp_directory",
 ];
 
 #[sqlx::test(migrator = "mayas_db::MIGRATOR")]

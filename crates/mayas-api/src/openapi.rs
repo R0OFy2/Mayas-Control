@@ -3,10 +3,10 @@
 use utoipa::OpenApi;
 
 use crate::routes::{
-    agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    finance_reports, fiscal, forms, gallery, goals, health, integrations, me, orders, packages,
-    partners, promotions, reception, reconcile, reports, reviews, settings, status, stock,
-    stock_ops, subscription, team,
+    agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
+    finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, me,
+    orders, packages, partners, promotions, reception, reconcile, reports, reviews, settings,
+    status, stock, stock_ops, subscription, team,
 };
 
 #[derive(OpenApi)]
@@ -323,6 +323,21 @@ use crate::routes::{
         automations::messages,
         automations::resend,
         automations::settings,
+        inbox::list,
+        inbox::settings,
+        inbox::simulate,
+        inbox::get,
+        inbox::reply,
+        inbox::assign,
+        inbox::close,
+        inbox::reopen,
+        inbox::link_client,
+        inbox::quick_list,
+        inbox::quick_create,
+        inbox::quick_update,
+        cashback::get,
+        cashback::put,
+        cashback::set_rate,
         automations::public_appointment,
         automations::public_appointment_action,
         automations::whatsapp_verify,

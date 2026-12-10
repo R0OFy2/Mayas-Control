@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,\n                  p.display_name AS \"professional_name?\", i.assistant_id, a.display_name AS \"assistant_name?\",\n                  i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,\n                  i.package_template_id, i.package_item_id, cp.name AS \"package_name?\",\n                  i.promotion_id, pr.name AS \"promotion_name?\", i.sort_order,\n                  i.general_discount_cents, i.net_cents, i.cost_cents, i.version\n           FROM order_items i\n           LEFT JOIN professionals p ON p.id = i.professional_id\n           LEFT JOIN professionals a ON a.id = i.assistant_id\n           LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id\n           LEFT JOIN client_packages cp ON cp.id = cpi.package_id\n           LEFT JOIN promotions pr ON pr.id = i.promotion_id\n           WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at",
+  "query": "SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,\n                  p.display_name AS \"professional_name?\", i.assistant_id, a.display_name AS \"assistant_name?\",\n                  i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,\n                  i.package_template_id, i.package_item_id, cp.name AS \"package_name?\",\n                  i.promotion_id, pr.name AS \"promotion_name?\", i.sort_order,\n                  i.general_discount_cents, i.net_cents, i.cost_cents, i.cashback_cents, i.version\n           FROM order_items i\n           LEFT JOIN professionals p ON p.id = i.professional_id\n           LEFT JOIN professionals a ON a.id = i.assistant_id\n           LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id\n           LEFT JOIN client_packages cp ON cp.id = cpi.package_id\n           LEFT JOIN promotions pr ON pr.id = i.promotion_id\n           WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at",
   "describe": {
     "columns": [
       {
@@ -269,6 +269,17 @@
       },
       {
         "ordinal": 24,
+        "name": "cashback_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "cashback_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -309,8 +320,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "391c52301bcf6401a58cf52c5a1c1df14017119e3376a96bf7845d1d66ae6121"
+  "hash": "461e67283639055727a84811ac78de2fb5f5f83112bc91db700d7cce3e7edd00"
 }

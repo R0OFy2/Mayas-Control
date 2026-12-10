@@ -22,7 +22,8 @@ export const NAV: [string, NavItem[]][] = [
 		{ href: '/financeiro', label: 'Financeiro', icon: 'chart', module: 'finance' }
 	]],
 	['Clientes', [
-		{ href: '/clientes', label: 'Clientes', icon: 'user', module: 'clients' }
+		{ href: '/clientes', label: 'Clientes', icon: 'user', module: 'clients' },
+		{ href: '/conversas', label: 'Conversas', icon: 'msg', module: 'marketing' }
 	]],
 	['Estoque', [
 		{ href: '/catalogo', label: 'Serviços e produtos', icon: 'tag2', module: 'catalog' },
@@ -39,4 +40,4 @@ export const NAV: [string, NavItem[]][] = [
 ];
 
 /** Rotas já implementadas (as outras entram módulo a módulo). */
-export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes', '/ajustes/fichas']);
+export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes', '/ajustes/fichas', '/conversas']);
