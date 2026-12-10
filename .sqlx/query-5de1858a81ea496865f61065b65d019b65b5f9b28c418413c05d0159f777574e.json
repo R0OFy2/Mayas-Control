@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET assistant_settings = $1 WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5de1858a81ea496865f61065b65d019b65b5f9b28c418413c05d0159f777574e"
+}

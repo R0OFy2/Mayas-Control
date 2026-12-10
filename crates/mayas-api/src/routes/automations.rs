@@ -825,7 +825,7 @@ pub async fn whatsapp_status(
     // Mensagens recebidas vão para a caixa de entrada (MK-07).
     let incoming = super::inbox::parse_messages(&body);
     if !incoming.is_empty() {
-        super::inbox::ingest(&state.pool, &incoming).await?;
+        super::inbox::ingest(&state, &incoming).await?;
     }
     let updates = parse_statuses(&body);
     let mut applied = 0;

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT state AS \"state: Json<serde_json::Value>\", paused, misses\n             FROM assistant_sessions WHERE conversation_id = $1 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "state: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "assistant_sessions",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "paused",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "assistant_sessions",
+            "name": "paused"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "misses",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "assistant_sessions",
+            "name": "misses"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "999b344293a749499694028c99f3acbbc147d6ca0ae9c9c7f65ff339128cf5cf"
+}

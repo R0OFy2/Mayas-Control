@@ -9,6 +9,7 @@ pub mod cashback;
 pub mod catalog;
 pub mod clients;
 pub mod commissions;
+pub mod concierge;
 pub mod finance;
 pub mod finance_reports;
 pub mod fiscal;
@@ -569,6 +570,8 @@ pub fn router() -> Router<AppState> {
         .route("/inbox/{id}/close", post(inbox::close))
         .route("/inbox/{id}/reopen", post(inbox::reopen))
         .route("/inbox/{id}/client", post(inbox::link_client))
+        .route("/inbox/{id}/assistant", post(concierge::pause))
+        .route("/assistant", get(concierge::get).put(concierge::put))
         .route(
             "/quick-replies",
             get(inbox::quick_list).post(inbox::quick_create),

@@ -11,6 +11,7 @@ pub mod cashback;
 pub mod catalog;
 pub mod clients;
 pub mod commissions;
+pub mod concierge;
 pub mod finance;
 pub mod fiscal;
 pub mod forms;

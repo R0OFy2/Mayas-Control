@@ -5,6 +5,7 @@
 pub mod assistant;
 pub mod billing;
 pub mod card;
+pub mod concierge;
 pub mod fiscal;
 pub mod messaging;
 pub mod payout;

@@ -577,6 +577,15 @@ export type ThreadMessage = {
 export type QuickRendered = { id: string; shortcut: string; title: string; text: string };
 export type ConversationDetail = {
 	conversation: Conversation; messages: ThreadMessage[]; window_left_secs: number; quick_replies: QuickRendered[];
+	assistant: AssistantPause | null;
+};
+// ---- Assistente de agendamento no WhatsApp (MK-12) ----
+export type AssistantPause = { paused: boolean; reason: string | null };
+export type AssistantSettings = { enabled: boolean; name: string; can_book: boolean; can_reschedule: boolean; can_cancel: boolean };
+export type AssistantView = {
+	settings: AssistantSettings; provider: string; whatsapp_connected: boolean; simulated_messenger: boolean;
+	booking_enabled: boolean; can_edit: boolean;
+	stats: { conversations: number; booked: number; rescheduled: number; cancelled: number; handoffs: number };
 };
 export type QuickReply = { id: string; shortcut: string; title: string; body: string; active: boolean; version: number };
 export type QuickList = { items: QuickReply[]; variables: [string, string][] };

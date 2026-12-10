@@ -16,6 +16,7 @@ export const KIND_LABEL: Record<string, string> = {
 	booking: 'Reserva online',
 	membership: 'Assinatura',
 	inbox_reply: 'Resposta na conversa',
+	assistant_reply: 'Assistente',
 	report: 'Relatório por e-mail',
 	deposit: 'Pedido de sinal'
 };

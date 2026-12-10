@@ -6,11 +6,11 @@
 //! (sem "ver todos", só as suas e as sem dono); responder, atribuir e
 //! encerrar exige também editar clientes.
 
+use mayas_db::TenantTx;
 use mayas_db::repo::inbox::{
     self as repo, Conversation, Inbound, ListFilter, QuickReply, ThreadMessage,
 };
 use mayas_db::repo::{tenants, users};
-use mayas_db::{PgPool, TenantTx};
 use mayas_domain::access::{Action, Module};
 use mayas_domain::inbox as dom;
 use serde::{Deserialize, Serialize};
@@ -26,12 +26,12 @@ fn restrict(ctx: &Ctx) -> Option<Uuid> {
     (!ctx.can(Module::Marketing, Action::ViewAll)).then(|| ctx.user.id.into_uuid())
 }
 
-fn require_reply(ctx: &Ctx) -> ApiResult<()> {
+pub(crate) fn require_reply(ctx: &Ctx) -> ApiResult<()> {
     ctx.require(Module::Marketing, Action::Access)?;
     ctx.require(Module::Clients, Action::Edit)
 }
 
-async fn load(ctx: &mut Ctx, id: Uuid) -> ApiResult<Conversation> {
+pub(crate) async fn load(ctx: &mut Ctx, id: Uuid) -> ApiResult<Conversation> {
     let c = repo::get(&mut ctx.tx, id)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -155,6 +155,8 @@ pub struct ConversationDetail {
     /// Segundos que restam para responder com texto livre (0 = fechado).
     pub window_left_secs: i64,
     pub quick_replies: Vec<QuickRendered>,
+    /// Assistente do WhatsApp nesta conversa (vazio = desligado).
+    pub assistant: Option<super::concierge::PauseState>,
 }
 
 async fn detail(ctx: &mut Ctx, c: Conversation) -> ApiResult<ConversationDetail> {
@@ -173,11 +175,13 @@ async fn detail(ctx: &mut Ctx, c: Conversation) -> ApiResult<ConversationDetail>
             title: q.title,
         })
         .collect();
+    let assistant = super::concierge::conversation_state(&mut ctx.tx, &c).await?;
     Ok(ConversationDetail {
         conversation: c,
         messages,
         window_left_secs,
         quick_replies,
+        assistant,
     })
 }
 
@@ -519,7 +523,8 @@ pub async fn store(tx: &mut TenantTx, m: &Incoming) -> ApiResult<bool> {
 }
 
 /// Mensagens do webhook: acha o salão pelo número e grava. Devolve quantas entraram.
-pub async fn ingest(pool: &PgPool, msgs: &[Incoming]) -> ApiResult<usize> {
+pub async fn ingest(state: &crate::AppState, msgs: &[Incoming]) -> ApiResult<usize> {
+    let pool = &state.pool;
     let mut n = 0;
     for m in msgs {
         let Some(tenant) = repo::tenant_by_number(pool, &m.phone_number_id).await? else {
@@ -528,6 +533,9 @@ pub async fn ingest(pool: &PgPool, msgs: &[Incoming]) -> ApiResult<usize> {
         let mut tx = TenantTx::begin(pool, tenant.into()).await?;
         if store(&mut tx, m).await? {
             n += 1;
+            if m.kind == "text" {
+                super::concierge::handle(state, &mut tx, &m.from, &m.body).await?;
+            }
         }
         tx.commit().await?;
     }
@@ -564,7 +572,10 @@ pub async fn simulate(mut ctx: Ctx, Json(i): Json<SimulateInput>) -> ApiResult<J
         body: i.body.trim().to_owned(),
         timestamp: None,
     };
-    store(&mut ctx.tx, &m).await?;
+    if store(&mut ctx.tx, &m).await? {
+        let state = ctx.state.clone();
+        super::concierge::handle(&state, &mut ctx.tx, &m.from, &m.body).await?;
+    }
     let id: Uuid = sqlx::query_scalar("SELECT id FROM conversations WHERE phone = $1")
         .bind(&phone)
         .fetch_one(ctx.tx.conn())

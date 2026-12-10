@@ -160,6 +160,19 @@
 		}
 	}
 
+	// ---- Assistente do WhatsApp (MK-12) ----
+	async function assistant(paused: boolean) {
+		if (!cur) return;
+		try {
+			await post(`/inbox/${cur.conversation.id}/assistant`, { paused });
+			toasts.show(paused ? 'Você assumiu a conversa' : 'Conversa devolvida ao assistente');
+			await loadCur();
+			loadList();
+		} catch (x) {
+			toasts.error(x);
+		}
+	}
+
 	// ---- Ligar a um cadastro ----
 	let linkOpen = $state(false);
 	let term = $state('');
@@ -282,6 +295,16 @@
 							{/if}
 						{/if}
 					</header>
+					{#if cur.assistant}
+						<div class="cv-bot" class:paused={cur.assistant.paused} role="status">
+							<Icon name="msg" />
+							<span class="grow">{#if cur.assistant.paused}Assistente parado{cur.assistant.reason ? `: ${cur.assistant.reason}` : ''}.{:else}O assistente está respondendo esta conversa.{/if}</span>
+							{#if canReply}
+								{#if cur.assistant.paused}<button class="btn" onclick={() => assistant(false)}>Devolver ao assistente</button>
+								{:else}<button class="btn" onclick={() => assistant(true)}>Assumir</button>{/if}
+							{/if}
+						</div>
+					{/if}
 					{#if linkOpen}
 						<div class="cv-link">
 							<input class="inp" type="search" placeholder="Buscar cliente por nome ou telefone" aria-label="Buscar cliente" bind:value={term} />
@@ -390,6 +413,9 @@
 	.bub-kind { font-size: 12px; color: var(--text2); font-weight: 600; }
 	.bub-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 11px; color: var(--text2); }
 	.bub-foot .tag { font-size: 11px; }
+	.cv-bot { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--sep); font-size: 13px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+	.cv-bot.paused { background: color-mix(in srgb, var(--st-agu) 12%, var(--surface)); }
+	.cv-bot .grow { flex: 1; min-width: 0; }
 	.cv-note { margin: 0; padding: 12px 14px; border-top: 1px solid var(--sep); border-radius: 0; }
 	.cv-compose { position: relative; border-top: 1px solid var(--sep); padding: 10px 12px; display: grid; gap: 6px; }
 	.cv-inrow { display: flex; gap: 8px; align-items: flex-end; }

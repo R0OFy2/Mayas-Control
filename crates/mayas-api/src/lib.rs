@@ -120,6 +120,8 @@ pub struct AppState {
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
     /// Assistente do suporte com IA (PL-06).
     pub assistant: Arc<dyn integrations::assistant::SupportAssistant>,
+    /// Leitura das mensagens do assistente de agendamento no WhatsApp (MK-12).
+    pub concierge: Arc<dyn integrations::concierge::BookingAi>,
     /// Cifra das anamneses e documentos (AN-01 a AN-03).
     pub sealer: Arc<crypto::Sealer>,
 }
@@ -140,6 +142,7 @@ impl AppState {
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
             assistant: Arc::new(integrations::assistant::SimulatedAssistant),
+            concierge: Arc::new(integrations::concierge::SimulatedAi),
             sealer: Arc::new(crypto::Sealer::new(config.data_key)),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
