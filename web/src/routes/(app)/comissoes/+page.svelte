@@ -20,8 +20,9 @@
 	import Money from '#lib/ui/Money.svelte';
 	import Steps from '#lib/commissions/Steps.svelte';
 	import SignaturePad from '#lib/commissions/SignaturePad.svelte';
+	import GoalsView from '#lib/commissions/GoalsView.svelte';
 
-	type View = 'fechar' | 'fechamentos';
+	type View = 'fechar' | 'fechamentos' | 'metas';
 	type Part = 'mes' | 'q1' | 'q2';
 	const sp = page.url.searchParams;
 	let view = $state<View>((sp.get('visao') as View) || 'fechar');
@@ -69,6 +70,7 @@
 				return;
 			}
 			const p = { from: range?.from, to: range?.to };
+			if (view === 'metas') return;
 			if (view === 'fechar') {
 				const s = await get<CommissionSummary>(`/commissions/summary${qs(p)}`);
 				if (my !== seq) return;
@@ -353,13 +355,13 @@
 <Page title="Comissões" subtitle={range ? `Período: ${range.label}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['fechar', 'A fechar'], ['fechamentos', 'Fechamentos']]} />
-		{#if canEdit}<button class="btn" onclick={() => openAdj()}><Icon name="plus" />Bonificação ou desconto</button>{/if}
+		<Seg label="Visão" bind:value={view} options={[['fechar', 'A fechar'], ['fechamentos', 'Fechamentos'], ['metas', 'Metas']]} />
+		{#if canEdit && view !== 'metas'}<button class="btn" onclick={() => openAdj()}><Icon name="plus" />Bonificação ou desconto</button>{/if}
 	{/snippet}
 	{#snippet hero()}
 		{#if range}
 			<div class="row-flex" style="gap:8px;flex-wrap:wrap">
-				<Seg label="Período" bind:value={part} options={[['mes', 'Mês'], ['q1', '1ª quinzena'], ['q2', '2ª quinzena']]} />
+				{#if view !== 'metas'}<Seg label="Período" bind:value={part} options={[['mes', 'Mês'], ['q1', '1ª quinzena'], ['q2', '2ª quinzena']]} />{/if}
 				<div class="row-flex" style="gap:4px">
 					<button class="btn icon" onclick={() => shift(-1)} aria-label="Mês anterior"><Icon name="l" /></button>
 					<span style="min-width:130px;text-align:center;font-weight:600">{MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)}</span>
@@ -373,6 +375,8 @@
 		<Empty text="Não foi possível carregar as comissões. Verifique a conexão.">
 			<button class="btn" onclick={load}><Icon name="refresh" />Tentar de novo</button>
 		</Empty>
+	{:else if view === 'metas'}
+		{#if month}<GoalsView {month} label={`${MONTHS[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}`} {pros} />{/if}
 	{:else if view === 'fechar'}
 		{#if !summary}
 			<div class="skeleton" style="height:300px"></div>

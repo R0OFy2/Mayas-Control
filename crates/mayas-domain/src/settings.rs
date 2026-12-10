@@ -48,10 +48,12 @@ pub enum NotificationEvent {
     MessageFailed,
     LowRating,
     InvoiceDue,
+    GoalReached,
+    ContractExpiring,
 }
 
 impl NotificationEvent {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::AppointmentCreated,
         Self::AppointmentCancelled,
         Self::ClientArrived,
@@ -63,6 +65,8 @@ impl NotificationEvent {
         Self::MessageFailed,
         Self::LowRating,
         Self::InvoiceDue,
+        Self::GoalReached,
+        Self::ContractExpiring,
     ];
 
     #[must_use]
@@ -79,6 +83,8 @@ impl NotificationEvent {
             Self::MessageFailed => "message_failed",
             Self::LowRating => "low_rating",
             Self::InvoiceDue => "invoice_due",
+            Self::GoalReached => "goal_reached",
+            Self::ContractExpiring => "contract_expiring",
         }
     }
 
@@ -96,6 +102,8 @@ impl NotificationEvent {
             Self::MessageFailed => "Mensagem de WhatsApp com falha",
             Self::LowRating => "Avaliação baixa",
             Self::InvoiceDue => "Fatura da assinatura a vencer",
+            Self::GoalReached => "Meta atingida",
+            Self::ContractExpiring => "Contrato de parceria vencendo",
         }
     }
 

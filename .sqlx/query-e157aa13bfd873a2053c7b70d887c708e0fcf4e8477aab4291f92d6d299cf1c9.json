@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE goals SET reached_at = now() WHERE id = $1 AND reached_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e157aa13bfd873a2053c7b70d887c708e0fcf4e8477aab4291f92d6d299cf1c9"
+}

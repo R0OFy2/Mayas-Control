@@ -20,7 +20,11 @@ pub mod jobs {
     pub use crate::routes::finance::auto_settle_all;
     pub use crate::routes::fiscal::retry_all as fiscal_retry_all;
     pub use crate::routes::gallery::rfm_all;
+    pub use crate::routes::goals::{evaluate as goals, evaluate_all as goals_all};
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
+    pub use crate::routes::partners::{
+        warn_expiring as contracts_expiring, warn_expiring_all as contracts_expiring_all,
+    };
     pub use crate::routes::stock_ops::{alerts as stock_alerts, alerts_all as stock_alerts_all};
     pub use crate::routes::subscription::{run as billing, run_all as billing_all};
 }

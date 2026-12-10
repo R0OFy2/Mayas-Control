@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM goals WHERE id = $1 AND bonus_entry_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1b91de2ef79de89c226c683af970b482812b4f52dda2d53c5239f6804b8ede42"
+}

@@ -12,11 +12,13 @@ pub mod finance;
 pub mod finance_reports;
 pub mod fiscal;
 pub mod gallery;
+pub mod goals;
 pub mod health;
 pub mod integrations;
 pub mod me;
 pub mod orders;
 pub mod packages;
+pub mod partners;
 pub mod promotions;
 pub mod reception;
 pub mod reconcile;
@@ -364,6 +366,36 @@ pub fn router() -> Router<AppState> {
         .route(
             "/public/commission-receipt/{token}/sign",
             post(commissions::public_sign),
+        )
+        // Metas (CO-08) e contrato de parceria (CO-09)
+        .route("/goals", get(goals::list).post(goals::create))
+        .route("/goals/copy", post(goals::copy))
+        .route("/goals/{id}", put(goals::update).delete(goals::delete))
+        .route("/goals/{id}/bonus", post(goals::bonus))
+        .route(
+            "/partner-contracts",
+            get(partners::list).post(partners::create),
+        )
+        .route("/partner-contracts/suggest", get(partners::suggest))
+        .route(
+            "/partner-contracts/{id}",
+            get(partners::get).put(partners::update),
+        )
+        .route("/partner-contracts/{id}/send", post(partners::send))
+        .route("/partner-contracts/{id}/link", post(partners::link))
+        .route("/partner-contracts/{id}/sign", post(partners::sign))
+        .route(
+            "/partner-contracts/{id}/terminate",
+            post(partners::terminate),
+        )
+        .route("/partner-contracts/{id}/renew", post(partners::renew))
+        .route(
+            "/public/partner-contract/{token}",
+            get(partners::public_get),
+        )
+        .route(
+            "/public/partner-contract/{token}/sign",
+            post(partners::public_sign),
         )
         // Estoque e compras
         .route("/stock/positions", get(stock::positions))

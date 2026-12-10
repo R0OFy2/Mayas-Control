@@ -209,6 +209,18 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = ?e, "falha nos avisos de estoque"),
                 }
+                // Metas atingidas e bônus do mês encerrado (CO-08).
+                match mayas_api::jobs::goals_all(&pool).await {
+                    Ok(n) if n > 0 => tracing::info!(metas = n, "metas avaliadas"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha na avaliação de metas"),
+                }
+                // Contratos de parceria vencendo (CO-09).
+                match mayas_api::jobs::contracts_expiring_all(&pool).await {
+                    Ok(n) if n > 0 => tracing::info!(contratos = n, "contratos vencendo avisados"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha no aviso de contratos"),
+                }
                 // Notas fiscais que ficaram em processamento (FN-11).
                 match mayas_api::jobs::fiscal_retry_all(&pool, fiscal.as_ref()).await {
                     Ok(n) if n > 0 => tracing::info!(notas = n, "notas fiscais reenviadas"),

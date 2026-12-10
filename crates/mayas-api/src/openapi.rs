@@ -4,8 +4,9 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    finance_reports, fiscal, gallery, health, integrations, me, orders, packages, promotions,
-    reception, reconcile, reports, reviews, settings, status, stock, stock_ops, subscription, team,
+    finance_reports, fiscal, gallery, goals, health, integrations, me, orders, packages, partners,
+    promotions, reception, reconcile, reports, reviews, settings, status, stock, stock_ops,
+    subscription, team,
 };
 
 #[derive(OpenApi)]
@@ -202,6 +203,24 @@ use crate::routes::{
         commissions::sign,
         commissions::public_receipt,
         commissions::public_sign,
+        goals::list,
+        goals::create,
+        goals::update,
+        goals::delete,
+        goals::copy,
+        goals::bonus,
+        partners::list,
+        partners::suggest,
+        partners::create,
+        partners::update,
+        partners::get,
+        partners::send,
+        partners::link,
+        partners::sign,
+        partners::terminate,
+        partners::renew,
+        partners::public_get,
+        partners::public_sign,
         stock::positions,
         stock::movements,
         stock::adjust,

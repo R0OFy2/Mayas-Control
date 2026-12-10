@@ -1,0 +1,162 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.id, g.professional_id, p.display_name AS professional_name, p.color AS professional_color,\n                  g.metric, g.month, g.target, g.bonus_cents, g.bonus_entry_id, g.reached_at, g.notes, g.version\n           FROM goals g JOIN professionals p ON p.id = g.professional_id\n           WHERE ($1::date IS NULL OR g.month = $1) AND ($2::uuid IS NULL OR g.professional_id = $2)\n             AND ($3::uuid IS NULL OR g.id = $3)\n           ORDER BY g.month DESC, p.sort_order, p.display_name,\n                    array_position(ARRAY['revenue','services','products','ticket'], g.metric)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "professional_color",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "color"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "metric",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "metric"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "month",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "month"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "target",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "target"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bonus_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "bonus_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "bonus_entry_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "bonus_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "reached_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "reached_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "fa71f9bdaa3bd8a9c9e56ac1311a87040ec14e62747342aede845d7c078838e3"
+}

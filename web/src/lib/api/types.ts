@@ -488,3 +488,33 @@ export type FiscalDoc = {
 	access_key: string | null; protocol: string | null; verify_code: string | null; error: string | null; cancel_reason: string | null;
 	reissue_of: string | null; environment: string; attempts: number; created_by_name: string | null; issued_at: string | null; cancelled_at: string | null; created_at: string;
 };
+
+// ---- Comissões V1.5: metas (CO-08) e contrato de parceria (CO-09) ----
+export type GoalMetric = 'revenue' | 'services' | 'products' | 'ticket';
+export type Goal = {
+	id: string; professional_id: string; professional_name: string; professional_color: string; metric: GoalMetric; month: string;
+	target: number; bonus_cents: number; bonus_entry_id: string | null; reached_at: string | null; notes: string; version: number;
+};
+export type GoalView = Goal & {
+	metric_label: string; is_money: boolean; value: number; progress_bp: number; reached: boolean;
+	pace: { projected: number; on_track: boolean; per_day: number; days_left: number };
+};
+export type GoalsReport = { month: string; today: string; goals: GoalView[] };
+export type ContractData = {
+	salon_name: string; salon_document: string; salon_address: string; city: string; professional_name: string; professional_document: string;
+	professional_address: string; activities: string; salon_share_bp: number; payment_day: number; starts_on: string | null; ends_on: string | null;
+	notice_days: number; extra_clauses: string;
+};
+export type ContractState = 'draft' | 'sent' | 'scheduled' | 'active' | 'expiring' | 'expired' | 'terminated';
+export type PartnerContract = {
+	id: string; number: number; professional_id: string; professional_name: string; professional_phone: string | null; status: 'draft' | 'sent' | 'signed' | 'terminated';
+	state: ContractState; data: ContractData; starts_on: string; ends_on: string | null; salon_share_bp: number; body: string | null; body_hash: string | null;
+	sent_at: string | null; sent_by_name: string | null; signed_at: string | null; signer_name: string | null; signature_svg: string | null; ip: string | null;
+	terminated_at: string | null; terminated_on: string | null; termination_reason: string | null; renewed_from: string | null; renewed_by: string | null;
+	created_by_name: string | null; created_at: string; version: number;
+};
+export type ContractDetail = { contract: PartnerContract; body: string; problem: { field: string; message: string } | null };
+export type PublicContract = {
+	salon: string; number: number; professional_name: string; status: string; body: string; body_hash: string;
+	signed_at: string | null; signer_name: string | null; signature: string | null;
+};

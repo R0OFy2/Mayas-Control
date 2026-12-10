@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE goals SET bonus_entry_id = $2 WHERE id = $1 AND bonus_entry_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7f28b9964963121e8cd1802b70461513b4ac6275f5160421013639abb4817db9"
+}

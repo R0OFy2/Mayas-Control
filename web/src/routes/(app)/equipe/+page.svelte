@@ -12,6 +12,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import ScheduleEditor from '#lib/ui/ScheduleEditor.svelte';
+	import ContractsView from '#lib/team/ContractsView.svelte';
 	import { FormState } from '#lib/ui/form.svelte.ts';
 
 	let list = $state<Professional[]>([]);
@@ -19,6 +20,9 @@
 	let loaded = $state(false);
 	let q = $state('');
 	let showInactive = $state(false);
+	// Contratos: quem vê a equipe toda, ou a própria parceira.
+	let view = $state<'pros' | 'contratos'>('pros');
+	const showContracts = $derived(session.can('team', 'view_all') || list.some((p) => p.is_partner && p.id === session.me?.professional_id));
 	let open = $state(false);
 	let tab = $state<'dados' | 'expediente'>('dados');
 	let editing = $state<Professional | null>(null);
@@ -94,12 +98,19 @@
 	const userName = (id: string | null) => users.find((u) => u.id === id)?.full_name;
 </script>
 
-<Page title="Profissionais" subtitle="{list.filter((p) => p.active).length} ativos">
+<Page title={view === 'pros' ? 'Profissionais' : 'Contratos de parceria'} subtitle={view === 'pros' ? `${list.filter((p) => p.active).length} ativos` : 'Lei do Salão Parceiro'}>
 	{#snippet actions()}
+		{#if showContracts}<Seg label="Visão" bind:value={view} options={[['pros', 'Profissionais'], ['contratos', 'Contratos de parceria']]} />{/if}
 		<span class="sp"></span>
+		{#if view === 'pros'}
 		{#if session.can('team', 'view_all')}<a class="btn" href="/ajustes/acessos"><Icon name="lock" />Acessos ao sistema</a>{/if}
 		{#if session.can('team', 'create')}<button class="btn pri" onclick={openNew}><Icon name="plus" />Nova profissional</button>{/if}
+		{/if}
 	{/snippet}
+
+	{#if view === 'contratos'}
+		<ContractsView pros={list} />
+	{:else}
 
 	<div class="toolbar-list">
 		<input class="inp" type="search" placeholder="Buscar pelo nome" aria-label="Buscar profissional" bind:value={q} />
@@ -131,6 +142,7 @@
 				{/each}
 			</tbody>
 		</table>
+	{/if}
 	{/if}
 </Page>
 
