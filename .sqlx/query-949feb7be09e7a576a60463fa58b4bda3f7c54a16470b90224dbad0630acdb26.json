@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE report_schedules SET report = $2, name = $3, period = $4, frequency = $5, day = $6, hour = $7,\n                  recipients = $8, active = $9, next_run_at = $10\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int4",
+        "TextArray",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "949feb7be09e7a576a60463fa58b4bda3f7c54a16470b90224dbad0630acdb26"
+}

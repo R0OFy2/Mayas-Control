@@ -13,7 +13,9 @@ export const KIND_LABEL: Record<string, string> = {
 	receipt: 'Recibo',
 	waitlist_offer: 'Vaga da lista de espera',
 	commission_receipt: 'Recibo de comissão',
-	booking: 'Reserva online'
+	booking: 'Reserva online',
+	inbox_reply: 'Resposta na conversa',
+	report: 'Relatório por e-mail'
 };
 export const kindLabel = (k: string) => KIND_LABEL[k] ?? k;
 

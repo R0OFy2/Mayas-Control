@@ -579,3 +579,16 @@ export type CashbackView = {
 	settings: CashbackSettings; can_edit: boolean; items: CashbackItem[];
 	summary: { outstanding_cents: number; clients_with_balance: number; expiring_30d_cents: number; earned_month_cents: number; used_month_cents: number };
 };
+// ---- Relatórios V1.5 (RL-05 a RL-07) ----
+export type ProRow = { professional_id: string; display_name: string; color: string; services: number; services_cents: number; products: number; products_cents: number; orders: number; clients: number; returning_clients: number; new_clients: number; commission_cents: number; ticket_cents: number; loyalty_bp: number; available_min: number; busy_min: number; occupancy_bp: number };
+export type ProReport = { period: RPeriod; rows: ProRow[]; own_only: boolean };
+export type Slice = { key: string; cents: number; count: number };
+export type TopClient = { client_id: string; name: string; cents: number; orders: number };
+export type SalesReport = { period: RPeriod; by_category: Slice[]; by_method: Slice[]; by_weekday: { weekday: number; cents: number; orders: number }[]; heat: number[][]; top_services: Ranked[]; top_products: Ranked[]; top_professionals: Ranked[]; top_clients: TopClient[] };
+export type StockNow = { value_cents: number; products: number; below_min: number; lots_expiring_30d: number; lots_expired: number };
+export type StockReport = { period: RPeriod; now: StockNow; moves: Slice[]; top_outflow: Slice[] };
+export type MessageKindRow = { kind: string; total: number; delivered: number; read: number; failed: number; simulated: number };
+export type MessagesReport = { period: RPeriod; by_kind: MessageKindRow[]; inbox: { conversations: number; received: number; replies: number; avg_response_min: number | null } };
+export type ReportFavorite = { id: string; report: string; name: string; params: { preset?: string; from?: string; to?: string }; created_at: string };
+export type ReportSchedule = { id: string; user_id: string; user_name: string; report: string; name: string; period: string; frequency: 'weekly' | 'monthly'; day: number; hour: number; recipients: string[]; active: boolean; next_run_at: string; last_sent_at: string | null; version: number };
+export type ScheduleList = { items: ReportSchedule[]; reports: [string, string][]; periods: [string, string][] };

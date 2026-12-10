@@ -13,12 +13,12 @@
 	const max = $derived(Math.max(1, ...bars.map((b) => b.value)));
 	// Linha de grade "redonda" mais próxima abaixo do máximo.
 	const step = $derived.by(() => {
-		const raw = max / 3;
+		const raw = max / 4;
 		const p = 10 ** Math.floor(Math.log10(raw));
 		const n = raw / p;
-		return (n >= 5 ? 5 : n >= 2 ? 2 : 1) * p;
+		return (n > 5 ? 10 : n > 2 ? 5 : n > 1 ? 2 : 1) * p;
 	});
-	const grid = $derived([1, 2, 3].map((i) => i * step).filter((v) => v <= max));
+	const grid = $derived([1, 2, 3, 4].map((i) => i * step).filter((v) => v <= max));
 	const plotH = $derived(height - padB - padT);
 	const bw = $derived(Math.max(2, (w - padL - padR) / Math.max(1, bars.length)));
 	const hb = $derived(hover === null ? undefined : bars[hover]);

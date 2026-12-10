@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind AS \"kind!\", count(*) AS \"total!\",\n                  count(*) FILTER (WHERE status IN ('delivered', 'read')) AS \"delivered!\",\n                  count(*) FILTER (WHERE status = 'read') AS \"read!\",\n                  count(*) FILTER (WHERE status = 'failed') AS \"failed!\",\n                  count(*) FILTER (WHERE status = 'simulated') AS \"simulated!\"\n           FROM outbound_messages\n           WHERE (created_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n           GROUP BY kind ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbound_messages",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "delivered!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "read!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "simulated!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "07bc3428e5c6d879a643dbf94bac938f66594ba6f3445c44f081bce880f919f9"
+}

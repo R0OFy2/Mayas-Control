@@ -221,6 +221,14 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = ?e, "falha no aviso de contratos"),
                 }
+                // Relatórios agendados por e-mail (RL-07).
+                match mayas_api::jobs::report_schedules_all(&pool, &domain).await {
+                    Ok(n) if n > 0 => {
+                        tracing::info!(relatorios = n, "relatórios agendados enviados")
+                    }
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha no envio de relatórios agendados"),
+                }
                 // Notas fiscais que ficaram em processamento (FN-11).
                 match mayas_api::jobs::fiscal_retry_all(&pool, fiscal.as_ref()).await {
                     Ok(n) if n > 0 => tracing::info!(notas = n, "notas fiscais reenviadas"),

@@ -2,8 +2,7 @@
 	// Período dos relatórios: atalhos + datas livres (até 1 ano).
 	import { PRESETS, range, type Preset } from './period.ts';
 
-	let { from = $bindable(), to = $bindable(), today }: { from: string; to: string; today: string } = $props();
-	let preset = $state<Preset>('mes');
+	let { from = $bindable(), to = $bindable(), today, preset = $bindable('mes') }: { from: string; to: string; today: string; preset?: Preset } = $props();
 	function pick(p: Preset) {
 		preset = p;
 		if (p !== 'custom' && today) ({ from, to } = range(p, today));

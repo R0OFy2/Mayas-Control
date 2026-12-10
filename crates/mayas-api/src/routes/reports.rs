@@ -46,7 +46,7 @@ pub struct Period {
 }
 
 /// Período pedido (padrão: do dia 1 até hoje) e o fuso do salão.
-async fn period(
+pub(crate) async fn period(
     ctx: &mut Ctx,
     from: Option<Date>,
     to: Option<Date>,
@@ -60,7 +60,7 @@ async fn period(
 }
 
 /// Escopo "somente os seus": relatórios do salão inteiro pedem "ver todos".
-fn require_all(ctx: &Ctx) -> ApiResult<()> {
+pub(crate) fn require_all(ctx: &Ctx) -> ApiResult<()> {
     ctx.require(Module::Reports, Action::Access)?;
     if ctx.own_professional_filter(Module::Reports).is_some() {
         return Err(ApiError::Forbidden);
@@ -285,7 +285,7 @@ pub async fn appointments(mut ctx: Ctx, Query(q): Query<ApptQuery>) -> ApiResult
 }
 
 /// Ocupação: tempo agendado dentro do expediente sobre o expediente total.
-async fn occupancy(
+pub(crate) async fn occupancy(
     ctx: &mut Ctx,
     tz: &str,
     from: Date,

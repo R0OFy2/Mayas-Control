@@ -26,6 +26,9 @@ pub mod jobs {
     pub use crate::routes::partners::{
         warn_expiring as contracts_expiring, warn_expiring_all as contracts_expiring_all,
     };
+    pub use crate::routes::reports_v15::{
+        send_due as report_schedules, send_due_all as report_schedules_all,
+    };
     pub use crate::routes::stock_ops::{alerts as stock_alerts, alerts_all as stock_alerts_all};
     pub use crate::routes::subscription::{run as billing, run_all as billing_all};
 }

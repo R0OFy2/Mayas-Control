@@ -1,0 +1,39 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (CASE i.kind WHEN 'service' THEN 'Serviços' WHEN 'product' THEN 'Produtos' ELSE 'Pacotes' END\n                   || ' · ' || coalesce(c.name, 'Sem categoria')) AS \"key!\",\n                  sum(i.net_cents)::bigint AS \"cents!\", (sum(i.qty_milli) / 1000)::bigint AS \"count!\"\n           FROM orders o JOIN order_items i ON i.order_id = o.id\n           LEFT JOIN services s ON s.id = i.service_id\n           LEFT JOIN products pr ON pr.id = i.product_id\n           LEFT JOIN catalog_categories c ON c.id = coalesce(s.category_id, pr.category_id)\n           WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n           GROUP BY 1 ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "e02f1bbf886b71057089cc1df26d707b98ef2b956beb1b96f42f052740b19abf"
+}

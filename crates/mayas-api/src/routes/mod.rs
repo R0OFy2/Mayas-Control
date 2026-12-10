@@ -26,6 +26,7 @@ pub mod promotions;
 pub mod reception;
 pub mod reconcile;
 pub mod reports;
+pub mod reports_v15;
 pub mod reviews;
 pub mod seed;
 pub mod settings;
@@ -585,6 +586,24 @@ pub fn router() -> Router<AppState> {
         .route("/reports/appointments", get(reports::appointments))
         .route("/reports/clients", get(reports::clients))
         .route("/reports/export", post(reports::export))
+        .route("/reports/professionals", get(reports_v15::professionals))
+        .route("/reports/sales", get(reports_v15::sales))
+        .route("/reports/stock", get(reports_v15::stock))
+        .route("/reports/messages", get(reports_v15::messages))
+        .route(
+            "/reports/favorites",
+            get(reports_v15::favorites).post(reports_v15::add_favorite),
+        )
+        .route(
+            "/reports/favorites/{id}",
+            delete(reports_v15::delete_favorite),
+        )
+        .route(
+            "/reports/schedules",
+            get(reports_v15::schedules).post(reports_v15::create_schedule),
+        )
+        .route("/reports/schedules/{id}", put(reports_v15::update_schedule))
+        .route("/reports/schedules/{id}/send", post(reports_v15::send_now))
         .route("/subscription", get(subscription::get))
         .route("/subscription/billing-day", put(subscription::set_day))
         .route("/subscription/plan", put(subscription::set_plan))

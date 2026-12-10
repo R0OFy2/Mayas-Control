@@ -1,0 +1,118 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH it AS (\n               SELECT i.professional_id AS pid, o.id AS oid, o.client_id AS cid, i.kind, i.net_cents, i.qty_milli\n               FROM orders o JOIN order_items i ON i.order_id = o.id\n               WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n                 AND i.professional_id IS NOT NULL AND ($4::uuid IS NULL OR i.professional_id = $4)\n           ), cl AS (SELECT DISTINCT pid, cid FROM it WHERE cid IS NOT NULL)\n           SELECT p.id AS \"professional_id!\", p.display_name AS \"display_name!\", p.color AS \"color!\",\n                  coalesce((SELECT sum(qty_milli) / 1000 FROM it WHERE it.pid = p.id AND it.kind = 'service'), 0)::bigint AS \"services!\",\n                  coalesce((SELECT sum(net_cents) FROM it WHERE it.pid = p.id AND it.kind = 'service'), 0)::bigint AS \"services_cents!\",\n                  coalesce((SELECT sum(qty_milli) / 1000 FROM it WHERE it.pid = p.id AND it.kind = 'product'), 0)::bigint AS \"products!\",\n                  coalesce((SELECT sum(net_cents) FROM it WHERE it.pid = p.id AND it.kind = 'product'), 0)::bigint AS \"products_cents!\",\n                  (SELECT count(DISTINCT oid) FROM it WHERE it.pid = p.id) AS \"orders!\",\n                  (SELECT count(*) FROM cl WHERE cl.pid = p.id) AS \"clients!\",\n                  (SELECT count(*) FROM cl WHERE cl.pid = p.id AND (\n                       SELECT count(DISTINCT o2.id) FROM orders o2 JOIN order_items i2 ON i2.order_id = o2.id\n                       WHERE o2.status = 'billed' AND o2.client_id = cl.cid AND i2.professional_id = p.id\n                         AND (o2.billed_at AT TIME ZONE $1)::date <= $3) >= 2) AS \"returning_clients!\",\n                  (SELECT count(*) FROM cl WHERE cl.pid = p.id AND NOT EXISTS (\n                       SELECT 1 FROM orders o3\n                       WHERE o3.status = 'billed' AND o3.client_id = cl.cid\n                         AND (o3.billed_at AT TIME ZONE $1)::date < $2)) AS \"new_clients!\",\n                  coalesce((SELECT sum(c.amount_cents) FROM commission_entries c\n                            WHERE c.professional_id = p.id AND c.status <> 'reversed'\n                              AND c.competence_on BETWEEN $2 AND $3), 0)::bigint AS \"commission_cents!\"\n           FROM professionals p\n           WHERE p.deleted_at IS NULL AND ($4::uuid IS NULL OR p.id = $4)\n             AND (p.active OR EXISTS (SELECT 1 FROM it WHERE it.pid = p.id))\n           ORDER BY 5 DESC, 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "professional_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "display_name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "color!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "color"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "services!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "services_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "products!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "products_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "orders!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "returning_clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "new_clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "commission_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "1d6c6642f89309d4d25f56fd043feb17ae1a5e4c609e723b85436927652d1d07"
+}

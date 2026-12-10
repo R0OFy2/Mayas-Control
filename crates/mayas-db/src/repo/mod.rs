@@ -30,6 +30,7 @@ pub mod purchases;
 pub mod reception;
 pub mod reconcile;
 pub mod reports;
+pub mod reports_v15;
 pub mod reviews;
 pub mod rfm;
 pub mod sessions;
