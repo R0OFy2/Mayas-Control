@@ -31,6 +31,7 @@ pub mod pix;
 pub mod professionals;
 pub mod promotions;
 pub mod purchases;
+pub mod ranking;
 pub mod reception;
 pub mod reconcile;
 pub mod reports;

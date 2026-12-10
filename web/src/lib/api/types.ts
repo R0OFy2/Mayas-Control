@@ -650,3 +650,13 @@ export type PayoutBatch = {
 	sent: number; pending: number; failed: number; sent_cents: number; created_by_name: string | null; created_at: string;
 };
 export type PayoutBatchList = { items: PayoutBatch[]; provider: string; simulated: boolean };
+
+// Ranking da equipe (CO-10)
+export type RankMetric = 'occupancy' | 'ticket' | 'retention' | 'rating';
+export type RankRow = {
+	professional_id: string; display_name: string; color: string; position: number | null; movement: number | null; score: number;
+	leads: RankMetric[]; orders: number | null; occupancy_bp: number | null; ticket_cents: number | null; retention_bp: number | null;
+	rating_x100: number | null; reviews: number | null; missing_orders: number; me: boolean;
+};
+export type RankSettings = { weights: Record<RankMetric, number>; min_orders: number; min_reviews: number; show_team: boolean };
+export type RankingView = { period: { from: string; to: string; today: string }; rows: RankRow[]; settings: RankSettings; full: boolean; can_configure: boolean };

@@ -23,8 +23,9 @@
 	import Steps from '#lib/commissions/Steps.svelte';
 	import SignaturePad from '#lib/commissions/SignaturePad.svelte';
 	import GoalsView from '#lib/commissions/GoalsView.svelte';
+	import RankingView from '#lib/commissions/RankingView.svelte';
 
-	type View = 'fechar' | 'fechamentos' | 'metas';
+	type View = 'fechar' | 'fechamentos' | 'metas' | 'ranking';
 	type Part = 'mes' | 'q1' | 'q2';
 	const sp = page.url.searchParams;
 	let view = $state<View>((sp.get('visao') as View) || 'fechar');
@@ -72,7 +73,7 @@
 				return;
 			}
 			const p = { from: range?.from, to: range?.to };
-			if (view === 'metas') return;
+			if (view === 'metas' || view === 'ranking') return;
 			if (view === 'fechar') {
 				const s = await get<CommissionSummary>(`/commissions/summary${qs(p)}`);
 				if (my !== seq) return;
@@ -405,8 +406,8 @@
 <Page title="Comissões" subtitle={range ? `Período: ${range.label}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['fechar', 'A fechar'], ['fechamentos', 'Fechamentos'], ['metas', 'Metas']]} />
-		{#if canEdit && view !== 'metas'}<button class="btn" onclick={() => openAdj()}><Icon name="plus" />Bonificação ou desconto</button>{/if}
+		<Seg label="Visão" bind:value={view} options={[['fechar', 'A fechar'], ['fechamentos', 'Fechamentos'], ['metas', 'Metas'], ['ranking', 'Ranking']]} />
+		{#if canEdit && view !== 'metas' && view !== 'ranking'}<button class="btn" onclick={() => openAdj()}><Icon name="plus" />Bonificação ou desconto</button>{/if}
 	{/snippet}
 	{#snippet hero()}
 		{#if range}
@@ -425,6 +426,8 @@
 		<Empty text="Não foi possível carregar as comissões. Verifique a conexão.">
 			<button class="btn" onclick={load}><Icon name="refresh" />Tentar de novo</button>
 		</Empty>
+	{:else if view === 'ranking'}
+		{#if range}<RankingView from={range.from} to={range.to} label={range.label} />{/if}
 	{:else if view === 'metas'}
 		{#if month}<GoalsView {month} label={`${MONTHS[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}`} {pros} />{/if}
 	{:else if view === 'fechar'}

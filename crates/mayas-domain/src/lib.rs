@@ -36,6 +36,7 @@ pub mod pdf;
 pub mod people;
 pub mod pix;
 pub mod promo;
+pub mod ranking;
 pub mod report;
 pub mod review;
 pub mod sales;

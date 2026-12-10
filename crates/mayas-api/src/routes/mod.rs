@@ -26,6 +26,7 @@ pub mod packages;
 pub mod partners;
 pub mod payouts;
 pub mod promotions;
+pub mod ranking;
 pub mod reception;
 pub mod reconcile;
 pub mod reports;
@@ -741,6 +742,8 @@ pub fn router() -> Router<AppState> {
                 .put(payouts::put_key)
                 .delete(payouts::delete_key),
         )
+        .route("/team/ranking", get(ranking::get))
+        .route("/team/ranking/settings", put(ranking::put_settings))
         .route("/commissions/payouts/preview", get(payouts::preview))
         .route(
             "/commissions/payouts",
