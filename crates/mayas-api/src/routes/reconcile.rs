@@ -462,7 +462,7 @@ pub async fn create_from_line(
         desc.chars().take(200).collect()
     };
     let tid = Uuid::now_v7();
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     fin::insert_transaction(
         &mut ctx.tx,
         &NewTransaction {

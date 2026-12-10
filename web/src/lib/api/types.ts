@@ -23,11 +23,15 @@ export type Company = {
 	accent_color: string; onboarding: Record<string, string>; trial_ends_at: string | null; version: number;
 };
 
-export type Unit = { id: string; name: string; timezone: string | null };
+export type Unit = { id: string; name: string; timezone: string | null; phone: string | null; address: Record<string, string>; version: number };
+export type UnitRow = Unit & { professionals: number; open_cash: number; stock_items: number; allowed: boolean };
+export type UnitsView = { units: UnitRow[]; can_manage: boolean; max_units: number | null; plan: string; current: string | null };
+export type UnitTotals = { unit_id: string; name: string; revenue_cents: number; orders: number; clients: number; appointments: number; no_shows: number; stock_value_cents: number; low_stock: number; professionals: number };
+export type UnitReport = { period: { from: string; to: string; today: string }; units: (UnitTotals & { ticket_cents: number; share_bp: number })[]; total: UnitTotals; total_ticket_cents: number };
 
 export type Me = {
 	user: User; tenant: Company; professional_id: string | null; is_owner: boolean;
-	permissions: Matrix; unread_notifications: number; unread_conversations: number; support_unread: boolean; units: Unit[];
+	permissions: Matrix; unread_notifications: number; unread_conversations: number; support_unread: boolean; units: Unit[]; units_restricted: boolean;
 	/** Recursos liberados para o salão (feature flags). */
 	features: string[];
 	/** Quem da equipe Mayas está em sessão de suporte. */

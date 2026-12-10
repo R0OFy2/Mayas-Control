@@ -356,7 +356,7 @@ pub async fn sell(
             .filter(|p| p.active)
             .ok_or_else(|| ApiError::invalid("seller_id", "Profissional não encontrada."))?;
     }
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let number = orders::next_number(&mut ctx.tx, unit, "order").await?;
     let id = Uuid::now_v7();
     let by = Some(ctx.user.id.into_uuid());

@@ -21,6 +21,9 @@ export function setUnauthorizedHandler(fn: () => void) {
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 	const headers: Record<string, string> = { accept: 'application/json' };
+	// Unidade escolhida no topo (multiunidade): listas e lançamentos seguem ela.
+	const unit = typeof localStorage !== 'undefined' ? localStorage.getItem('unit') : null;
+	if (unit) headers['x-mayas-unit'] = unit;
 	let body: BodyInit | undefined;
 	if (opts.body instanceof FormData) {
 		body = opts.body;

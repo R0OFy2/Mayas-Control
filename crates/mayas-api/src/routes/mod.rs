@@ -45,6 +45,7 @@ pub mod stock_ops;
 pub mod subscription;
 pub mod support;
 pub mod team;
+pub mod units;
 
 use axum::Router;
 use axum::routing::{delete, get, post, put};
@@ -574,6 +575,11 @@ pub fn router() -> Router<AppState> {
         .route("/inbox/{id}/client", post(inbox::link_client))
         .route("/inbox/{id}/assistant", post(concierge::pause))
         .route("/assistant", get(concierge::get).put(concierge::put))
+        .route("/units", get(units::list).post(units::create))
+        .route("/units/{id}", put(units::update).delete(units::archive))
+        .route("/team/user-units", get(units::user_units))
+        .route("/team/users/{id}/units", put(units::set_user_units))
+        .route("/reports/units", get(units::report))
         .route("/reports/retrospective", get(retro::get))
         .route("/reports/retrospective/share", post(retro::share))
         .route("/public/retrospective/{token}", get(retro::public))

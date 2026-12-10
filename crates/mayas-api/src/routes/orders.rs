@@ -63,6 +63,7 @@ async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Order> {
     .await?
     .into_iter()
     .next()
+    .filter(|o| ctx.unit_allowed(o.unit_id))
     .ok_or(ApiError::NotFound)
 }
 
@@ -322,8 +323,9 @@ async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<OrderDetail> {
 }
 
 #[utoipa::path(get, path = "/api/orders", tag = "orders", params(OrderFilter), responses((status = 200, body = [Order])))]
-pub async fn list(mut ctx: Ctx, Query(f): Query<OrderFilter>) -> ApiResult<Json<Vec<Order>>> {
+pub async fn list(mut ctx: Ctx, Query(mut f): Query<OrderFilter>) -> ApiResult<Json<Vec<Order>>> {
     ctx.require(Module::Sales, Action::Access)?;
+    f.unit_id = ctx.unit_filter(f.unit_id).await?;
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     let own = own_pro(&ctx);
     let me = own.map(|_| ctx.user.id.into_uuid());
@@ -729,7 +731,7 @@ impl ItemFieldsOwned {
 }
 
 async fn open_order(ctx: &mut Ctx, id: Uuid, client: Option<Uuid>, notes: &str) -> ApiResult<i64> {
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let number = repo::next_number(&mut ctx.tx, unit, "order").await?;
     let by = Some(ctx.user.id.into_uuid());
     repo::create(&mut ctx.tx, id, unit, number, client, notes, by).await?;

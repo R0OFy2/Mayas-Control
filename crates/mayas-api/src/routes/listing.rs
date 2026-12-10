@@ -548,7 +548,7 @@ async fn create_booking(state: &AppState, body: &Value) -> ApiResult<Value> {
         }
     };
     let (d, start) = repo::local_of(&mut tx, &tz, slot.start_sec).await?;
-    let unit = agenda_repo::default_unit(&mut tx).await?;
+    let unit = mayas_db::repo::units::of_professional(&mut tx, pro.professional_id).await?;
     let appt = Uuid::now_v7();
     let notes: String = body["additional_request"]
         .as_str()

@@ -58,6 +58,8 @@ pub struct SessionFilter {
     /// Só caixas com diferença (relatório de quebras).
     #[serde(default)]
     pub with_diff: bool,
+    /// Só desta unidade (ausente = a escolhida no topo ou todas).
+    pub unit_id: Option<Uuid>,
 }
 
 pub async fn list(
@@ -83,6 +85,7 @@ pub async fn list(
              AND ($4::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date >= $4)
              AND ($5::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date <= $5)
              AND (NOT $7 OR s.diff_cents <> 0)
+             AND ($8::uuid IS NULL OR s.unit_id = $8)
            ORDER BY s.opened_at DESC LIMIT 500"#,
         id,
         f.status,
@@ -90,7 +93,8 @@ pub async fn list(
         f.from,
         f.to,
         tz,
-        f.with_diff
+        f.with_diff,
+        f.unit_id
     )
     .fetch_all(tx.conn())
     .await?)

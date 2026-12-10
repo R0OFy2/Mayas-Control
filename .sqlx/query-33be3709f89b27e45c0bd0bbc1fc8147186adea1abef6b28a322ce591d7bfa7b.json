@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT s.id, s.unit_id, s.account_id, a.name AS account_name, s.operator_id, u.full_name AS operator_name,\n                  s.status, s.opened_at, s.opening_cents, s.closed_at, cb.full_name AS \"closed_by_name?\",\n                  s.lines AS \"lines: Json<Vec<CloseRow>>\", s.diff_cents, s.notes, s.checked_at,\n                  kb.full_name AS \"checked_by_name?\", s.version\n           FROM cash_sessions s\n           JOIN finance_accounts a ON a.id = s.account_id\n           JOIN users u ON u.id = s.operator_id\n           LEFT JOIN users cb ON cb.id = s.closed_by\n           LEFT JOIN users kb ON kb.id = s.checked_by\n           WHERE ($1::uuid IS NULL OR s.id = $1)\n             AND ($2::text IS NULL OR s.status = $2)\n             AND ($3::uuid IS NULL OR s.operator_id = $3)\n             AND ($4::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date >= $4)\n             AND ($5::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date <= $5)\n             AND (NOT $7 OR s.diff_cents <> 0)\n           ORDER BY s.opened_at DESC LIMIT 500",
+  "query": "SELECT s.id, s.unit_id, s.account_id, a.name AS account_name, s.operator_id, u.full_name AS operator_name,\n                  s.status, s.opened_at, s.opening_cents, s.closed_at, cb.full_name AS \"closed_by_name?\",\n                  s.lines AS \"lines: Json<Vec<CloseRow>>\", s.diff_cents, s.notes, s.checked_at,\n                  kb.full_name AS \"checked_by_name?\", s.version\n           FROM cash_sessions s\n           JOIN finance_accounts a ON a.id = s.account_id\n           JOIN users u ON u.id = s.operator_id\n           LEFT JOIN users cb ON cb.id = s.closed_by\n           LEFT JOIN users kb ON kb.id = s.checked_by\n           WHERE ($1::uuid IS NULL OR s.id = $1)\n             AND ($2::text IS NULL OR s.status = $2)\n             AND ($3::uuid IS NULL OR s.operator_id = $3)\n             AND ($4::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date >= $4)\n             AND ($5::date IS NULL OR (s.opened_at AT TIME ZONE $6)::date <= $5)\n             AND (NOT $7 OR s.diff_cents <> 0)\n             AND ($8::uuid IS NULL OR s.unit_id = $8)\n           ORDER BY s.opened_at DESC LIMIT 500",
   "describe": {
     "columns": [
       {
@@ -199,7 +199,8 @@
         "Date",
         "Date",
         "Text",
-        "Bool"
+        "Bool",
+        "Uuid"
       ]
     },
     "nullable": [
@@ -222,5 +223,5 @@
       false
     ]
   },
-  "hash": "81eb0f6d95ec63fb00e6c234e2774a2312c61c68a7eefd92cd889b2704fc9293"
+  "hash": "33be3709f89b27e45c0bd0bbc1fc8147186adea1abef6b28a322ce591d7bfa7b"
 }

@@ -60,6 +60,7 @@ async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<CashDetail> {
     if session.operator_id != me && !can_see_all(ctx) {
         return Err(ApiError::NotFound);
     }
+    ctx.check_unit(session.unit_id)?;
     let rules = finance::rules(&mut ctx.tx).await?;
     let blind = rules.blind_close && session.status == "open" && !can_see_all(ctx);
     let flows = repo::flows(&mut ctx.tx, id).await?;
@@ -110,6 +111,7 @@ pub async fn list(
     if !can_see_all(&ctx) {
         f.operator_id = Some(ctx.user.id.into_uuid());
     }
+    f.unit_id = ctx.unit_filter(f.unit_id).await?;
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     Ok(Json(repo::list(&mut ctx.tx, &tz, &f, None).await?))
 }
@@ -144,7 +146,7 @@ pub async fn open(
     }
     let rules = finance::rules(&mut ctx.tx).await?;
     let me = ctx.user.id.into_uuid();
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let mine = repo::open_of(&mut ctx.tx, me).await?.is_some();
     let others = repo::others_open(&mut ctx.tx, unit, me).await?;
     rules.check_open(mine, others).map_err(fin_error)?;

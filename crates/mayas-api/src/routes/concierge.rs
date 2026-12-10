@@ -931,7 +931,7 @@ async fn book(
             id
         }
     };
-    let unit = agenda_repo::default_unit(tx).await?;
+    let unit = mayas_db::repo::units::of_professional(tx, pro.professional_id).await?;
     let appt = Uuid::now_v7();
     agenda_repo::create_appointment(
         tx,

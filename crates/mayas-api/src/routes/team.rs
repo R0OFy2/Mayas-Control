@@ -332,14 +332,7 @@ pub async fn create_professional(
     if input.fields.active {
         check_plan_limit(&mut ctx).await?;
     }
-    let unit = match input.unit_id {
-        Some(u) => UnitId::from_uuid(u),
-        None => mayas_db::repo::units::list(&mut ctx.tx)
-            .await?
-            .first()
-            .map(|u| u.id)
-            .ok_or(ApiError::Internal)?,
-    };
+    let unit = UnitId::from_uuid(ctx.unit_or(input.unit_id).await?);
     let id = ProfessionalId::from_uuid(input.id.unwrap_or_else(Uuid::now_v7));
     let p = professionals::create_full(&mut ctx.tx, id, unit, &input.fields).await?;
     ctx.audit(
@@ -389,7 +382,17 @@ pub async fn update_professional(
         check_plan_limit(&mut ctx).await?;
     }
     let version = input.version.map_or(before.version, Version::new);
-    let after = professionals::update(&mut ctx.tx, id, &f, version).await?;
+    let mut after = professionals::update(&mut ctx.tx, id, &f, version).await?;
+    if let Some(u) = input.unit_id
+        && u != before.unit_id.into_uuid()
+        && ctx.can(Module::Team, Action::Edit)
+    {
+        let u = ctx.unit_or(Some(u)).await?;
+        mayas_db::repo::units::move_professional(&mut ctx.tx, id.into_uuid(), u).await?;
+        after = professionals::get(&mut ctx.tx, id)
+            .await?
+            .ok_or(ApiError::NotFound)?;
+    }
     ctx.audit(
         "professional.updated",
         "professional",

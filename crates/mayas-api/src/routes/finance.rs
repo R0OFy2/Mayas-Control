@@ -614,7 +614,7 @@ pub async fn create_entry(
     };
     let recurrence_id = (dates.len() > 1).then(Uuid::now_v7);
     let session = cash_link(&mut ctx, account, settled_on.is_some(), &rules).await?;
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let by = Some(ctx.user.id.into_uuid());
     let n = i32::try_from(dates.len()).unwrap_or(1);
     let mut ids = Vec::new();
@@ -1130,7 +1130,7 @@ pub async fn transfer(
     };
     let s_from = cash_link(&mut ctx, Some(a.id), true, &rules).await?;
     let s_to = cash_link(&mut ctx, Some(b.id), true, &rules).await?;
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let by = Some(ctx.user.id.into_uuid());
     let (from_kind, to_kind) = (
         if s_from.is_some() {

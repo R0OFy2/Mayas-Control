@@ -5,6 +5,7 @@
 use axum::http::StatusCode;
 use mayas_db::TenantTx;
 use mayas_db::repo::agenda as agenda_repo;
+use mayas_db::repo::catalog;
 use mayas_db::repo::finance::{self, Entry, NewTransaction};
 use mayas_db::repo::purchases::{
     self as repo, Header, NewItem, Purchase, PurchaseFilter, PurchaseItem, Supplier, SupplierFields,
@@ -12,7 +13,6 @@ use mayas_db::repo::purchases::{
 use mayas_db::repo::stock::{
     self, Extra, Movement, MovementFilter, NewMovement, Position, PositionFilter,
 };
-use mayas_db::repo::{catalog, units};
 use mayas_domain::access::{Action, Module};
 use mayas_domain::stock::{self as dom, PurchaseLine, StockError};
 use serde::{Deserialize, Serialize};
@@ -81,15 +81,7 @@ async fn today(ctx: &mut Ctx) -> ApiResult<Date> {
 }
 
 async fn unit_or_default(ctx: &mut Ctx, unit: Option<Uuid>) -> ApiResult<Uuid> {
-    match unit {
-        Some(u) => {
-            units::get(&mut ctx.tx, u.into())
-                .await?
-                .ok_or_else(|| ApiError::invalid("unit_id", "Unidade não encontrada."))?;
-            Ok(u)
-        }
-        None => Ok(agenda_repo::default_unit(&mut ctx.tx).await?),
-    }
+    ctx.unit_or(unit).await
 }
 
 fn opt_text(s: Option<&str>, max: usize) -> Option<String> {
@@ -104,9 +96,10 @@ fn opt_text(s: Option<&str>, max: usize) -> Option<String> {
     responses((status = 200, body = [Position])))]
 pub async fn positions(
     mut ctx: Ctx,
-    Query(f): Query<PositionFilter>,
+    Query(mut f): Query<PositionFilter>,
 ) -> ApiResult<Json<Vec<Position>>> {
     ctx.require(Module::Stock, Action::Access)?;
+    f.unit_id = ctx.unit_filter(f.unit_id).await?;
     let mut v = stock::positions(&mut ctx.tx, &f).await?;
     // Custo e valor do estoque só para quem vê tudo.
     if !ctx.can(Module::Stock, Action::ViewAll) {
@@ -122,9 +115,10 @@ pub async fn positions(
     responses((status = 200, body = [Movement])))]
 pub async fn movements(
     mut ctx: Ctx,
-    Query(f): Query<MovementFilter>,
+    Query(mut f): Query<MovementFilter>,
 ) -> ApiResult<Json<Vec<Movement>>> {
     ctx.require(Module::Stock, Action::Access)?;
+    f.unit_id = ctx.unit_filter(f.unit_id).await?;
     let tz = agenda_repo::timezone(&mut ctx.tx).await?;
     let mut v = stock::movements(&mut ctx.tx, &tz, &f).await?;
     if !ctx.can(Module::Stock, Action::ViewAll) {

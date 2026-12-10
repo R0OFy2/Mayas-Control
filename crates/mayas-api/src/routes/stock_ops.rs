@@ -159,7 +159,7 @@ pub async fn create_request(
         .await?
         .filter(|p| p.active)
         .ok_or_else(|| ApiError::invalid("product_id", "Produto não encontrado."))?;
-    let unit = agenda_repo::default_unit(&mut ctx.tx).await?;
+    let unit = ctx.unit().await?;
     let id = Uuid::now_v7();
     let by = Some(ctx.user.id.into_uuid());
     repo::insert_request(&mut ctx.tx, id, unit, pro, p.id, i.qty_milli, notes, by).await?;
@@ -370,10 +370,7 @@ pub async fn start_inventory(
     Json(i): Json<InventoryInput>,
 ) -> ApiResult<(StatusCode, Json<InventoryDetail>)> {
     ctx.require(Module::Stock, Action::Edit)?;
-    let unit = match i.unit_id {
-        Some(u) => u,
-        None => agenda_repo::default_unit(&mut ctx.tx).await?,
-    };
+    let unit = ctx.unit_or(i.unit_id).await?;
     let id = Uuid::now_v7();
     let notes: String = i.notes.trim().chars().take(300).collect();
     repo::insert_count(&mut ctx.tx, id, unit, &notes, Some(ctx.user.id.into_uuid()))
@@ -811,10 +808,7 @@ pub async fn nfe_import(
         .collect();
     let t = dom::purchase(&plines, n.freight_cents, n.other_cents, n.discount_cents)
         .map_err(|e| ApiError::invalid("items", e.to_string()))?;
-    let unit = match i.unit_id {
-        Some(u) => u,
-        None => agenda_repo::default_unit(&mut ctx.tx).await?,
-    };
+    let unit = ctx.unit_or(i.unit_id).await?;
     let today = today(&mut ctx.tx).await?;
     let issued = n.issued_on.filter(|d| *d <= today).unwrap_or(today);
     let id = Uuid::now_v7();

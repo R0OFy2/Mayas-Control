@@ -149,7 +149,22 @@ impl TestApp {
         token: Option<&str>,
         body: Option<Value>,
     ) -> Resp {
+        self.call_h(method, uri, token, body, &[]).await
+    }
+
+    /// Requisição com cabeçalhos extras (ex.: `x-mayas-unit`).
+    pub async fn call_h(
+        &self,
+        method: Method,
+        uri: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+        extra: &[(&str, &str)],
+    ) -> Resp {
         let mut req = Request::builder().method(method).uri(uri);
+        for (k, v) in extra {
+            req = req.header(*k, *v);
+        }
         if let Some(t) = token {
             req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
         }
@@ -287,6 +302,29 @@ impl Session {
     }
     pub async fn delete(&self, app: &TestApp, uri: &str) -> Resp {
         app.call(Method::DELETE, uri, Some(&self.token), None).await
+    }
+    /// GET/POST na unidade escolhida no topo.
+    #[allow(dead_code)]
+    pub async fn get_in(&self, app: &TestApp, unit: &str, uri: &str) -> Resp {
+        app.call_h(
+            Method::GET,
+            uri,
+            Some(&self.token),
+            None,
+            &[("x-mayas-unit", unit)],
+        )
+        .await
+    }
+    #[allow(dead_code)]
+    pub async fn post_in(&self, app: &TestApp, unit: &str, uri: &str, body: Value) -> Resp {
+        app.call_h(
+            Method::POST,
+            uri,
+            Some(&self.token),
+            Some(body),
+            &[("x-mayas-unit", unit)],
+        )
+        .await
     }
 }
 

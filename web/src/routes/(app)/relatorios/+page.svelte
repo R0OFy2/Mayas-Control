@@ -19,11 +19,13 @@
 	import SalesTab from '#lib/reports/SalesTab.svelte';
 	import StockTab from '#lib/reports/StockTab.svelte';
 	import MessagesTab from '#lib/reports/MessagesTab.svelte';
+	import UnitsTab from '#lib/reports/UnitsTab.svelte';
 	import Schedules from '#lib/reports/Schedules.svelte';
 	import { label, range, PRESETS, type Preset } from '#lib/reports/period.ts';
 
-	type View = 'financeiro' | 'agendamentos' | 'clientes' | 'profissionais' | 'vendas' | 'estoque' | 'mensagens';
-	const ALL: [View, string][] = [['financeiro', 'Financeiro'], ['vendas', 'Vendas'], ['agendamentos', 'Agendamentos'], ['clientes', 'Clientes'], ['profissionais', 'Profissionais'], ['estoque', 'Estoque'], ['mensagens', 'Mensagens']];
+	type View = 'financeiro' | 'agendamentos' | 'clientes' | 'profissionais' | 'vendas' | 'estoque' | 'mensagens' | 'unidades';
+	const BASE: [View, string][] = [['financeiro', 'Financeiro'], ['vendas', 'Vendas'], ['agendamentos', 'Agendamentos'], ['clientes', 'Clientes'], ['profissionais', 'Profissionais'], ['estoque', 'Estoque'], ['mensagens', 'Mensagens']];
+	const ALL: [View, string][] = $derived((session.me?.units.length ?? 0) > 1 ? [...BASE, ['unidades', 'Unidades']] : BASE);
 	const OWN: View[] = ['agendamentos', 'profissionais'];
 	const all = $derived(session.can('reports', 'view_all'));
 	const sp = page.url.searchParams;
@@ -143,6 +145,7 @@
 		{:else if view === 'profissionais'}<ProsTab {from} {to} {canExport} {onperiod} />
 		{:else if view === 'vendas'}<SalesTab {from} {to} {canExport} {onperiod} />
 		{:else if view === 'estoque'}<StockTab {from} {to} {canExport} {onperiod} />
+		{:else if view === 'unidades'}<UnitsTab {from} {to} {canExport} {onperiod} />
 		{:else}<MessagesTab {from} {to} {canExport} {onperiod} />{/if}
 	{/if}
 </Page>

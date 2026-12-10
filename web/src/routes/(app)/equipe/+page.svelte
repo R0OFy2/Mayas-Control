@@ -33,6 +33,7 @@
 	function blank() {
 		const day = [{ start: 540, end: 720 }, { start: 780, end: 1140 }];
 		return {
+			unit_id: (localStorage.getItem('unit') || session.me?.units[0]?.id || null) as string | null,
 			display_name: '', user_id: null as string | null, phone: '', email: '', document: '', bio: '',
 			color: '#8E3B8A', takes_appointments: true, bookable_online: true, is_partner: false,
 			receives_commission: true, is_stockist: false, active: true, sort_order: 0,
@@ -60,6 +61,7 @@
 	function openEdit(p: Professional) {
 		editing = p;
 		f = {
+			unit_id: p.unit_id,
 			display_name: p.display_name, user_id: p.user_id, phone: p.phone ?? '', email: p.email ?? '',
 			document: p.document ?? '', bio: p.bio, color: p.color, takes_appointments: p.takes_appointments,
 			bookable_online: p.bookable_online, is_partner: p.is_partner, receives_commission: p.receives_commission,
@@ -97,6 +99,8 @@
 		Math.round(p.schedule.days.flat().reduce((s, i) => s + (i.end - i.start), 0) / 60);
 	const canEdit = $derived(session.can('team', 'edit'));
 	const userName = (id: string | null) => users.find((u) => u.id === id)?.full_name;
+	const multi = $derived((session.me?.units.length ?? 0) > 1);
+	const unitName = (id: string) => session.me?.units.find((u) => u.id === id)?.name ?? '';
 </script>
 
 <Page title={view === 'pros' ? 'Profissionais' : 'Contratos de parceria'} subtitle={view === 'pros' ? `${list.filter((p) => p.active).length} ativos` : 'Lei do Salão Parceiro'}>
@@ -132,7 +136,7 @@
 							<div class="row-flex">
 								<span class="av" style="box-shadow:inset 0 0 0 2px {p.color}">{initials(p.display_name)}</span>
 								<div><b>{p.display_name}</b>{#if !p.active}<span class="pill" style="margin-left:6px">Inativa</span>{/if}
-									{#if p.is_partner}<div class="sec">Salão parceiro</div>{/if}</div>
+									{#if p.is_partner}<div class="sec">Salão parceiro</div>{/if}{#if multi}<div class="sec">{unitName(p.unit_id)}</div>{/if}</div>
 							</div>
 						</td>
 						<td class="sec">{phoneBR(p.phone) || p.email || '—'}</td>
@@ -164,6 +168,13 @@
 				<input class="inp" id="p_doc" inputmode="numeric" bind:value={f.document} />
 			</Field>
 			<Field label="Apresentação na página do salão" id="p_bio"><textarea class="inp" id="p_bio" bind:value={f.bio}></textarea></Field>
+			{#if multi && canEdit}
+				<Field label="Unidade" id="p_unit" help="Agenda, comandas e caixa dela entram nesta unidade.">
+					<select class="inp" id="p_unit" bind:value={f.unit_id}>
+						{#each session.me?.units ?? [] as u (u.id)}<option value={u.id}>{u.name}</option>{/each}
+					</select>
+				</Field>
+			{/if}
 			<Field label="Cor na agenda" id="p_color" error={form.errors.color}><input class="inp" id="p_color" type="color" bind:value={f.color} style="height:40px;padding:4px" /></Field>
 			{#if canEdit}
 				<div class="list">

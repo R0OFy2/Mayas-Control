@@ -16,11 +16,20 @@
 	let editing = $state<User | null>(null);
 	let f = $state({ email: '', full_name: '', role: 'reception', access_profile_id: null as string | null, password: '', phone: '', active: true });
 	let newPass = $state('');
+	// Multiunidade: unidades de cada pessoa (vazio = todas).
+	const multi = $derived((session.me?.units.length ?? 0) > 1);
+	let userUnits = $state<Record<string, string[]>>({});
+	let picked = $state<string[]>([]);
+	const unitName = (id: string) => session.me?.units.find((u) => u.id === id)?.name ?? '';
 	const form = new FormState();
 
 	async function load() {
 		users = await get<User[]>('/team/users');
 		if (session.me?.is_owner) profiles = await get<AccessProfile[]>('/settings/profiles');
+		if (multi) {
+			const uu = await get<{ user_id: string; unit_ids: string[] }[]>('/team/user-units');
+			userUnits = Object.fromEntries(uu.map((x) => [x.user_id, x.unit_ids]));
+		}
 	}
 	$effect(() => { load(); });
 
@@ -30,6 +39,7 @@
 			? { email: u.email, full_name: u.full_name, role: u.role, access_profile_id: u.access_profile_id, password: '', phone: u.phone ?? '', active: u.active }
 			: { email: '', full_name: '', role: 'reception', access_profile_id: null, password: '', phone: '', active: true };
 		newPass = '';
+		picked = u ? [...(userUnits[u.id] ?? [])] : [];
 		open = true;
 	}
 
@@ -41,6 +51,13 @@
 				: post('/team/users', { id: uuid7(), email: f.email, full_name: f.full_name, role: f.role, access_profile_id: f.access_profile_id, password: f.password, phone: f.phone || null }),
 			editing ? 'Acesso atualizado' : 'Acesso criado. Envie o e-mail e a senha inicial para a pessoa.'
 		);
+		if (r && multi && f.role !== 'owner') {
+			const id = editing ? editing.id : (r as User).id;
+			const before = editing ? (userUnits[editing.id] ?? []) : [];
+			if (picked.slice().sort().join() !== before.slice().sort().join()) {
+				await form.run(() => put(`/team/users/${id}/units`, { unit_ids: picked }), 'Unidades atualizadas');
+			}
+		}
 		if (r) { open = false; await load(); }
 	}
 	async function resetPass() {
@@ -56,12 +73,13 @@
 <Page title="Acessos ao sistema" subtitle="Quem entra no Mayas Control e com qual perfil">
 	{#snippet actions()}<span class="sp"></span>{#if session.can('team', 'create')}<button class="btn pri" onclick={() => edit(null)}><Icon name="plus" />Novo acesso</button>{/if}{/snippet}
 	<table class="tbl">
-		<thead><tr><th>Pessoa</th><th>Perfil</th><th>Último acesso</th><th>Situação</th></tr></thead>
+		<thead><tr><th>Pessoa</th><th>Perfil</th>{#if multi}<th>Unidades</th>{/if}<th>Último acesso</th><th>Situação</th></tr></thead>
 		<tbody>
 			{#each users as u (u.id)}
 				<tr onclick={() => edit(u)}>
 					<td><b>{u.full_name}</b><div class="sec">{u.email}</div></td>
 					<td>{label(u.role)}{#if profileName(u.access_profile_id) && profileName(u.access_profile_id) !== label(u.role)}<div class="sec">{profileName(u.access_profile_id)}</div>{/if}{#if u.permissions_override}<div class="sec">com ajustes próprios</div>{/if}</td>
+					{#if multi}<td class="sec">{userUnits[u.id]?.length ? userUnits[u.id]!.map(unitName).join(', ') : 'Todas'}</td>{/if}
 					<td class="sec">{dateTimeBR(u.last_login_at) || 'Nunca entrou'}</td>
 					<td>{#if u.active}<span class="tag"><i style="background:var(--st-conf)"></i>Ativo</span>{:else}<span class="tag"><i style="background:var(--st-fat)"></i>Desativado</span>{/if}</td>
 				</tr>
@@ -90,6 +108,15 @@
 					{#each roleProfiles as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 				</select>
 			</Field>
+		{/if}
+		{#if multi && f.role !== 'owner' && session.can('team', 'edit')}
+			<fieldset class="list" style="border:0;padding:0;margin:0">
+				<legend class="lh">Unidades em que trabalha</legend>
+				{#each session.me?.units ?? [] as un (un.id)}
+					<label class="li sw-row"><span class="grow">{un.name}</span><input type="checkbox" class="sw" value={un.id} bind:group={picked} /></label>
+				{/each}
+				<div class="sec" style="padding:6px 2px">Nenhuma marcada = todas. A pessoa só vê e lança na unidade marcada.</div>
+			</fieldset>
 		{/if}
 		{#if editing}
 			<label class="sw-row"><span>Acesso ativo</span><input type="checkbox" class="sw" bind:checked={f.active} /></label>

@@ -187,6 +187,10 @@ pub struct Ctx {
     /// Membro da equipe Mayas em sessão de suporte autorizada pelo dono.
     pub support_staff: Option<Uuid>,
     pub state: AppState,
+    /// Unidade escolhida no seletor do topo (cabeçalho `x-mayas-unit`, PL-04).
+    pub unit_header: Option<Uuid>,
+    /// Unidades em que a pessoa trabalha (vazio = todas).
+    pub allowed_units: Vec<Uuid>,
 }
 
 impl Ctx {
@@ -269,10 +273,82 @@ impl Ctx {
         Ok(())
     }
 
+    /// A pessoa pode agir na unidade?
+    #[must_use]
+    pub fn unit_allowed(&self, unit: Uuid) -> bool {
+        self.allowed_units.is_empty() || self.allowed_units.contains(&unit)
+    }
+
+    /// Unidade a que as listas se restringem: a escolhida no topo ou, para
+    /// quem é restrito, a primeira das suas. `None` = todas.
+    pub async fn unit_scope(&mut self) -> Result<Option<Uuid>, ApiError> {
+        if let Some(u) = self.unit_header
+            && self.unit_allowed(u)
+            && mayas_db::repo::units::get(&mut self.tx, u.into())
+                .await?
+                .is_some()
+        {
+            return Ok(Some(u));
+        }
+        // Pessoa restrita trabalha numa unidade por vez (a primeira, sem escolha).
+        Ok(self.allowed_units.first().copied())
+    }
+
+    /// Unidade em que gravar (caixa, comanda, estoque, lançamento).
+    pub async fn unit(&mut self) -> Result<Uuid, ApiError> {
+        if let Some(u) = self.unit_scope().await? {
+            return Ok(u);
+        }
+        if let Some(u) = self.allowed_units.first() {
+            return Ok(*u);
+        }
+        Ok(mayas_db::repo::agenda::default_unit(&mut self.tx).await?)
+    }
+
+    /// Unidade pedida explicitamente (ou a do contexto), conferida.
+    pub async fn unit_or(&mut self, wanted: Option<Uuid>) -> Result<Uuid, ApiError> {
+        match wanted {
+            Some(u) => {
+                if !self.unit_allowed(u)
+                    || mayas_db::repo::units::get(&mut self.tx, u.into())
+                        .await?
+                        .is_none()
+                {
+                    return Err(ApiError::invalid("unit_id", "Unidade não encontrada."));
+                }
+                Ok(u)
+            }
+            None => self.unit().await,
+        }
+    }
+
+    /// Filtro de unidade para listas: a pedida (conferida) ou o escopo.
+    pub async fn unit_filter(&mut self, wanted: Option<Uuid>) -> Result<Option<Uuid>, ApiError> {
+        match wanted {
+            Some(u) => Ok(Some(self.unit_or(Some(u)).await?)),
+            None => self.unit_scope().await,
+        }
+    }
+
+    /// Recusa registro de unidade em que a pessoa não trabalha.
+    pub fn check_unit(&self, unit: Uuid) -> Result<(), ApiError> {
+        if self.unit_allowed(unit) {
+            Ok(())
+        } else {
+            Err(ApiError::NotFound)
+        }
+    }
+
     pub async fn commit(self) -> Result<(), ApiError> {
         self.tx.commit().await?;
         Ok(())
     }
+}
+
+fn unit_header(h: &HeaderMap) -> Option<Uuid> {
+    h.get("x-mayas-unit")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse().ok())
 }
 
 /// Usado como `None::<&()>` em auditorias sem "antes" ou "depois".
@@ -292,7 +368,7 @@ impl FromRequestParts<AppState> for Ctx {
             {
                 return Err(ApiError::Forbidden);
             }
-            return Self::from_api_key(&token, state).await;
+            return Self::from_api_key(&token, state, &parts.headers).await;
         }
         let session = sessions::resolve(&state.pool, &token_hash(&token))
             .await?
@@ -316,6 +392,7 @@ impl FromRequestParts<AppState> for Ctx {
         let professional_id = professionals::for_user(&mut tx, user.id)
             .await?
             .map(|p| p.id);
+        let allowed_units = mayas_db::repo::units::of_user(&mut tx, user.id.into_uuid()).await?;
         Ok(Self {
             tx,
             session_id: session.id,
@@ -326,6 +403,8 @@ impl FromRequestParts<AppState> for Ctx {
             api_key_id: None,
             support_staff: session.staff_id,
             state: state.clone(),
+            unit_header: unit_header(&parts.headers),
+            allowed_units,
         })
     }
 }
@@ -333,7 +412,11 @@ impl FromRequestParts<AppState> for Ctx {
 impl Ctx {
     /// Integração por chave de API (PL-02): age em nome de quem criou a
     /// chave, com as permissões da chave. Nunca é proprietário.
-    async fn from_api_key(token: &str, state: &AppState) -> Result<Self, ApiError> {
+    async fn from_api_key(
+        token: &str,
+        state: &AppState,
+        headers: &HeaderMap,
+    ) -> Result<Self, ApiError> {
         let (tenant_id, key_id) = integrations::key_by_hash(&state.pool, &token_hash(token))
             .await?
             .ok_or(ApiError::Unauthorized)?;
@@ -388,6 +471,8 @@ impl Ctx {
             api_key_id: Some(key_id),
             support_staff: None,
             state: state.clone(),
+            unit_header: unit_header(headers),
+            allowed_units: Vec::new(),
         })
     }
 }

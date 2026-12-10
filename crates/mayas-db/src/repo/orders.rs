@@ -80,6 +80,8 @@ pub struct OrderFilter {
     pub client_id: Option<Uuid>,
     pub number: Option<i64>,
     pub limit: Option<i64>,
+    /// Só desta unidade (ausente = a escolhida no topo ou todas).
+    pub unit_id: Option<Uuid>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -118,6 +120,7 @@ pub async fn list(
              AND ($6::bigint IS NULL OR o.number = $6)
              AND ($7::uuid IS NULL OR o.opened_by = $8 OR EXISTS (
                     SELECT 1 FROM order_items i WHERE i.order_id = o.id AND (i.professional_id = $7 OR i.assistant_id = $7)))
+             AND ($11::uuid IS NULL OR o.unit_id = $11)
            ORDER BY CASE WHEN o.status = 'open' THEN o.created_at END ASC, coalesce(o.billed_at, o.created_at) DESC
            LIMIT $10"#,
         id,
@@ -129,7 +132,8 @@ pub async fn list(
         professional,
         opened_by,
         tz,
-        f.limit.unwrap_or(200).clamp(1, 500)
+        f.limit.unwrap_or(200).clamp(1, 500),
+        f.unit_id
     )
     .fetch_all(tx.conn())
     .await?)

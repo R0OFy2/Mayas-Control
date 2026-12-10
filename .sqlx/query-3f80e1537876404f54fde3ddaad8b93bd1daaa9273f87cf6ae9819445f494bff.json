@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, tenant_id, name, timezone, created_at, version\n           FROM units WHERE deleted_at IS NULL ORDER BY id",
+  "query": "SELECT id, tenant_id, name, timezone, phone, address, created_at, version\n           FROM units WHERE id = $1 AND deleted_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -49,6 +49,28 @@
       },
       {
         "ordinal": 4,
+        "name": "phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "address",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "address"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -59,7 +81,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 7,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -71,16 +93,20 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Uuid"
+      ]
     },
     "nullable": [
       false,
       false,
       false,
       true,
+      true,
+      false,
       false,
       false
     ]
   },
-  "hash": "3abfe750b83554d8220cf5ca05e97f67fee9d3422f82d2d912838eda701d2a3d"
+  "hash": "3f80e1537876404f54fde3ddaad8b93bd1daaa9273f87cf6ae9819445f494bff"
 }

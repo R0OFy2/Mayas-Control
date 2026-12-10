@@ -74,6 +74,15 @@ impl Plan {
         Self::ALL.into_iter().find(|v| v.as_str() == s)
     }
 
+    /// Unidades permitidas: multiunidade é do plano Rede (PL-04).
+    #[must_use]
+    pub const fn max_units(self) -> Option<u32> {
+        match self {
+            Self::Rede => None,
+            _ => Some(1),
+        }
+    }
+
     /// Limite de profissionais ativos do plano; `None` é sem limite.
     #[must_use]
     pub const fn max_professionals(self) -> Option<u32> {

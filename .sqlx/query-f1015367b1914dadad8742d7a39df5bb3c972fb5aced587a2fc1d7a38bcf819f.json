@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, tenant_id, name, timezone, created_at, version\n           FROM units WHERE id = $1 AND deleted_at IS NULL",
+  "query": "INSERT INTO units (tenant_id, id, name)\n           VALUES ($1, $2, $3)\n           RETURNING id, tenant_id, name, timezone, phone, address, created_at, version",
   "describe": {
     "columns": [
       {
@@ -49,6 +49,28 @@
       },
       {
         "ordinal": 4,
+        "name": "phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "address",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "address"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -59,7 +81,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 7,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -72,7 +94,9 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Uuid",
+        "Text"
       ]
     },
     "nullable": [
@@ -80,9 +104,11 @@
       false,
       false,
       true,
+      true,
+      false,
       false,
       false
     ]
   },
-  "hash": "a04da8249e46e0781a9ca97aff0dcb006a9337e139c4230750cf9b5d3bd9b54d"
+  "hash": "f1015367b1914dadad8742d7a39df5bb3c972fb5aced587a2fc1d7a38bcf819f"
 }

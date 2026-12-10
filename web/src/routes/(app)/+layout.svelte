@@ -52,6 +52,28 @@
 		professional: 'Profissional', stock: 'Estoquista', accountant: 'Contador'
 	};
 
+	// Multiunidade: unidade escolhida fica no aparelho e vai em toda chamada.
+	let unit = $state(localStorage.getItem('unit') ?? '');
+	$effect(() => {
+		const us = session.me?.units ?? [];
+		if (!session.me) return;
+		const ok = us.some((u) => u.id === unit);
+		if (unit && !ok) {
+			localStorage.removeItem('unit');
+			unit = '';
+		}
+		if (!unit && session.me.units_restricted && us[0]) {
+			unit = us[0].id;
+			localStorage.setItem('unit', unit);
+		}
+	});
+	function switchUnit(e: Event) {
+		const v = (e.currentTarget as HTMLSelectElement).value;
+		if (v) localStorage.setItem('unit', v);
+		else localStorage.removeItem('unit');
+		location.reload();
+	}
+
 	async function logout() {
 		await post('/auth/logout');
 		session.me = null;
@@ -117,6 +139,18 @@
 				<span class="mark" aria-hidden="true">M</span>
 				<div><b>Mayas Control</b><span>{session.me.tenant.name}</span></div>
 			</div>
+			{#if session.me.units.length > 1}
+				<label class="unit-pick">
+					<Icon name="home" />
+					<span class="sr">Unidade</span>
+					<select class="inp" value={unit} onchange={switchUnit} aria-label="Unidade em uso">
+						{#if !session.me.units_restricted}<option value="">Todas as unidades</option>{/if}
+						{#each session.me.units as u (u.id)}<option value={u.id}>{u.name}</option>{/each}
+					</select>
+				</label>
+			{:else if session.me.units_restricted && session.me.units[0]}
+				<div class="unit-pick" style="padding:9px 10px"><Icon name="home" /><b style="color:var(--text);font-size:14px">{session.me.units[0].name}</b></div>
+			{/if}
 			<nav>
 				{#each groups as [g, items] (g)}
 					<div class="grp">{g}</div>

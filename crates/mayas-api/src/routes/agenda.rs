@@ -326,7 +326,27 @@ pub async fn view(mut ctx: Ctx, Query(q): Query<AgendaQuery>) -> ApiResult<Json<
     )
     .await?;
     let blocks = repo::blocks(&mut ctx.tx, &tz, from, to, only).await?;
-    let pros = professionals::list(&mut ctx.tx).await?;
+    let scope = ctx.unit_scope().await?;
+    let pros: Vec<_> = professionals::list(&mut ctx.tx)
+        .await?
+        .into_iter()
+        .filter(|p| scope.is_none_or(|u| p.unit_id.into_uuid() == u))
+        .collect();
+    let (items, blocks) = if scope.is_some() {
+        let ids: std::collections::HashSet<Uuid> = pros.iter().map(|p| p.id.into_uuid()).collect();
+        (
+            items
+                .into_iter()
+                .filter(|i| ids.contains(&i.professional_id))
+                .collect(),
+            blocks
+                .into_iter()
+                .filter(|b| b.professional_id.is_none_or(|x| ids.contains(&x)))
+                .collect(),
+        )
+    } else {
+        (items, blocks)
+    };
     let mut out = Vec::new();
     for p in pros
         .into_iter()
@@ -722,7 +742,10 @@ pub async fn create(
         None => vec![first],
     };
     let recurrence_id = i.recurrence.map(|_| Uuid::now_v7());
-    let unit = repo::default_unit(&mut ctx.tx).await?;
+    let unit = match i.items.first() {
+        Some(it) => mayas_db::repo::units::of_professional(&mut ctx.tx, it.professional_id).await?,
+        None => ctx.unit().await?,
+    };
     let by = Some(ctx.user.id.into_uuid());
     let mut ids = Vec::new();
     for (n, d) in dates.iter().enumerate() {
@@ -1331,9 +1354,17 @@ pub(crate) async fn slots(
     let wanted = catalog::service_resources(&mut ctx.tx, service_id).await?;
     let mut rd: Option<ResDay> = None;
     let mut out = Vec::new();
+    let scope = if online_only {
+        None
+    } else {
+        ctx.unit_scope().await?
+    };
     for p in professionals::list(&mut ctx.tx).await? {
         let pid = p.id.into_uuid();
         if !p.active || !p.takes_appointments || professional.is_some_and(|x| x != pid) {
+            continue;
+        }
+        if scope.is_some_and(|u| u != p.unit_id.into_uuid()) {
             continue;
         }
         if online_only && !p.bookable_online {
@@ -1930,7 +1961,7 @@ pub async fn public_accept(
     } else {
         (0, 0)
     };
-    let unit = repo::default_unit(&mut tx).await?;
+    let unit = mayas_db::repo::units::of_professional(&mut tx, pro).await?;
     let id = Uuid::now_v7();
     repo::create_appointment(
         &mut tx,

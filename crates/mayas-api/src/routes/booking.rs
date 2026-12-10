@@ -499,7 +499,7 @@ pub async fn book(
     let starts = dom::sequence(i.start_min, &durations);
     let total: i64 = pro.parts.iter().map(|x| x.price_cents).sum();
     let due = dom::due_now(&b, i.pay, total);
-    let unit = agenda_repo::default_unit(&mut tx).await?;
+    let unit = mayas_db::repo::units::of_professional(&mut tx, pro.professional_id).await?;
     let appt = Uuid::now_v7();
     let notes: String = i.notes.trim().chars().take(500).collect();
     agenda_repo::create_appointment(

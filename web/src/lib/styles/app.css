@@ -431,3 +431,7 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .btn.sm{min-height:28px;height:28px;padding:0 10px;font-size:13px;border-radius:8px}
 .li.hl{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 hr.sep{border:0;border-top:1px solid var(--sep);margin:20px 0 12px}
+/* Multiunidade: troca de unidade na barra lateral */
+.unit-pick{display:flex;align-items:center;gap:8px;margin:0 8px 10px;padding:0 0 0 10px;border-radius:12px;background:var(--fill);color:var(--text2)}
+.unit-pick select.inp{flex:1;border:0;background:transparent;padding-left:0;font-weight:600;color:var(--text)}
+.app.rail .unit-pick select{display:none}

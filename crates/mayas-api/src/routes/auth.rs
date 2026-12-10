@@ -74,6 +74,8 @@ pub struct MeView {
     /// A equipe Mayas respondeu no suporte e a pessoa ainda não viu (PL-06).
     pub support_unread: bool,
     pub units: Vec<units::Unit>,
+    /// A pessoa só trabalha em algumas unidades (sem a opção "todas").
+    pub units_restricted: bool,
     /// Recursos liberados para o salão (feature flags, seção 4.5).
     pub features: Vec<String>,
     /// Nome de quem da equipe Mayas está em sessão de suporte.
@@ -84,7 +86,11 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
     let tenant = tenants::company(&mut ctx.tx).await?;
     let unread =
         mayas_db::repo::notifications::unread_count(&mut ctx.tx, ctx.user.id.into_uuid()).await?;
-    let units = units::list(&mut ctx.tx).await?;
+    let units: Vec<_> = units::list(&mut ctx.tx)
+        .await?
+        .into_iter()
+        .filter(|u| ctx.unit_allowed(u.id.into_uuid()))
+        .collect();
     let unread_conversations = crate::routes::inbox::unread_for(ctx).await?;
     let features = crate::routes::status::features(ctx).await?;
     let support_unread = crate::routes::support::unread_for(ctx).await?;
@@ -103,6 +109,7 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
         unread_notifications: unread,
         unread_conversations,
         support_unread,
+        units_restricted: !ctx.allowed_units.is_empty(),
         units,
         features,
         support_staff,

@@ -300,6 +300,23 @@ const ARTICLES: &[Article] = &[
         text: "Monte as fichas de anamnese e termos em Ajustes > Fichas (há modelos prontos). Envie para a cliente assinar pelo celular ou preencha no salão; a ficha assinada fica guardada com segurança e vira PDF.",
         links: &[("Fichas e termos", "/ajustes/fichas")],
     },
+    Article {
+        key: "unidades",
+        keywords: &[
+            "unidade",
+            "filial",
+            "outra loja",
+            "segunda loja",
+            "rede",
+            "multiunidade",
+        ],
+        pages: &["/ajustes/unidades"],
+        text: "No plano Rede cada unidade tem agenda, caixa e estoque próprios. Crie as unidades em Ajustes > Unidades, escolha a unidade de cada profissional em Equipe e, em Acessos ao sistema, marque onde cada pessoa trabalha. A unidade em uso fica no topo da barra lateral; em Relatórios > Unidades você compara todas lado a lado.",
+        links: &[
+            ("Abrir unidades", "/ajustes/unidades"),
+            ("Relatório por unidade", "/relatorios?visao=unidades"),
+        ],
+    },
 ];
 
 /// Pedidos explícitos de falar com uma pessoa.
