@@ -18,6 +18,7 @@ pub mod gallery;
 pub mod goals;
 pub mod inbox;
 pub mod integrations;
+pub mod metrics;
 pub mod notifications;
 pub mod ops;
 pub mod orders;

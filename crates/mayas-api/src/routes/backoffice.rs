@@ -199,6 +199,110 @@ pub async fn overview(s: StaffCtx) -> ApiResult<Json<OverviewView>> {
     }))
 }
 
+// ---------------------------------------------------------------- métricas
+
+#[derive(Debug, Serialize)]
+pub struct MonthView {
+    #[serde(flatten)]
+    pub m: mayas_db::repo::metrics::MonthRevenue,
+    /// Cancelados no mês sobre pagantes no início do mês.
+    pub churn_bp: i64,
+    /// Receita perdida sobre a receita do início do mês.
+    pub revenue_churn_bp: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CohortView {
+    #[serde(flatten)]
+    pub c: mayas_db::repo::metrics::Cohort,
+    pub activation_bp: i64,
+    pub conversion_bp: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ModuleView {
+    pub module: String,
+    pub name: &'static str,
+    pub tenants: i64,
+    pub events: i64,
+    /// Salões que usaram sobre os salões com algum uso no período.
+    pub adoption_bp: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MetricsView {
+    pub months: Vec<MonthView>,
+    pub cohorts: Vec<CohortView>,
+    pub nps: mayas_domain::metrics::Nps,
+    pub nps_comments: Vec<mayas_db::repo::metrics::NpsAnswer>,
+    pub active_tenants_30d: i64,
+    pub modules: Vec<ModuleView>,
+}
+
+/// MRR, churn, ativação, NPS e uso por módulo (seção 4.5, V1.5).
+pub async fn metrics(s: StaffCtx) -> ApiResult<Json<MetricsView>> {
+    use mayas_db::repo::metrics as m;
+    use mayas_domain::metrics as dm;
+    let mut r = StaffRead::begin(&s.state.pool).await?;
+    let revenue = m::revenue(&mut r).await?;
+    let cohorts = m::cohorts(&mut r).await?;
+    let answers = m::nps_answers(&mut r, 90).await?;
+    let usage = m::module_usage(&mut r, 30).await?;
+    r.finish().await?;
+    // Salões com qualquer uso no período (base da adoção).
+    let active = usage
+        .iter()
+        .find(|u| u.module == "*")
+        .map_or(0, |u| u.tenants);
+    let mut months = Vec::with_capacity(revenue.len());
+    let mut prev_mrr = 0;
+    for x in revenue {
+        months.push(MonthView {
+            churn_bp: dm::ratio_bp(x.churned, x.paying_start),
+            revenue_churn_bp: dm::ratio_bp(x.churned_cents, prev_mrr),
+            m: x,
+        });
+        prev_mrr = months.last().map_or(0, |v| v.m.mrr_cents);
+    }
+    let scores: Vec<i32> = answers.iter().map(|a| a.score).collect();
+    let mut comments: Vec<_> = answers
+        .into_iter()
+        .filter(|a| !a.comment.is_empty())
+        .collect();
+    comments.sort_by_key(|a| std::cmp::Reverse(a.created_at));
+    comments.truncate(30);
+    let mut modules: Vec<ModuleView> = dm::MODULES
+        .iter()
+        .map(|(k, name)| {
+            let u = usage.iter().find(|u| u.module == *k);
+            let tenants = u.map_or(0, |u| u.tenants);
+            ModuleView {
+                module: (*k).to_owned(),
+                name,
+                tenants,
+                events: u.map_or(0, |u| u.events),
+                adoption_bp: dm::ratio_bp(tenants, active),
+            }
+        })
+        .collect();
+    modules.sort_by(|a, b| b.tenants.cmp(&a.tenants).then(b.events.cmp(&a.events)));
+    Ok(Json(MetricsView {
+        months,
+        cohorts: cohorts
+            .into_iter()
+            .map(|c| CohortView {
+                activation_bp: dm::ratio_bp(c.activated, c.signups),
+                conversion_bp: dm::ratio_bp(c.paid, c.signups),
+                c,
+            })
+            .collect(),
+        nps: dm::nps(&scores),
+        nps_comments: comments,
+        active_tenants_30d: active,
+        modules,
+    }))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct TenantFilter {
     pub q: Option<String>,

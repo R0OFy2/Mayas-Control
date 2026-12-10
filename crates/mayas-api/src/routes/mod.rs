@@ -56,6 +56,7 @@ pub fn router() -> Router<AppState> {
         .route("/auth/sessions/{id}", delete(auth::revoke_session))
         // Eu
         .route("/me/preferences", put(me::put_preferences))
+        .route("/me/nps", get(me::get_nps).post(me::post_nps))
         .route(
             "/me/notification-prefs",
             get(me::get_notification_prefs).put(me::put_notification_prefs),
@@ -648,6 +649,7 @@ pub fn router() -> Router<AppState> {
         .route("/staff/logout", post(backoffice::logout))
         .route("/staff/me", get(backoffice::me))
         .route("/staff/overview", get(backoffice::overview))
+        .route("/staff/metrics", get(backoffice::metrics))
         .route("/staff/tenants", get(backoffice::tenants))
         .route("/staff/tenants/{id}", get(backoffice::tenant))
         .route(

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use axum::http::StatusCode;
-use mayas_db::repo::{notifications, users};
+use mayas_db::repo::{metrics, notifications, users};
 use mayas_domain::settings::{Channel, NotificationEvent, NotificationPrefs, UserPreferences};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -141,4 +141,82 @@ pub async fn notify(
         }
     }
     Ok(())
+}
+
+// ---- Pesquisa de NPS com o dono (métricas do negócio, V1.5) ----
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct NpsSurvey {
+    /// Mostrar a pergunta agora.
+    pub ask: bool,
+}
+
+/// Só o dono responde, e nunca numa sessão de suporte ou com chave de API.
+fn nps_eligible(ctx: &Ctx) -> bool {
+    ctx.grants.is_owner() && ctx.support_staff.is_none() && ctx.api_key_id.is_none()
+}
+
+#[utoipa::path(get, path = "/api/me/nps", tag = "me", responses((status = 200, body = NpsSurvey)))]
+pub async fn get_nps(mut ctx: Ctx) -> ApiResult<Json<NpsSurvey>> {
+    if !nps_eligible(&ctx) {
+        ctx.commit().await?;
+        return Ok(Json(NpsSurvey { ask: false }));
+    }
+    let me = ctx.user.id.into_uuid();
+    let signup = metrics::tenant_created(&mut ctx.tx).await?;
+    let (answered, dismissed) = metrics::nps_state(&mut ctx.tx, me).await?;
+    ctx.commit().await?;
+    Ok(Json(NpsSurvey {
+        ask: mayas_domain::metrics::should_ask_nps(
+            signup,
+            answered,
+            dismissed,
+            time::OffsetDateTime::now_utc(),
+        ),
+    }))
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct NpsInput {
+    /// 0 a 10; sem nota = "agora não".
+    pub score: Option<i32>,
+    #[serde(default)]
+    pub comment: String,
+}
+
+#[utoipa::path(post, path = "/api/me/nps", tag = "me", request_body = NpsInput,
+    responses((status = 204), (status = 400), (status = 403)))]
+pub async fn post_nps(mut ctx: Ctx, Json(i): Json<NpsInput>) -> ApiResult<StatusCode> {
+    if !nps_eligible(&ctx) {
+        return Err(crate::ApiError::Forbidden);
+    }
+    let comment = mayas_domain::metrics::check_nps(i.score, &i.comment)
+        .map_err(|(f, m)| crate::ApiError::invalid(f, m))?;
+    let me = ctx.user.id.into_uuid();
+    let (answered, _) = metrics::nps_state(&mut ctx.tx, me).await?;
+    if i.score.is_some()
+        && answered.is_some_and(|a| {
+            time::OffsetDateTime::now_utc() - a
+                < time::Duration::days(mayas_domain::metrics::NPS_EVERY_DAYS)
+        })
+    {
+        return Err(crate::ApiError::rule(
+            "Você já respondeu a pesquisa. Obrigado!",
+        ));
+    }
+    let id = metrics::insert_nps(&mut ctx.tx, me, i.score, &comment).await?;
+    ctx.audit(
+        if i.score.is_some() {
+            "nps.answered"
+        } else {
+            "nps.dismissed"
+        },
+        "platform_nps",
+        Some(id),
+        crate::auth::NONE,
+        i.score.map(|s| serde_json::json!({"score": s})).as_ref(),
+    )
+    .await?;
+    ctx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }

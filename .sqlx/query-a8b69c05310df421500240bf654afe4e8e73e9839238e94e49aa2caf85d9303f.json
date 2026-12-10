@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH x(module, tenant_id) AS (\n               SELECT 'agenda', tenant_id FROM appointments WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'online', tenant_id FROM appointments WHERE origin = 'online' AND created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'orders', tenant_id FROM orders WHERE billed_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'clients', tenant_id FROM clients WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'finance', tenant_id FROM transactions WHERE kind <> 'sale' AND created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'cash', tenant_id FROM cash_sessions WHERE opened_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'stock', tenant_id FROM stock_movements WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'packages', tenant_id FROM client_packages WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'commissions', tenant_id FROM commission_closings WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'messages', tenant_id FROM outbound_messages WHERE kind <> 'inbox_reply' AND created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'inbox', tenant_id FROM outbound_messages WHERE kind = 'inbox_reply' AND created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'forms', tenant_id FROM client_forms WHERE created_at > now() - make_interval(days => $1)\n               UNION ALL SELECT 'reports', tenant_id FROM audit_events WHERE action LIKE 'report.%' AND occurred_at > now() - make_interval(days => $1)\n           )\n           SELECT module AS \"module!\", count(DISTINCT tenant_id) AS \"tenants!\", count(*) AS \"events!\"\n           FROM x GROUP BY module\n           UNION ALL\n           SELECT '*', count(DISTINCT tenant_id), count(*) FROM x\n           ORDER BY 2 DESC, 3 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "module!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "tenants!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "events!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a8b69c05310df421500240bf654afe4e8e73e9839238e94e49aa2caf85d9303f"
+}

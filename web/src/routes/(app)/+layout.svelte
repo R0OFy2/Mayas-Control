@@ -7,6 +7,7 @@
 	import { initials } from '#lib/format.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
+	import NpsPrompt from '#lib/ui/NpsPrompt.svelte';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -143,6 +144,7 @@
 			<button class="btn icon ghost menu-btn" style="position:fixed;top:10px;left:10px;z-index:16" onclick={() => (sideOpen = !sideOpen)} aria-label="Abrir menu"><Icon name="menu" /></button>
 			{@render children()}
 		</main>
+		<NpsPrompt />
 	</div>
 	{#if prefsOpen}
 		<div class="pop glass on" role="dialog" aria-label="Aparência">

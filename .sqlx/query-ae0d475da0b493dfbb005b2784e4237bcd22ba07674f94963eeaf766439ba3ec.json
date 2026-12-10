@@ -1,0 +1,56 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH m AS (\n               SELECT g AS s, g + interval '1 month' AS e\n               FROM generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') g\n           ), p AS (\n               SELECT s.id, s.price_cents, s.cancelled_at,\n                      (SELECT min(i.paid_at) FROM subscription_invoices i\n                        WHERE i.subscription_id = s.id AND i.status IN ('paid', 'refunded')) AS first_paid\n               FROM subscriptions s\n           )\n           SELECT m.s::date AS \"month!\",\n                  coalesce((SELECT sum(p.price_cents) FROM p WHERE p.first_paid < m.e AND (p.cancelled_at IS NULL OR p.cancelled_at >= m.e)), 0)::bigint AS \"mrr_cents!\",\n                  (SELECT count(*) FROM p WHERE p.first_paid < m.e AND (p.cancelled_at IS NULL OR p.cancelled_at >= m.e)) AS \"paying!\",\n                  (SELECT count(*) FROM p WHERE p.first_paid < m.s AND (p.cancelled_at IS NULL OR p.cancelled_at >= m.s)) AS \"paying_start!\",\n                  (SELECT count(*) FROM p WHERE p.cancelled_at >= m.s AND p.cancelled_at < m.e AND p.first_paid < p.cancelled_at) AS \"churned!\",\n                  coalesce((SELECT sum(p.price_cents) FROM p WHERE p.cancelled_at >= m.s AND p.cancelled_at < m.e AND p.first_paid < p.cancelled_at), 0)::bigint AS \"churned_cents!\"\n           FROM m ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "mrr_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "paying!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "paying_start!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "churned!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "churned_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ae0d475da0b493dfbb005b2784e4237bcd22ba07674f94963eeaf766439ba3ec"
+}

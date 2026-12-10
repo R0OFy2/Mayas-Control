@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT max(created_at) FILTER (WHERE score IS NOT NULL) AS answered,\n                  max(created_at) FILTER (WHERE score IS NULL) AS dismissed\n           FROM platform_nps WHERE user_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "answered",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "dismissed",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "b5d50d181b5669aec614d4fdfe98ad499cdb598f2b38763b19ae83296fe70412"
+}

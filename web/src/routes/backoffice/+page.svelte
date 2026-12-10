@@ -11,6 +11,8 @@
 	import { FormState } from '#lib/ui/form.svelte.ts';
 	import { dialog } from '#lib/stores/dialog.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
+	import Bars from '#lib/reports/Bars.svelte';
+	import HBars from '#lib/reports/HBars.svelte';
 
 	type Staff = { id: string; email: string; full_name: string; role: string; active: boolean; last_login_at: string | null };
 	type Overview = { tenants: number; trial: number; active: number; past_due: number; read_only: number; cancelled: number; mrr_cents: number; signups_30d: number; open_invoices_cents: number };
@@ -24,10 +26,13 @@
 	type Detail = { tenant: TenantRow; usage: Usage; invoices: InvoiceRow[]; flags: FlagState[]; support_until: string | null; log: Ev[] };
 	type Flag = { key: string; description: string; enabled: boolean; plans: string[]; rollout_pct: number; overrides_on: number; overrides_off: number };
 	type Update = { id: string; status: string; message: string; created_at: string };
+	type MonthM = { month: string; mrr_cents: number; paying: number; paying_start: number; churned: number; churned_cents: number; churn_bp: number; revenue_churn_bp: number };
+	type CohortM = { month: string; signups: number; first_appointment: number; first_order: number; activated: number; paid: number; median_days_to_order: number | null; activation_bp: number; conversion_bp: number };
+	type Metrics = { months: MonthM[]; cohorts: CohortM[]; nps: { answers: number; promoters: number; passives: number; detractors: number; score: number | null }; nps_comments: { tenant_id: string; tenant_name: string; score: number; comment: string; created_at: string }[]; active_tenants_30d: number; modules: { module: string; name: string; tenants: number; events: number; adoption_bp: number }[] };
 	type Incident = { id: string; title: string; impact: string; status: string; components: string[]; started_at: string; resolved_at: string | null; updates: Update[] };
 
 	let me = $state<Staff | null>(null);
-	type Tab = 'geral' | 'saloes' | 'faturas' | 'mensagens' | 'flags' | 'status' | 'equipe' | 'registro';
+	type Tab = 'geral' | 'metricas' | 'saloes' | 'faturas' | 'mensagens' | 'flags' | 'status' | 'equipe' | 'registro';
 	let tab = $state<Tab>('geral');
 	const form = new FormState();
 
@@ -45,6 +50,7 @@
 	$effect(() => { const t = tab; if (me && t !== lastTab) loadTab(); });
 
 	let ov = $state<{ overview: Overview; messages_24h: MsgH[]; failing: Failing[]; open_incidents: number } | null>(null);
+	let mt = $state<Metrics | null>(null);
 	let tenants = $state<TenantRow[]>([]);
 	let tq = $state('');
 	let tstatus = $state('');
@@ -59,6 +65,7 @@
 	async function loadTab() {
 		lastTab = tab;
 		if (tab === 'geral') ov = (await guard(() => get('/staff/overview'))) ?? ov;
+		if (tab === 'metricas') mt = (await guard(() => get<Metrics>('/staff/metrics'))) ?? mt;
 		if (tab === 'saloes') await loadTenants();
 		if (tab === 'faturas') invoices = (await guard(() => get<InvoiceRow[]>('/staff/invoices' + qs({ status: istatus || null })))) ?? [];
 		if (tab === 'mensagens') msgs = (await guard(() => get('/staff/messages'))) ?? msgs;
@@ -83,6 +90,10 @@
 	const INV: Record<string, string> = { open: 'Em aberto', paid: 'Paga', void: 'Anulada', refunded: 'Reembolsada' };
 	const CH: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'E-mail' };
 	const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%`.replace('.', ',') : '—');
+	const bp = (v: number) => `${(v / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+	const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+	const mes = (iso: string) => `${MES[Number(iso.slice(5, 7)) - 1]}/${iso.slice(2, 4)}`;
+	const kmoney = (c: number) => (c >= 100000 ? `R$ ${(c / 100000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : brl(c).replace(',00', ''));
 
 	// ---- salão
 	let detail = $state<Detail | null>(null);
@@ -202,7 +213,7 @@
 	<div class="bo">
 		<header class="bo-h">
 			<div class="brand"><span class="mark">M</span><div><b>Backoffice</b><span>{me.full_name} · {me.role === 'admin' ? 'Administração' : 'Suporte'}</span></div></div>
-			<div class="tabs-wrap"><Seg label="Seções" bind:value={tab} options={[['geral', 'Visão geral'], ['saloes', 'Salões'], ['faturas', 'Faturas'], ['mensagens', 'Mensagens'], ['flags', 'Flags'], ['status', 'Status'], ...(me.role === 'admin' ? [['equipe', 'Equipe'] as [Tab, string]] : []), ['registro', 'Registro']]} /></div>
+			<div class="tabs-wrap"><Seg label="Seções" bind:value={tab} options={[['geral', 'Visão geral'], ['metricas', 'Métricas'], ['saloes', 'Salões'], ['faturas', 'Faturas'], ['mensagens', 'Mensagens'], ['flags', 'Flags'], ['status', 'Status'], ...(me.role === 'admin' ? [['equipe', 'Equipe'] as [Tab, string]] : []), ['registro', 'Registro']]} /></div>
 			<button class="btn ghost" onclick={logout}><Icon name="out" />Sair</button>
 		</header>
 
@@ -222,6 +233,81 @@
 					{@render msgTable(ov.messages_24h)}
 					{#if ov.failing.length}<h2>Salões com falha de mensagem</h2>{@render failTable(ov.failing)}{/if}
 				{:else}<div class="card skeleton" style="height:160px"></div>{/if}
+			{:else if tab === 'metricas'}
+				{#if !mt}<div class="card skeleton" style="height:240px"></div>{:else}
+					{@const cur = mt.months[mt.months.length - 1]}
+					{@const prev = mt.months[mt.months.length - 2]}
+					{@const coh = mt.cohorts[mt.cohorts.length - 1]}
+					<div class="kpis">
+						<div class="kpi"><span class="cap">Receita mensal recorrente</span><b class="v">{brl(cur?.mrr_cents ?? 0)}</b><span class="cap">{cur?.paying ?? 0} pagantes{#if prev && prev.mrr_cents}{' · '}{cur && cur.mrr_cents >= prev.mrr_cents ? '+' : '−'}{pct(Math.abs((cur?.mrr_cents ?? 0) - prev.mrr_cents), prev.mrr_cents)} no mês{/if}</span></div>
+						<div class="kpi"><span class="cap">Churn do mês</span><b class="v">{bp(cur?.churn_bp ?? 0)}</b><span class="cap">{cur?.churned ?? 0} cancelaram de {cur?.paying_start ?? 0} · receita {bp(cur?.revenue_churn_bp ?? 0)}</span></div>
+						<div class="kpi"><span class="cap">NPS (90 dias)</span><b class="v">{mt.nps.score ?? '—'}</b><span class="cap">{mt.nps.answers} respostas de donos</span></div>
+						<div class="kpi"><span class="cap">Ativação neste mês</span><b class="v">{coh && coh.signups ? bp(coh.activation_bp) : '—'}</b><span class="cap">{coh?.activated ?? 0} de {coh?.signups ?? 0} novos com agendamento e comanda</span></div>
+					</div>
+					<div class="mt-grid">
+						<section class="card mt-card">
+							<h2>Receita mensal recorrente (12 meses)</h2>
+							{#if mt.months.every((m) => m.mrr_cents === 0)}<p class="sec">Nenhum salão pagante ainda.</p>{:else}
+								<Bars title="Receita mensal recorrente por mês" bars={mt.months.map((m) => ({ key: m.month, label: mes(m.month), value: m.mrr_cents, tip: `${m.paying} pagantes · ${m.churned} cancelaram` }))} fmt={kmoney} height={180} />
+							{/if}
+						</section>
+						<section class="card mt-card">
+							<h2>Uso por módulo (30 dias)</h2>
+							<p class="sec mt-sub">Salões que usaram cada módulo, de {mt.active_tenants_30d} salões que usaram o sistema no período.</p>
+							{#if mt.active_tenants_30d === 0}<p class="sec">Nenhum salão ativo nos últimos 30 dias.</p>{:else}
+								<HBars title="Uso por módulo" rows={mt.modules.filter((m) => m.tenants > 0).map((m) => ({ key: m.module, label: m.name, value: m.tenants, text: `${m.tenants} ${m.tenants === 1 ? 'salão' : 'salões'}`, sub: bp(m.adoption_bp) }))} />
+								{@const unused = mt.modules.filter((m) => m.tenants === 0)}
+								{#if unused.length}<p class="sec mt-sub">Sem uso: {unused.map((m) => m.name).join(', ')}.</p>{/if}
+							{/if}
+						</section>
+					</div>
+					<h2>Ativação por safra de cadastro</h2>
+					<div class="card" style="overflow:auto">
+						<table class="tbl">
+							<thead><tr><th>Mês do cadastro</th><th class="num">Cadastros</th><th class="num">1º agendamento</th><th class="num">1ª comanda</th><th class="num">Ativados</th><th class="num">Dias até a 1ª comanda</th><th class="num">Viraram pagantes</th></tr></thead>
+							<tbody>
+								{#each [...mt.cohorts].reverse() as c (c.month)}
+									<tr style="cursor:default">
+										<td>{mes(c.month)}</td><td class="num">{c.signups}</td>
+										<td class="num">{c.first_appointment} <span class="cap">{pct(c.first_appointment, c.signups)}</span></td>
+										<td class="num">{c.first_order} <span class="cap">{pct(c.first_order, c.signups)}</span></td>
+										<td class="num"><b>{c.signups ? bp(c.activation_bp) : '—'}</b></td>
+										<td class="num">{c.median_days_to_order ?? '—'}</td>
+										<td class="num">{c.paid} <span class="cap">{c.signups ? bp(c.conversion_bp) : ''}</span></td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+					<p class="sec mt-sub">Ativado = fez o primeiro agendamento e faturou a primeira comanda. Dias até a 1ª comanda é a mediana.</p>
+					<div class="mt-grid">
+						<section class="card mt-card">
+							<h2>Churn por mês</h2>
+							<table class="tbl">
+								<thead><tr><th>Mês</th><th class="num">Pagantes no início</th><th class="num">Cancelaram</th><th class="num">Churn</th><th class="num">Receita perdida</th></tr></thead>
+								<tbody>
+									{#each [...mt.months].reverse().slice(0, 6) as m (m.month)}
+										<tr style="cursor:default"><td>{mes(m.month)}</td><td class="num">{m.paying_start}</td><td class="num">{m.churned}</td><td class="num"><b>{bp(m.churn_bp)}</b></td><td class="num">{brl(m.churned_cents)}</td></tr>
+									{/each}
+								</tbody>
+							</table>
+						</section>
+						<section class="card mt-card">
+							<h2>NPS dos donos</h2>
+							{#if mt.nps.answers === 0}<p class="sec">Nenhuma resposta nos últimos 90 dias. A pesquisa aparece para o dono depois de 14 dias de uso.</p>{:else}
+								<div class="nps-bar" role="img" aria-label="{mt.nps.promoters} promotores, {mt.nps.passives} neutros, {mt.nps.detractors} detratores">
+									<span class="p" style="flex:{mt.nps.promoters}"></span><span class="n" style="flex:{mt.nps.passives}"></span><span class="d" style="flex:{mt.nps.detractors}"></span>
+								</div>
+								<div class="nps-leg"><span><i class="p"></i>Promotores (9–10) {mt.nps.promoters}</span><span><i class="n"></i>Neutros (7–8) {mt.nps.passives}</span><span><i class="d"></i>Detratores (0–6) {mt.nps.detractors}</span></div>
+								<ul class="nps-list">
+									{#each mt.nps_comments as c (c.tenant_id + c.created_at)}
+										<li><span class="nps-s" class:p={c.score >= 9} class:d={c.score <= 6}>{c.score}</span><div><p>{c.comment}</p><span class="cap">{c.tenant_name} · {dateBR(c.created_at)}</span></div></li>
+									{/each}
+								</ul>
+							{/if}
+						</section>
+					</div>
+				{/if}
 			{:else if tab === 'saloes'}
 				<div class="row-flex toolbar">
 					<input class="inp" type="search" placeholder="Nome, endereço ou e-mail do dono" aria-label="Buscar salão" bind:value={tq} onkeydown={(e) => e.key === 'Enter' && loadTenants()} />
@@ -472,4 +558,21 @@
 	.plain { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 	.tl { margin: 0; padding-left: 18px; display: grid; gap: 10px; }
 	.tl p { margin: 2px 0 0; font-size: 14px; }
+	.mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; align-items: start; }
+	.mt-card { padding: 16px; display: grid; gap: 10px; align-content: start; }
+	.mt-card h2 { margin: 0; }
+	.mt-sub { margin: 0; font-size: 13px; }
+	.nps-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
+	.nps-bar span { min-width: 0; }
+	.p { background: var(--st-conf); }
+	.n { background: var(--fill2); }
+	.d { background: var(--st-canc); }
+	.nps-leg { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--text2); }
+	.nps-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+	.nps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 360px; overflow: auto; }
+	.nps-list li { display: flex; gap: 10px; align-items: flex-start; }
+	.nps-list p { margin: 0 0 2px; font-size: 14px; line-height: 1.4; }
+	.nps-s { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: var(--fill2); color: var(--text); }
+	.nps-s.p { box-shadow: inset 0 0 0 2px var(--st-conf); }
+	.nps-s.d { box-shadow: inset 0 0 0 2px var(--st-canc); }
 </style>

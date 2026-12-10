@@ -27,6 +27,8 @@ use crate::routes::{
         auth::list_sessions,
         auth::revoke_session,
         me::put_preferences,
+        me::get_nps,
+        me::post_nps,
         me::get_notification_prefs,
         me::put_notification_prefs,
         me::list_notifications,
