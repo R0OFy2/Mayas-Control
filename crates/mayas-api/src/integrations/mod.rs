@@ -2,5 +2,6 @@
 //! simulada, usada até o salão (ou a plataforma) configurar o provedor real
 //! (decisões em aberto da seção 10.3).
 
+pub mod card;
 pub mod messaging;
 pub mod pix;

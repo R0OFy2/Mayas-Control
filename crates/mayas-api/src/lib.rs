@@ -15,6 +15,7 @@ mod routes;
 /// Rotinas de fundo chamadas pelo servidor.
 pub mod jobs {
     pub use crate::routes::automations::{run, run_all};
+    pub use crate::routes::booking::expire_all as expire_deposits;
     pub use crate::routes::finance::auto_settle_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
 }
@@ -79,6 +80,7 @@ pub struct AppState {
     pub storage: storage::Storage,
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
+    pub card: Arc<dyn integrations::card::CardProvider>,
 }
 
 impl AppState {
@@ -90,6 +92,7 @@ impl AppState {
             storage: storage::Storage::local(config.storage_dir.clone()),
             messenger: Arc::new(integrations::messaging::SimulatedMessenger),
             pix: Arc::new(integrations::pix::SimulatedPix),
+            card: Arc::new(integrations::card::SimulatedCard),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
         }

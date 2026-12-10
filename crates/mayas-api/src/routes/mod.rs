@@ -2,6 +2,7 @@ pub mod agenda;
 pub mod audit;
 pub mod auth;
 pub mod automations;
+pub mod booking;
 pub mod cash;
 pub mod catalog;
 pub mod clients;
@@ -367,6 +368,16 @@ pub fn router() -> Router<AppState> {
             "/public/messages/whatsapp",
             get(automations::whatsapp_verify).post(automations::whatsapp_status),
         )
+        // Página do salão e reserva online (MK-01 a MK-03)
+        .route("/public/salon/{slug}", get(booking::salon_page))
+        .route("/public/salon/{slug}/slots", get(booking::slots))
+        .route("/public/salon/{slug}/book", post(booking::book))
+        .route("/public/salon/{slug}/photos/{id}", get(booking::photo))
+        .route(
+            "/public-page",
+            get(booking::get_settings).put(booking::put_settings),
+        )
+        .route("/public-page/photos", post(booking::upload_photo))
         // Avaliações (MK-09)
         .route(
             "/public/review/{token}",

@@ -410,9 +410,15 @@ pub struct PublicAppointment {
     /// Prazo para cancelar pelo link (horas antes).
     pub cancel_hours: i32,
     pub reschedule_requested: bool,
+    /// Sinal da reserva online (Pix ou cartão), se houver.
+    pub payment: Option<crate::routes::booking::PaymentView>,
 }
 
-async fn public_view(tx: &mut TenantTx, appointment: Uuid) -> ApiResult<PublicAppointment> {
+async fn public_view(
+    state: &AppState,
+    tx: &mut TenantTx,
+    appointment: Uuid,
+) -> ApiResult<PublicAppointment> {
     let a = agenda_repo::appointment(tx, appointment)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -429,15 +435,19 @@ async fn public_view(tx: &mut TenantTx, appointment: Uuid) -> ApiResult<PublicAp
         Some(c) => repo::client_name(tx, c).await?,
         None => String::new(),
     };
+    let payment = crate::routes::booking::payment_view(state, tx, appointment).await?;
+    // Com sinal pendente, quem confirma é o pagamento.
+    let pending = payment.as_ref().is_some_and(|p| p.status == "pending");
     Ok(PublicAppointment {
         salon: agenda_repo::salon_name(tx).await?,
         client_first_name: dom::first_name(&name).to_owned(),
-        can_confirm: a.status == "unconfirmed" && first.is_some_and(|f| now < f),
+        can_confirm: a.status == "unconfirmed" && !pending && first.is_some_and(|f| now < f),
         can_cancel,
         cancel_hours: settings.online_cancel_hours,
         reschedule_requested: repo::reschedule_requested(tx, appointment).await?.is_some(),
         status: a.status,
         items,
+        payment,
     })
 }
 
@@ -449,14 +459,14 @@ pub async fn public_appointment(
 ) -> ApiResult<Json<PublicAppointment>> {
     let (tenant, appointment) = resolve_appointment(&state, &token).await?;
     let mut tx = TenantTx::begin(&state.pool, tenant.into()).await?;
-    let v = public_view(&mut tx, appointment).await?;
+    let v = public_view(&state, &mut tx, appointment).await?;
     tx.commit().await?;
     Ok(Json(v))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PublicAppointmentAction {
-    /// confirm, cancel ou reschedule.
+    /// confirm, cancel, reschedule ou simulate_payment (provedor simulado).
     pub action: String,
 }
 
@@ -469,7 +479,7 @@ pub async fn public_appointment_action(
 ) -> ApiResult<Json<PublicAppointment>> {
     let (tenant, appointment) = resolve_appointment(&state, &token).await?;
     let mut tx = TenantTx::begin(&state.pool, tenant.into()).await?;
-    let v = public_view(&mut tx, appointment).await?;
+    let v = public_view(&state, &mut tx, appointment).await?;
     let when = v
         .items
         .first()
@@ -581,9 +591,12 @@ pub async fn public_appointment_action(
                 }
             }
         }
+        "simulate_payment" => {
+            crate::routes::booking::simulate_payment(&state, &mut tx, appointment).await?;
+        }
         _ => return Err(ApiError::invalid("action", "Ação inválida.")),
     }
-    let v = public_view(&mut tx, appointment).await?;
+    let v = public_view(&state, &mut tx, appointment).await?;
     tx.commit().await?;
     Ok(Json(v))
 }

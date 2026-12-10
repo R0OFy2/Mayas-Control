@@ -1398,6 +1398,7 @@ pub async fn simulate_pix(
         OffsetDateTime::now_utc(),
     )
     .await?;
+    crate::routes::booking::settle_pix(&mut ctx.tx, c.id).await?;
     ctx.audit(
         "pix.charge_paid",
         "order",
@@ -1458,6 +1459,8 @@ pub async fn pix_webhook(
         )
         .await?
         {
+            // Sinal de reserva online: confirma o horário e vira crédito.
+            crate::routes::booking::settle_pix(&mut tx, cid).await?;
             mayas_db::repo::audit::log(
                 &mut tx,
                 None,

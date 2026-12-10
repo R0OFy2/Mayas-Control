@@ -5,6 +5,7 @@ pub mod access_profiles;
 pub mod agenda;
 pub mod audit;
 pub mod automations;
+pub mod booking;
 pub mod cash;
 pub mod catalog;
 pub mod clients;

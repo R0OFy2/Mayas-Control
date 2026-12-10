@@ -833,6 +833,7 @@ fn owner_module(owner_type: &str) -> Module {
     match owner_type {
         "product" | "service" => Module::Catalog,
         "transaction" => Module::Finance,
+        "salon" => Module::Marketing,
         _ => Module::Clients,
     }
 }

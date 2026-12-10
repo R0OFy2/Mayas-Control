@@ -10,8 +10,9 @@
 	import Reviews from '#lib/marketing/Reviews.svelte';
 	import Automations from '#lib/marketing/Automations.svelte';
 	import Messages from '#lib/marketing/Messages.svelte';
+	import PublicPage from '#lib/marketing/PublicPage.svelte';
 
-	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'avaliacoes';
+	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'avaliacoes' | 'pagina';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
 	let runAuto = $state(0);
@@ -25,7 +26,7 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['avaliacoes', 'Avaliações']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
 		{:else if view === 'automacoes' && session.can('marketing', 'edit')}
@@ -35,5 +36,6 @@
 	{#if view === 'promocoes'}<Promotions newSignal={newPromo} />
 	{:else if view === 'automacoes'}<Automations runSignal={runAuto} />
 	{:else if view === 'mensagens'}<Messages />
-	{:else if view === 'avaliacoes'}<Reviews />{/if}
+	{:else if view === 'avaliacoes'}<Reviews />
+	{:else if view === 'pagina'}<PublicPage />{/if}
 </Page>

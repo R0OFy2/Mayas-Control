@@ -1235,6 +1235,119 @@ pub(crate) async fn slots(
     Ok(out)
 }
 
+/// Um serviço de uma reserva online já com os valores da profissional.
+#[derive(Debug, Clone)]
+pub(crate) struct OnlinePart {
+    pub service_id: Uuid,
+    pub duration_min: i32,
+    pub price_cents: i64,
+    pub processing_offset_min: i32,
+    pub processing_min: i32,
+}
+
+/// Profissional apta a uma reserva online de vários serviços em sequência:
+/// partes com duração e preço dela, horários livres no dia.
+pub(crate) struct OnlinePro {
+    pub professional_id: Uuid,
+    pub display_name: String,
+    pub parts: Vec<OnlinePart>,
+    pub starts: Vec<i64>,
+}
+
+/// Horários livres para a reserva online (MK-02): só profissionais e
+/// serviços marcados para a agenda online, antecedência mínima e limite
+/// de dias das configurações; os serviços saem em sequência.
+pub(crate) async fn online_slots(
+    tx: &mut TenantTx,
+    tz: &str,
+    date: Date,
+    services: &[Uuid],
+    professional: Option<Uuid>,
+) -> ApiResult<Vec<OnlinePro>> {
+    let settings = repo::settings(tx).await?;
+    let (today, now) = repo::local_now(tx, tz).await?;
+    let ahead = (date - today).whole_days();
+    if ahead < 0 || ahead > i64::from(settings.online_max_days) {
+        return Ok(Vec::new());
+    }
+    let not_before =
+        (i64::from(now) + i64::from(settings.online_min_notice_min) - ahead * 1440).max(0);
+    let mut svcs = Vec::new();
+    for id in services {
+        let svc = catalog::service(tx, *id)
+            .await?
+            .filter(|s| s.active && s.bookable_online)
+            .ok_or_else(|| {
+                ApiError::invalid("services", "Serviço indisponível para agendar online.")
+            })?;
+        let custom: HashMap<Uuid, catalog::ServicePro> = catalog::service_pros(tx, *id)
+            .await?
+            .into_iter()
+            .map(|p| (p.professional_id, p))
+            .collect();
+        svcs.push((svc, custom));
+    }
+    let mut out = Vec::new();
+    'pros: for p in professionals::list(tx).await? {
+        let pid = p.id.into_uuid();
+        if !p.active
+            || !p.takes_appointments
+            || !p.bookable_online
+            || professional.is_some_and(|x| x != pid)
+        {
+            continue;
+        }
+        let mut parts = Vec::new();
+        for (svc, custom) in &svcs {
+            let c = custom.get(&pid);
+            if c.is_some_and(|c| !c.enabled) {
+                continue 'pros;
+            }
+            let eff = Effective {
+                price_cents: svc.price_cents,
+                duration_min: svc.duration_min,
+                additional_cost_cents: svc.additional_cost_cents,
+                bookable_online: svc.bookable_online,
+            }
+            .with(
+                c.map(|c| ProfessionalOverride {
+                    price_cents: c.price_cents,
+                    duration_min: c.duration_min,
+                    additional_cost_cents: c.additional_cost_cents,
+                    bookable_online: c.bookable_online,
+                })
+                .as_ref(),
+            );
+            if !eff.bookable_online {
+                continue 'pros;
+            }
+            let (po, pm) = if svc.processing_offset_min + svc.processing_min <= eff.duration_min {
+                (svc.processing_offset_min, svc.processing_min)
+            } else {
+                (0, 0)
+            };
+            parts.push(OnlinePart {
+                service_id: svc.id,
+                duration_min: eff.duration_min,
+                price_cents: eff.price_cents,
+                processing_offset_min: po,
+                processing_min: pm,
+            });
+        }
+        let total: i64 = parts.iter().map(|x| i64::from(x.duration_min)).sum();
+        let dc = day_ctx(tx, tz, pid, date, None, None).await?;
+        let free = dom::availability(&dc.shifts, &dc.blocks, &dc.busy);
+        let starts = dom::free_starts(&free, total, i64::from(settings.slot_min), not_before);
+        out.push(OnlinePro {
+            professional_id: pid,
+            display_name: p.display_name,
+            parts,
+            starts,
+        });
+    }
+    Ok(out)
+}
+
 #[utoipa::path(get, path = "/api/agenda/availability", tag = "agenda", params(AvailabilityQuery),
     responses((status = 200, body = [ProSlots])))]
 pub async fn availability(

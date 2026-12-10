@@ -335,3 +335,24 @@ export type OutMessage = {
 };
 export type MessageHealth = { total: number; queued: number; sent: number; delivered: number; read: number; failed: number; simulated: number; delivery_bp: number; failure_bp: number };
 export type MessageCenter = { health: MessageHealth; failures_by_kind: { kind: string; n: number }[]; items: OutMessage[]; sms_fallback: boolean; simulated: boolean };
+// Página do salão e reserva online (MK-01/02/03).
+export type PublicPageCfg = { enabled: boolean; about: string; amenities: string[]; instagram: string; whatsapp: string; photos: string[]; show_reviews: boolean };
+export type BookingCfg = { enabled: boolean; flow: 'service_first' | 'professional_first'; max_services: number; deposit_bp: number; pay_local: boolean; pay_pix: boolean; pay_card: boolean; hold_min: number };
+export type PageSettings = {
+	page: PublicPageCfg; booking: BookingCfg; online_min_notice_min: number; online_max_days: number; online_cancel_hours: number;
+	url: string; slug: string; photos: FileRow[]; amenity_suggestions: string[];
+	pix_ready: boolean; card_ready: boolean; pix_simulated: boolean; card_simulated: boolean; online_services: number; online_professionals: number;
+};
+export type PayKind = 'local' | 'pix' | 'card';
+export type PublicService = { id: string; name: string; description: string; category: string | null; price_type: 'fixed' | 'from' | 'on_request'; price_cents: number; duration_min: number };
+export type PublicPro = { id: string; display_name: string; bio: string; color: string; service_ids: string[] };
+export type PublicReview = { score: number; comment: string; first_name: string; professional: string | null; created_at: string };
+export type SalonPage = {
+	salon: { name: string; slug: string; phone: string | null; email: string | null; address: Record<string, string> };
+	about: string; amenities: string[]; instagram: string; whatsapp: string; photos: string[];
+	hours: { weekday: number; label: string; open: string | null; close: string | null }[];
+	services: PublicService[]; professionals: PublicPro[]; reviews: PublicReview[]; rating_count: number; rating_avg_x10: number;
+	booking: { enabled: boolean; flow: 'service_first' | 'professional_first'; max_services: number; deposit_bp: number; options: PayKind[]; min_notice_min: number; max_days: number; cancel_hours: number; today: string };
+};
+export type SlotPro = { professional_id: string; display_name: string; duration_min: number; price_cents: number; starts: number[] };
+export type PaymentView = { method: 'pix' | 'card'; amount_cents: number; status: 'pending' | 'paid' | 'expired'; expires_at: string; pix_payload: string | null; qr_svg: string | null; checkout_url: string | null; simulated: boolean };

@@ -119,6 +119,12 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha no aviso de pacotes"),
                 }
+                // Reservas online com sinal vencido liberam o horário (MK-03).
+                match mayas_api::jobs::expire_deposits(&pool, &domain).await {
+                    Ok(n) if n > 0 => tracing::info!(liberados = n, "reservas sem sinal liberadas"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "falha ao liberar reservas sem sinal"),
+                }
                 // Lembretes e automações (MK-04, MK-05).
                 match mayas_api::jobs::run_all(&pool, &domain).await {
                     Ok(n) if n > 0 => tracing::info!(mensagens = n, "automações enfileiradas"),
