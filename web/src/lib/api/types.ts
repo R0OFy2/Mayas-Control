@@ -579,6 +579,17 @@ export type ConversationDetail = {
 	conversation: Conversation; messages: ThreadMessage[]; window_left_secs: number; quick_replies: QuickRendered[];
 	assistant: AssistantPause | null;
 };
+// ---- Google e Instagram (MK-13) ----
+export type ListingChannel = {
+	channel: 'google_booking' | 'google_profile' | 'instagram'; label: string; enabled: boolean;
+	status: 'off' | 'pending' | 'live' | 'error'; error: string | null; synced_at: string | null; link: string; missing: string[];
+};
+export type ListingCheck = { key: string; ok: boolean; label: string; fix: string; needed_by: string[] };
+export type ListingView = {
+	channels: ListingChannel[]; checks: ListingCheck[]; origins: { origin: string; appointments: number; cancelled: number }[];
+	provider: string; simulated: boolean; booking_server: boolean; merchant_id: string; can_edit: boolean;
+};
+export type FeedPreview = { merchant: Record<string, unknown>; services: Record<string, unknown>[]; availability: Record<string, unknown>[] };
 // ---- Assistente de agendamento no WhatsApp (MK-12) ----
 export type AssistantPause = { paused: boolean; reason: string | null };
 export type AssistantSettings = { enabled: boolean; name: string; can_book: boolean; can_reschedule: boolean; can_cancel: boolean };

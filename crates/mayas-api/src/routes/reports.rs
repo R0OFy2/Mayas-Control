@@ -235,13 +235,15 @@ const STATUSES: [&str; 7] = [
     "cancelled",
     "no_show",
 ];
-const ORIGINS: [&str; 6] = [
+const ORIGINS: [&str; 8] = [
     "reception",
     "online",
     "whatsapp",
     "phone",
     "waitlist",
     "recurrence",
+    "google",
+    "instagram",
 ];
 
 #[utoipa::path(get, path = "/api/reports/appointments", tag = "reports", params(ApptQuery),

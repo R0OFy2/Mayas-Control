@@ -5,7 +5,7 @@ use utoipa::OpenApi;
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
     concierge, finance, finance_reports, fiscal, forms, gallery, goals, health, inbox,
-    integrations, loyalty, me, memberships, noshow, orders, packages, partners, payouts,
+    integrations, listing, loyalty, me, memberships, noshow, orders, packages, partners, payouts,
     promotions, ranking, reception, reconcile, reports, reports_v15, restock, reviews, settings,
     status, stock, stock_ops, subscription, support, team,
 };
@@ -123,6 +123,10 @@ use crate::routes::{
         concierge::get,
         concierge::put,
         concierge::pause,
+        listing::get,
+        listing::put_settings,
+        listing::post_sync,
+        listing::feed,
         restock::get,
         restock::order,
         restock::put_settings,

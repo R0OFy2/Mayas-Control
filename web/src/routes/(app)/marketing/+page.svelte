@@ -15,8 +15,9 @@
 	import Cashback from '#lib/marketing/Cashback.svelte';
 	import Loyalty from '#lib/marketing/Loyalty.svelte';
 	import Assistant from '#lib/marketing/Assistant.svelte';
+	import Listings from '#lib/marketing/Listings.svelte';
 
-	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'respostas' | 'cashback' | 'fidelidade' | 'assistente' | 'avaliacoes' | 'pagina';
+	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'respostas' | 'cashback' | 'fidelidade' | 'assistente' | 'avaliacoes' | 'pagina' | 'google';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
 	let runAuto = $state(0);
@@ -31,7 +32,7 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['respostas', 'Respostas rápidas'], ['cashback', 'Cashback'], ['fidelidade', 'Fidelidade'], ['assistente', 'Assistente'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['respostas', 'Respostas rápidas'], ['cashback', 'Cashback'], ['fidelidade', 'Fidelidade'], ['assistente', 'Assistente'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva'], ['google', 'Google e Instagram']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
 		{:else if view === 'automacoes' && session.can('marketing', 'edit')}
@@ -48,5 +49,6 @@
 	{:else if view === 'fidelidade'}<Loyalty />
 	{:else if view === 'assistente'}<Assistant />
 	{:else if view === 'avaliacoes'}<Reviews />
-	{:else if view === 'pagina'}<PublicPage />{/if}
+	{:else if view === 'pagina'}<PublicPage />
+	{:else if view === 'google'}<Listings />{/if}
 </Page>

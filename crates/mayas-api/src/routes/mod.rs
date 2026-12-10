@@ -19,6 +19,7 @@ pub mod goals;
 pub mod health;
 pub mod inbox;
 pub mod integrations;
+pub mod listing;
 pub mod loyalty;
 pub mod me;
 pub mod memberships;
@@ -572,6 +573,11 @@ pub fn router() -> Router<AppState> {
         .route("/inbox/{id}/client", post(inbox::link_client))
         .route("/inbox/{id}/assistant", post(concierge::pause))
         .route("/assistant", get(concierge::get).put(concierge::put))
+        .route("/listings", get(listing::get))
+        .route("/listings/settings", put(listing::put_settings))
+        .route("/listings/sync", post(listing::post_sync))
+        .route("/listings/feed", get(listing::feed))
+        .route("/partners/google/v3/{method}", post(listing::google))
         .route(
             "/quick-replies",
             get(inbox::quick_list).post(inbox::quick_create),

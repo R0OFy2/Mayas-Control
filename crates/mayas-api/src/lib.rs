@@ -77,6 +77,9 @@ pub struct ApiConfig {
     /// Chave (32 bytes) que cifra anamneses e documentos (env `DATA_KEY`).
     /// Sem ela, usa uma chave fixa de desenvolvimento.
     pub data_key: Option<[u8; 32]>,
+    /// Segredo que o Google manda no `Authorization: Bearer` das chamadas ao
+    /// booking server (env `GOOGLE_BOOKING_TOKEN`). Sem ele, desligado.
+    pub google_booking_token: Option<String>,
 }
 
 impl Default for ApiConfig {
@@ -92,6 +95,7 @@ impl Default for ApiConfig {
             plan_prices: mayas_domain::billing::Prices::default(),
             billing_webhook_token: None,
             data_key: None,
+            google_booking_token: None,
         }
     }
 }
@@ -122,6 +126,8 @@ pub struct AppState {
     pub assistant: Arc<dyn integrations::assistant::SupportAssistant>,
     /// Leitura das mensagens do assistente de agendamento no WhatsApp (MK-12).
     pub concierge: Arc<dyn integrations::concierge::BookingAi>,
+    /// Publicação no Google e no Instagram (MK-13).
+    pub listings: Arc<dyn integrations::listing::ListingPublisher>,
     /// Cifra das anamneses e documentos (AN-01 a AN-03).
     pub sealer: Arc<crypto::Sealer>,
 }
@@ -143,6 +149,7 @@ impl AppState {
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
             assistant: Arc::new(integrations::assistant::SimulatedAssistant),
             concierge: Arc::new(integrations::concierge::SimulatedAi),
+            listings: Arc::new(integrations::listing::SimulatedPublisher),
             sealer: Arc::new(crypto::Sealer::new(config.data_key)),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),

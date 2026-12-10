@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (to_timestamp($1::bigint) AT TIME ZONE $2)::date AS \"d!\",\n                  (extract(hour FROM to_timestamp($1::bigint) AT TIME ZONE $2) * 60\n                   + extract(minute FROM to_timestamp($1::bigint) AT TIME ZONE $2))::bigint AS \"m!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "m!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "d4798cdda86eeae898c7f1630f13b914a6e91e2c68ff2a66578c59c5ce026190"
+}

@@ -26,7 +26,9 @@ export const ORIGIN: Record<string, string> = {
 	whatsapp: 'WhatsApp',
 	phone: 'Telefone',
 	waitlist: 'Lista de espera',
-	recurrence: 'Recorrência'
+	recurrence: 'Recorrência',
+	google: 'Google',
+	instagram: 'Instagram'
 };
 
 export const PERIOD: Record<string, string> = { any: 'Qualquer horário', morning: 'Manhã', afternoon: 'Tarde', evening: 'Noite' };

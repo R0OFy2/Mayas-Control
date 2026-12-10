@@ -19,6 +19,7 @@ pub mod gallery;
 pub mod goals;
 pub mod inbox;
 pub mod integrations;
+pub mod listing;
 pub mod loyalty;
 pub mod memberships;
 pub mod metrics;

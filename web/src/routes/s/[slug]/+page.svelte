@@ -23,6 +23,8 @@
 	$effect(() => {
 		load();
 	});
+	// De onde veio (MK-13): ?origem=google|instagram.
+	const source = ['google', 'instagram'].includes(page.url.searchParams.get('origem') ?? '') ? page.url.searchParams.get('origem') : null;
 	// Indicação premiada (MK-11): ?indicacao=CÓDIGO.
 	const refCode = (page.url.searchParams.get('indicacao') ?? '').trim().slice(0, 12);
 	let referral = $state<{ referrer_first_name: string; referred_points: number } | null>(null);
@@ -165,7 +167,8 @@
 				marketing_opt_in: f.marketing_opt_in,
 				accept_terms: f.accept_terms,
 				pay,
-				referral: referral ? refCode : null
+				referral: referral ? refCode : null,
+				source
 			});
 			await goto(`/horario/${encodeURIComponent(r.token)}?novo=1`);
 		} catch (x) {

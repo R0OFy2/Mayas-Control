@@ -7,6 +7,7 @@ pub mod billing;
 pub mod card;
 pub mod concierge;
 pub mod fiscal;
+pub mod listing;
 pub mod messaging;
 pub mod payout;
 pub mod pix;

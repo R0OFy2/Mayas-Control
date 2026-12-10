@@ -355,6 +355,9 @@ pub struct BookInput {
     /// Código do link de indicação (`?indicacao=`), se veio por um.
     #[serde(default)]
     pub referral: Option<String>,
+    /// De onde a cliente veio (`?origem=google|instagram`, MK-13).
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -505,7 +508,7 @@ pub async fn book(
         unit,
         Some(client),
         "unconfirmed",
-        "online",
+        mayas_domain::listing::origin_from_source(i.source.as_deref()),
         &notes,
         None,
         None,
@@ -540,7 +543,7 @@ pub async fn book(
         Some(appt),
         NONE,
         Some(&serde_json::json!({
-            "via": "online", "professional_id": pro.professional_id, "day": i.date.to_string(),
+            "via": mayas_domain::listing::origin_from_source(i.source.as_deref()), "professional_id": pro.professional_id, "day": i.date.to_string(),
             "start_min": i.start_min, "services": ids, "pay": i.pay, "due_cents": due
         })),
     )
