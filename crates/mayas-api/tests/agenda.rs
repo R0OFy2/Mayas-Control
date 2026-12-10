@@ -664,3 +664,139 @@ async fn profissional_ve_e_mexe_so_na_propria_agenda(pool: PgPool) {
     .await
     .status(201);
 }
+
+/// AG-13: recurso físico com agenda própria e checagem de conflito.
+#[sqlx::test(migrator = "mayas_db::MIGRATOR")]
+async fn recursos_fisicos_sem_conflito(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let s = app.signup("ag-r").await;
+    let x = setup(&app, &s).await;
+    let r = s
+        .post(
+            &app,
+            "/api/catalog/resources",
+            json!({"name":"Sala de laser","kind":"room","quantity":1}),
+        )
+        .await
+        .status(201)
+        .clone();
+    let sala = sid(&r[0]);
+    let laser = s
+        .post(
+            &app,
+            "/api/catalog/services",
+            json!({"name":"Depilação a laser","duration_min":60,"price_cents":15000,"resource_ids":[sala]}),
+        )
+        .await
+        .status(201)
+        .clone();
+    let laser = sid(&laser);
+
+    // Duas profissionais livres, uma sala só.
+    s.post(
+        &app,
+        "/api/agenda/appointments",
+        appt(&x.ana, &laser, &x.pro_a, MON, 540),
+    )
+    .await
+    .status(201);
+    let r = s
+        .post(
+            &app,
+            "/api/agenda/appointments",
+            appt(&x.ana, &laser, &x.pro_b, MON, 570),
+        )
+        .await;
+    let e = r.status(409).clone();
+    assert_eq!(e["error"], "clash");
+    assert!(
+        e["message"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("Sala de laser"),
+        "{e}"
+    );
+    // Serviço sem recurso não é afetado.
+    s.post(
+        &app,
+        "/api/agenda/appointments",
+        appt(&x.ana, &x.corte, &x.pro_b, MON, 570),
+    )
+    .await
+    .status(201);
+    // Encostado no fim do primeiro, pode.
+    let d = s
+        .post(
+            &app,
+            "/api/agenda/appointments",
+            appt(&x.ana, &laser, &x.pro_b, MON, 660),
+        )
+        .await
+        .status(201)
+        .clone();
+    let item = sid(&d["appointment"]["items"][0]);
+    // Arrastar para cima do outro uso da sala é recusado; com encaixe, passa.
+    let r = s
+        .post(
+            &app,
+            &format!("/api/agenda/items/{item}/move"),
+            json!({"professional_id":x.pro_b,"date":MON,"start_min":780}),
+        )
+        .await;
+    r.ok();
+    s.post(
+        &app,
+        "/api/agenda/appointments",
+        appt(&x.ana, &laser, &x.pro_a, MON, 660),
+    )
+    .await
+    .status(201);
+    let r = s
+        .post(
+            &app,
+            &format!("/api/agenda/items/{item}/move"),
+            json!({"professional_id":x.pro_b,"date":MON,"start_min":690}),
+        )
+        .await;
+    assert_eq!(r.status(409)["error"], "clash");
+    s.post(
+        &app,
+        &format!("/api/agenda/items/{item}/move"),
+        json!({"professional_id":x.pro_b,"date":MON,"start_min":690,"fit_in":true}),
+    )
+    .await
+    .ok();
+
+    // A disponibilidade já tira o horário em que a sala está tomada.
+    let av = s
+        .get(
+            &app,
+            &format!(
+                "/api/agenda/availability?date={MON}&service_id={laser}&professional_id={}",
+                x.pro_b
+            ),
+        )
+        .await
+        .ok()
+        .clone();
+    let starts: Vec<i64> = av[0]["starts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .collect();
+    assert!(!starts.contains(&540) && !starts.contains(&690));
+    assert!(starts.contains(&840));
+    // Agenda da sala no dia.
+    let v = s
+        .get(&app, &format!("/api/agenda/resources?from={MON}&to={MON}"))
+        .await
+        .ok()
+        .clone();
+    let list = v.as_array().unwrap();
+    assert_eq!(list.len(), 3);
+    assert!(list.iter().all(|b| b["resource_id"] == sala.as_str()));
+    assert_eq!(list[0]["start_min"], 540);
+    assert_eq!(list[0]["professional_name"], "Ana Paula");
+    assert_eq!(list[0]["service_name"], "Depilação a laser");
+}

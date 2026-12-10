@@ -88,6 +88,8 @@ pub struct AppState {
     pub login_limiter: Arc<auth::Limiter>,
     /// Limite de requisições por chave de API (600 por minuto).
     pub api_limiter: Arc<auth::Limiter>,
+    /// Telefones não encontrados no check-in por QR (por tela da recepção).
+    pub checkin_limiter: Arc<auth::Limiter>,
     pub storage: storage::Storage,
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
@@ -111,6 +113,7 @@ impl AppState {
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),
             api_limiter: Arc::new(auth::Limiter::new(600, Duration::from_secs(60))),
+            checkin_limiter: Arc::new(auth::Limiter::new(20, Duration::from_secs(10 * 60))),
         }
     }
 }

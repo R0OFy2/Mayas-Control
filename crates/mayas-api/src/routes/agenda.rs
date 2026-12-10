@@ -102,6 +102,86 @@ async fn day_ctx(
     })
 }
 
+// ---- Recursos físicos (AG-13) ----
+
+/// Ocupação dos recursos num dia, para checar conflito de sala, maca etc.
+struct ResDay {
+    /// recurso -> (nome, quantidade); só os ativos.
+    res: HashMap<Uuid, (String, i64)>,
+    used: HashMap<Uuid, Vec<Interval>>,
+}
+
+impl ResDay {
+    async fn load(
+        tx: &mut TenantTx,
+        tz: &str,
+        day: Date,
+        except_appt: Option<Uuid>,
+        except_item: Option<Uuid>,
+    ) -> ApiResult<Self> {
+        let res = catalog::resources(tx)
+            .await?
+            .into_iter()
+            .filter(|r| r.active)
+            .map(|r| (r.id, (r.name, i64::from(r.quantity))))
+            .collect();
+        let mut used: HashMap<Uuid, Vec<Interval>> = HashMap::new();
+        for (r, s, d) in repo::resource_usage(tx, tz, day, except_appt, except_item).await? {
+            used.entry(r).or_default().push(Interval::new(s, s + d));
+        }
+        Ok(Self { res, used })
+    }
+
+    /// Nome do primeiro recurso já tomado nesse intervalo, se houver.
+    fn full(&self, wanted: &[Uuid], iv: Interval) -> Option<&str> {
+        wanted.iter().find_map(|r| {
+            let (name, qty) = self.res.get(r)?;
+            let used = self.used.get(r).map_or(&[][..], Vec::as_slice);
+            dom::resource_full(*qty, used, iv).then_some(name.as_str())
+        })
+    }
+
+    fn take(&mut self, wanted: &[Uuid], iv: Interval) {
+        for r in wanted {
+            self.used.entry(*r).or_default().push(iv);
+        }
+    }
+}
+
+fn resource_error(name: &str, day: Date, start: i32) -> ApiError {
+    ApiError::Clash(
+        format!(
+            "{name} já está em uso nesse horário ({:02}/{:02} às {:02}:{:02}). Escolha outro horário ou marque como encaixe.",
+            day.day(),
+            day.month() as u8,
+            start / 60,
+            start % 60
+        )
+        .into(),
+    )
+}
+
+#[utoipa::path(get, path = "/api/agenda/resources", tag = "agenda", params(AgendaQuery),
+    responses((status = 200, body = [repo::ResourceBooking])))]
+pub async fn resource_view(
+    mut ctx: Ctx,
+    Query(q): Query<AgendaQuery>,
+) -> ApiResult<Json<Vec<repo::ResourceBooking>>> {
+    ctx.require(Module::Agenda, Action::Access)?;
+    let tz = repo::timezone(&mut ctx.tx).await?;
+    let from = match q.from {
+        Some(d) => d,
+        None => repo::local_now(&mut ctx.tx, &tz).await?.0,
+    };
+    let to = q.to.unwrap_or(from);
+    if (to - from).whole_days() > 42 || to < from {
+        return Err(ApiError::invalid("to", "Período de até 6 semanas."));
+    }
+    Ok(Json(
+        repo::resource_bookings(&mut ctx.tx, &tz, from, to).await?,
+    ))
+}
+
 fn clash_error(c: Clash, who: &str, day: Date, start: i32) -> ApiError {
     ApiError::Clash(
         format!(
@@ -455,6 +535,30 @@ async fn build_items(
                 .await?
                 .map_or_else(String::new, |p| p.display_name);
             return Ok(Err(clash_error(c, &name, it.day, it.start_min)));
+        }
+    }
+    // Recursos físicos (AG-13): sala, maca, lavatório não podem estourar a quantidade.
+    if !fit_in {
+        let mut days: HashMap<Date, ResDay> = HashMap::new();
+        for it in &out {
+            let wanted = catalog::service_resources(&mut ctx.tx, it.service_id).await?;
+            if wanted.is_empty() {
+                continue;
+            }
+            if let std::collections::hash_map::Entry::Vacant(e) = days.entry(it.day) {
+                e.insert(ResDay::load(&mut ctx.tx, tz, it.day, except, None).await?);
+            }
+            let Some(rd) = days.get_mut(&it.day) else {
+                continue;
+            };
+            let iv = Interval::new(
+                i64::from(it.start_min),
+                i64::from(it.start_min + it.duration_min),
+            );
+            if let Some(name) = rd.full(&wanted, iv) {
+                return Ok(Err(resource_error(name, it.day, it.start_min)));
+            }
+            rd.take(&wanted, iv);
         }
     }
     Ok(Ok(out))
@@ -860,6 +964,16 @@ pub async fn move_item(
             .map_or_else(String::new, |p| p.display_name);
         return Err(clash_error(c, &name, i.date, i.start_min));
     }
+    if !i.fit_in {
+        let wanted = catalog::service_resources(&mut ctx.tx, cur.service_id).await?;
+        if !wanted.is_empty() {
+            let rd = ResDay::load(&mut ctx.tx, &tz, i.date, None, Some(item)).await?;
+            let iv = Interval::new(i64::from(i.start_min), i64::from(i.start_min + duration));
+            if let Some(name) = rd.full(&wanted, iv) {
+                return Err(resource_error(name, i.date, i.start_min));
+            }
+        }
+    }
     repo::move_item(
         &mut ctx.tx,
         &tz,
@@ -963,6 +1077,24 @@ pub async fn set_status(
         if from.occupies() && !to.occupies() {
             for it in &d.items {
                 offer_freed(&mut ctx, &tz, it.professional_id, it.day).await?;
+            }
+        }
+        // Chegou pela recepção: avisa a profissional (AG-14).
+        if to == Status::Waiting && dom::can_check_in(from) {
+            let x = detail(&mut ctx, &tz, t).await?;
+            if let Some(first) = x.items.iter().min_by_key(|i| (i.day, i.start_min)) {
+                let client = first
+                    .client_name
+                    .clone()
+                    .unwrap_or_else(|| "Cliente".into());
+                super::reception::notify_arrival(
+                    &mut ctx.tx,
+                    t,
+                    &client,
+                    &first.service_name,
+                    first.start_min,
+                )
+                .await?;
             }
         }
     }
@@ -1175,6 +1307,8 @@ pub(crate) async fn slots(
         .into_iter()
         .map(|p| (p.professional_id, p))
         .collect();
+    let wanted = catalog::service_resources(&mut ctx.tx, service_id).await?;
+    let mut rd: Option<ResDay> = None;
     let mut out = Vec::new();
     for p in professionals::list(&mut ctx.tx).await? {
         let pid = p.id.into_uuid();
@@ -1220,12 +1354,22 @@ pub(crate) async fn slots(
         } else {
             0
         };
-        let starts = dom::free_starts(
+        let mut starts = dom::free_starts(
             &free,
             i64::from(eff.duration_min),
             i64::from(settings.slot_min),
             not_before,
         );
+        // Sala/equipamento já tomado também tira o horário (AG-13).
+        if !wanted.is_empty() {
+            if rd.is_none() {
+                rd = Some(ResDay::load(&mut ctx.tx, tz, date, None, None).await?);
+            }
+            if let Some(rd) = &rd {
+                let d = i64::from(eff.duration_min);
+                starts.retain(|&st| rd.full(&wanted, Interval::new(st, st + d)).is_none());
+            }
+        }
         out.push(ProSlots {
             professional_id: pid,
             display_name: p.display_name,
@@ -1289,6 +1433,11 @@ pub(crate) async fn online_slots(
             .collect();
         svcs.push((svc, custom));
     }
+    let mut svc_res = Vec::new();
+    for (svc, _) in &svcs {
+        svc_res.push(catalog::service_resources(tx, svc.id).await?);
+    }
+    let mut rd: Option<ResDay> = None;
     let mut out = Vec::new();
     'pros: for p in professionals::list(tx).await? {
         let pid = p.id.into_uuid();
@@ -1339,7 +1488,22 @@ pub(crate) async fn online_slots(
         let total: i64 = parts.iter().map(|x| i64::from(x.duration_min)).sum();
         let dc = day_ctx(tx, tz, pid, date, None, None).await?;
         let free = dom::availability(&dc.shifts, &dc.blocks, &dc.busy);
-        let starts = dom::free_starts(&free, total, i64::from(settings.slot_min), not_before);
+        let mut starts = dom::free_starts(&free, total, i64::from(settings.slot_min), not_before);
+        if svc_res.iter().any(|w| !w.is_empty()) {
+            if rd.is_none() {
+                rd = Some(ResDay::load(tx, tz, date, None, None).await?);
+            }
+            if let Some(rd) = &rd {
+                starts.retain(|&st| {
+                    let mut at = st;
+                    parts.iter().zip(&svc_res).all(|(p, w)| {
+                        let iv = Interval::new(at, at + i64::from(p.duration_min));
+                        at = iv.end;
+                        rd.full(w, iv).is_none()
+                    })
+                });
+            }
+        }
         out.push(OnlinePro {
             professional_id: pid,
             display_name: p.display_name,

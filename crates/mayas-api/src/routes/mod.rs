@@ -15,6 +15,7 @@ pub mod me;
 pub mod orders;
 pub mod packages;
 pub mod promotions;
+pub mod reception;
 pub mod reports;
 pub mod reviews;
 pub mod seed;
@@ -199,6 +200,18 @@ pub fn router() -> Router<AppState> {
         .route("/agenda/items/{id}/move", post(agenda::move_item))
         .route("/agenda/recurrence/preview", post(agenda::preview))
         .route("/agenda/availability", get(agenda::availability))
+        .route("/agenda/resources", get(agenda::resource_view))
+        .route(
+            "/agenda/reception",
+            get(reception::get_link)
+                .post(reception::create_link)
+                .delete(reception::delete_link),
+        )
+        .route("/public/reception/{token}", get(reception::public_view))
+        .route(
+            "/public/checkin/{token}",
+            get(reception::public_checkin_page).post(reception::public_checkin),
+        )
         .route("/agenda/blocks", post(agenda::create_block))
         .route("/agenda/blocks/{id}", delete(agenda::delete_block))
         .route(

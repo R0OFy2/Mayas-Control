@@ -4,8 +4,8 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    health, integrations, me, orders, packages, promotions, reports, reviews, settings, status,
-    stock, subscription, team,
+    health, integrations, me, orders, packages, promotions, reception, reports, reviews, settings,
+    status, stock, subscription, team,
 };
 
 #[derive(OpenApi)]
@@ -111,6 +111,13 @@ use crate::routes::{
         agenda::move_item,
         agenda::preview,
         agenda::availability,
+        agenda::resource_view,
+        reception::get_link,
+        reception::create_link,
+        reception::delete_link,
+        reception::public_view,
+        reception::public_checkin_page,
+        reception::public_checkin,
         agenda::create_block,
         agenda::delete_block,
         agenda::list_waitlist,

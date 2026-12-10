@@ -16,6 +16,7 @@
 	import BlockForm from '#lib/agenda/BlockForm.svelte';
 	import WaitPanel from '#lib/agenda/WaitPanel.svelte';
 	import SettingsForm from '#lib/agenda/SettingsForm.svelte';
+	import ReceptionPanel from '#lib/agenda/ReceptionPanel.svelte';
 	import {
 		STATUS, addDays, addMonths, isClosed, isOff, lanes, longDay, monthName, monthStart, parseDay, shortDay, statusColor, weekStart
 	} from '#lib/agenda/status.ts';
@@ -66,12 +67,32 @@
 	$effect(() => {
 		get<Service[]>('/catalog/services').then((s) => (services = s)).catch(() => {});
 	});
+	// Recursos físicos (AG-13): sala, maca, laser, lavatório com agenda própria.
+	type Res = { id: string; name: string; kind: string; quantity: number; active: boolean };
+	type ResBooking = {
+		resource_id: string; appointment_id: string; item_id: string; day: string; start_min: number; duration_min: number;
+		status: ApptStatus; service_name: string; professional_name: string; client_name: string | null;
+	};
+	let resources = $state<Res[]>([]);
+	let byRes = $state(sp.get('recursos') === '1');
+	let resBookings = $state<ResBooking[]>([]);
+	$effect(() => {
+		get<Res[]>('/catalog/resources').then((r) => (resources = r.filter((x) => x.active))).catch(() => {});
+	});
+	$effect(() => {
+		if (!byRes || view !== 'day' || !date) return;
+		void data;
+		get<ResBooking[]>('/agenda/resources' + qs({ from: date, to: date })).then((r) => (resBookings = r)).catch(() => {});
+	});
+	const KIND: Record<string, string> = { station: 'Estação', room: 'Sala', equipment: 'Equipamento' };
 	// Mantém a URL em dia (voltar/compartilhar).
 	$effect(() => {
 		if (!date) return;
 		const u = new URL(page.url.href);
 		u.searchParams.set('visao', view);
 		u.searchParams.set('data', date);
+		if (byRes) u.searchParams.set('recursos', '1');
+		else u.searchParams.delete('recursos');
 		if (proF === 'all') u.searchParams.delete('prof');
 		else u.searchParams.set('prof', proF);
 		if (u.search !== page.url.search) goto(u.pathname + u.search, { replace: true, shallow: true });
@@ -117,7 +138,7 @@
 	}
 
 	// ---- inspetor ----
-	type Mode = 'appt' | 'form' | 'block' | 'wait' | 'settings' | null;
+	type Mode = 'appt' | 'form' | 'block' | 'wait' | 'settings' | 'reception' | null;
 	let mode = $state<Mode>(null);
 	let open = $state(false);
 	let selected = $state<string | null>(null);
@@ -366,7 +387,11 @@
 					{/each}
 				</div>
 			{/if}
+			{#if resources.length && view === 'day'}
+				<button class="btn ghost" aria-pressed={byRes} onclick={() => (byRes = !byRes)}><Icon name="box" />{byRes ? 'Ver profissionais' : 'Salas e equipamentos'}</button>
+			{/if}
 			<button class="btn ghost" onclick={() => show('wait')}><Icon name="list" />Lista de espera</button>
+			<button class="btn ghost" onclick={() => show('reception')}><Icon name="tv" />Tela da recepção</button>
 			{#if session.can('agenda', 'create')}
 				<button class="btn ghost" onclick={() => { selectedBlock = null; blockPreset = { professional_id: proF !== 'all' ? proF : null, date, start_min: D0 }; show('block'); }}><Icon name="ban" />Bloquear</button>
 			{/if}
@@ -400,7 +425,57 @@
 			</div>
 		{/if}
 
-		{#if view === 'day'}
+		{#if view === 'day' && byRes && resources.length}
+			<div class="ag-scroll">
+				<div class="ag" style="--cols:{resources.length}">
+					<div class="ag-row ag-head">
+						<div></div>
+						{#each resources as r (r.id)}
+							{@const used = resBookings.filter((b) => b.resource_id === r.id).reduce((n, b) => n + b.duration_min, 0)}
+							<div class="pro-h">
+								<span class="av" aria-hidden="true" style="background:var(--fill);color:var(--text2)"><Icon name="box" /></span>
+								<div style="flex:1">
+									<b>{r.name}</b>
+									<span class="sec">{KIND[r.kind] ?? r.kind}{r.quantity > 1 ? ` · ${r.quantity} unidades` : ''} · {Math.round(used / 60 * 10) / 10} h em uso</span>
+								</div>
+							</div>
+						{/each}
+					</div>
+					<div class="ag-row ag-body">
+						<div class="times" style="height:calc(var(--slot)*{(D1 - D0) / 15})">
+							{#each hours as h (h)}<span style="top:calc(var(--slot)*{(h - D0) / 15})">{hm(h)}</span>{/each}
+						</div>
+						{#each resources as r (r.id)}
+							{@const list = resBookings.filter((b) => b.resource_id === r.id)}
+							{@const ln = lanes(list)}
+							<div class="col" style="height:calc(var(--slot)*{(D1 - D0) / 15})">
+								{#each list as b (b.item_id)}
+									{@const lane = ln.get(b)}
+									<button
+										class="ev {STATUS[b.status].cls} {b.duration_min <= 30 ? 'short' : 'mid'}"
+										class:sel={selected === b.appointment_id}
+										style="{top(b.start_min, b.duration_min)}{lane && lane.of > 1 ? `;left:calc(4px + (100% - 10px)*${lane.lane / lane.of});right:auto;width:calc((100% - 10px)/${lane.of} - 2px)` : ''}"
+										aria-label="{b.client_name ?? 'Sem cliente'}, {b.service_name} com {b.professional_name}, {hm(b.start_min)} às {hm(b.start_min + b.duration_min)}"
+										onclick={() => { selected = b.appointment_id; show('appt'); }}
+									>
+										<span class="t">{hm(b.start_min)} – {hm(b.start_min + b.duration_min)}</span>
+										<span class="n">{b.client_name ?? 'Sem cliente'}</span>
+										<span class="s">{b.service_name} · {b.professional_name}</span>
+									</button>
+								{/each}
+							</div>
+						{/each}
+						{#if isToday && data.now_min >= D0 && data.now_min <= D1}
+							<div class="now" style="top:calc(var(--slot)*{(data.now_min - D0) / 15})"><span>{hm(data.now_min)}</span></div>
+						{/if}
+					</div>
+				</div>
+			</div>
+			<p class="sec" style="margin-top:12px">
+				Cada coluna é uma sala, maca ou equipamento. O sistema não deixa marcar dois atendimentos no mesmo recurso ao mesmo tempo, a não ser
+				como encaixe. Para remarcar, volte para a visão por profissional. Os recursos de cada serviço ficam no Catálogo.
+			</p>
+		{:else if view === 'day'}
 			<div class="ag-scroll">
 				<div class="ag" style="--cols:{cols.length}">
 					<div class="ag-row ag-head">
@@ -542,7 +617,7 @@
 
 <Inspector
 	bind:open
-	title={mode === 'form' ? (draft?.id ? 'Editar agendamento' : 'Novo agendamento') : mode === 'block' ? 'Bloquear horário' : mode === 'wait' ? 'Lista de espera' : mode === 'settings' ? 'Configurar agenda' : 'Agendamento'}
+	title={mode === 'form' ? (draft?.id ? 'Editar agendamento' : 'Novo agendamento') : mode === 'block' ? 'Bloquear horário' : mode === 'wait' ? 'Lista de espera' : mode === 'settings' ? 'Configurar agenda' : mode === 'reception' ? 'Tela da recepção e check-in' : 'Agendamento'}
 	subtitle={mode === 'form' && draft ? longDay(draft.items[0]?.date ?? date) : ''}
 	onclose={closeInsp}
 >
@@ -556,6 +631,8 @@
 		<WaitPanel {services} pros={data?.professionals ?? []} today={data?.today ?? date} />
 	{:else if mode === 'settings' && settings}
 		<SettingsForm value={settings} onsaved={() => { closeInsp(); load(); }} />
+	{:else if mode === 'reception'}
+		<ReceptionPanel />
 	{/if}
 	{#snippet footer()}
 		{#if mode === 'form'}

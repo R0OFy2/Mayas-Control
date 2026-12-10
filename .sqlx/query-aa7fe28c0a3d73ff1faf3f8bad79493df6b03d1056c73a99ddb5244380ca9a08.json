@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id AS appointment_id, a.status, c.full_name AS client_name,\n                  min((extract(epoch FROM (i.starts_at AT TIME ZONE $1)::time) / 60)::int) AS \"start_min!\"\n           FROM appointments a JOIN clients c ON c.id = a.client_id\n                JOIN appointment_items i ON i.appointment_id = a.id\n           WHERE a.deleted_at IS NULL AND c.deleted_at IS NULL\n             AND (c.phone = $3 OR c.phone2 = $3)\n             AND i.starts_at >= ($2::date::timestamp AT TIME ZONE $1)\n             AND i.starts_at < (($2::date + 1)::timestamp AT TIME ZONE $1)\n           GROUP BY a.id, a.status, c.full_name\n           ORDER BY 4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "appointment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "start_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "aa7fe28c0a3d73ff1faf3f8bad79493df6b03d1056c73a99ddb5244380ca9a08"
+}

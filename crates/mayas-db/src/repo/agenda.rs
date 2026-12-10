@@ -257,6 +257,88 @@ pub async fn busy(
     Ok(rows.into_iter().map(|r| (r.s, r.d, r.po, r.p)).collect())
 }
 
+/// Uso de recursos físicos num dia (AG-13): (recurso, início, duração) de
+/// cada item cujo serviço usa o recurso. O recurso fica ocupado o atendimento
+/// inteiro, inclusive na pausa (a cliente continua na cadeira/sala).
+pub async fn resource_usage(
+    tx: &mut TenantTx,
+    tz: &str,
+    day: Date,
+    except_appointment: Option<Uuid>,
+    except_item: Option<Uuid>,
+) -> DbResult<Vec<(Uuid, i64, i64)>> {
+    let rows = sqlx::query!(
+        r#"SELECT sr.resource_id,
+                  (extract(epoch FROM (i.starts_at AT TIME ZONE $1) - $2::date::timestamp) / 60)::bigint AS "s!",
+                  (extract(epoch FROM i.ends_at - i.starts_at) / 60)::bigint AS "d!"
+           FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id
+                JOIN service_resources sr ON sr.service_id = i.service_id
+           WHERE a.deleted_at IS NULL AND a.status NOT IN ('cancelled', 'no_show')
+             AND i.starts_at < (($2::date + 1)::timestamp AT TIME ZONE $1)
+             AND i.ends_at > ($2::date::timestamp AT TIME ZONE $1)
+             AND ($3::uuid IS NULL OR a.id <> $3)
+             AND ($4::uuid IS NULL OR i.id <> $4)"#,
+        tz,
+        day,
+        except_appointment,
+        except_item
+    )
+    .fetch_all(tx.conn())
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| (r.resource_id, r.s, r.d))
+        .collect())
+}
+
+/// Agenda de um recurso: quem está usando cada recurso no período.
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct ResourceBooking {
+    pub resource_id: Uuid,
+    pub appointment_id: Uuid,
+    pub item_id: Uuid,
+    #[serde(with = "crate::fmt::date")]
+    #[schema(value_type = String)]
+    pub day: Date,
+    pub start_min: i32,
+    pub duration_min: i32,
+    pub status: String,
+    pub service_name: String,
+    pub professional_name: String,
+    pub client_name: Option<String>,
+}
+
+pub async fn resource_bookings(
+    tx: &mut TenantTx,
+    tz: &str,
+    from: Date,
+    to: Date,
+) -> DbResult<Vec<ResourceBooking>> {
+    Ok(sqlx::query_as!(
+        ResourceBooking,
+        r#"SELECT sr.resource_id, a.id AS appointment_id, i.id AS item_id,
+                  (i.starts_at AT TIME ZONE $1)::date AS "day!",
+                  (extract(epoch FROM (i.starts_at AT TIME ZONE $1)::time) / 60)::int AS "start_min!",
+                  (extract(epoch FROM i.ends_at - i.starts_at) / 60)::int AS "duration_min!",
+                  a.status, s.name AS service_name, p.display_name AS professional_name,
+                  c.full_name AS "client_name?"
+           FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id
+                JOIN service_resources sr ON sr.service_id = i.service_id
+                JOIN services s ON s.id = i.service_id
+                JOIN professionals p ON p.id = i.professional_id
+                LEFT JOIN clients c ON c.id = a.client_id
+           WHERE a.deleted_at IS NULL AND a.status NOT IN ('cancelled', 'no_show')
+             AND i.starts_at >= ($2::date::timestamp AT TIME ZONE $1)
+             AND i.starts_at < (($3::date + 1)::timestamp AT TIME ZONE $1)
+           ORDER BY i.starts_at"#,
+        tz,
+        from,
+        to
+    )
+    .fetch_all(tx.conn())
+    .await?)
+}
+
 // ---- Escrita ----
 
 #[derive(Debug, Clone)]
@@ -477,7 +559,11 @@ pub async fn set_status(
         r#"UPDATE appointments SET status = $2,
                   cancel_reason = CASE WHEN $2 IN ('cancelled', 'no_show') THEN $3 ELSE NULL END,
                   cancelled_at = CASE WHEN $2 IN ('cancelled', 'no_show') THEN now() ELSE NULL END,
-                  confirmed_at = CASE WHEN $2 = 'confirmed' THEN coalesce(confirmed_at, now()) ELSE confirmed_at END
+                  confirmed_at = CASE WHEN $2 = 'confirmed' THEN coalesce(confirmed_at, now()) ELSE confirmed_at END,
+                  arrived_at = CASE WHEN $2 IN ('unconfirmed', 'confirmed') THEN NULL
+                                    WHEN $2 = 'waiting' THEN coalesce(arrived_at, now()) ELSE arrived_at END,
+                  arrived_via = CASE WHEN $2 IN ('unconfirmed', 'confirmed') THEN NULL
+                                     WHEN $2 = 'waiting' THEN coalesce(arrived_via, 'reception') ELSE arrived_via END
            WHERE id = $1"#,
         id,
         status,

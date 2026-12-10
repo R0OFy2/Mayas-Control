@@ -20,6 +20,7 @@ pub mod pix;
 pub mod professionals;
 pub mod promotions;
 pub mod purchases;
+pub mod reception;
 pub mod reports;
 pub mod reviews;
 pub mod sessions;

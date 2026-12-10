@@ -329,6 +329,86 @@ pub fn occupancy_bp(shifts: &[Interval], busy: &[Interval]) -> i64 {
     (total - free) * 10_000 / total
 }
 
+// ---- Recepção: fila do dia e check-in (AG-14, AG-16) ----
+
+/// Onde o atendimento aparece na tela da recepção.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QueueState {
+    /// Ainda não chegou e o horário não passou da tolerância.
+    Next,
+    /// Passou do horário + tolerância e não fez check-in.
+    Late,
+    /// Chegou, esperando a profissional.
+    Waiting,
+    InService,
+    Done,
+}
+
+/// Tolerância antes de contar como atraso, em minutos.
+pub const LATE_GRACE_MIN: i64 = 10;
+
+#[must_use]
+pub const fn queue_state(status: Status, start_min: i64, now_min: i64) -> Option<QueueState> {
+    match status {
+        Status::Cancelled | Status::NoShow => None,
+        Status::Billed => Some(QueueState::Done),
+        Status::InService => Some(QueueState::InService),
+        Status::Waiting => Some(QueueState::Waiting),
+        Status::Unconfirmed | Status::Confirmed => {
+            if now_min > start_min + LATE_GRACE_MIN {
+                Some(QueueState::Late)
+            } else {
+                Some(QueueState::Next)
+            }
+        }
+    }
+}
+
+/// Check-in só vale para quem ainda não chegou.
+#[must_use]
+pub const fn can_check_in(status: Status) -> bool {
+    matches!(status, Status::Unconfirmed | Status::Confirmed)
+}
+
+/// Nome para tela pública: primeiro nome + inicial do último ("Ana S.").
+#[must_use]
+pub fn public_name(full: &str) -> String {
+    let mut parts = full.split_whitespace();
+    let first = parts.next().unwrap_or("");
+    match parts.last().and_then(|l| l.chars().next()) {
+        Some(c) => format!("{first} {}.", c.to_uppercase()),
+        None => first.to_owned(),
+    }
+}
+
+// ---- Recursos físicos (AG-13) ----
+
+/// Maior número de usos simultâneos de um recurso dentro de `want`.
+#[must_use]
+pub fn peak_use(used: &[Interval], want: Interval) -> i64 {
+    let mut ev: Vec<(i64, i64)> = used
+        .iter()
+        .filter(|u| u.overlaps(want))
+        .flat_map(|u| [(u.start.max(want.start), 1), (u.end.min(want.end), -1)])
+        .collect();
+    // No mesmo minuto, a saída vem antes da entrada: 10h–11h e 11h–12h não se somam.
+    ev.sort_unstable();
+    let (mut cur, mut peak) = (0, 0);
+    for (_, d) in ev {
+        cur += d;
+        peak = peak.max(cur);
+    }
+    peak
+}
+
+/// O recurso (com `quantity` unidades, ex.: 2 lavatórios) já está todo
+/// tomado em algum momento de `want`?
+#[must_use]
+pub fn resource_full(quantity: i64, used: &[Interval], want: Interval) -> bool {
+    peak_use(used, want) >= quantity.max(1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -478,5 +558,44 @@ mod tests {
         assert_eq!(occupancy_bp(&[], &[iv(540, 600)]), 0);
         // Atendimento fora do expediente não passa de 100%.
         assert_eq!(occupancy_bp(&[iv(540, 600)], &[iv(500, 700)]), 10_000);
+    }
+
+    #[test]
+    fn recurso_com_quantidade() {
+        let h = |a: i64, b: i64| Interval::new(a * 60, b * 60);
+        let used = [h(9, 10), h(9, 11)];
+        // sala única: qualquer sobreposição bloqueia
+        assert!(resource_full(1, &used, h(10, 12)));
+        assert!(
+            !resource_full(1, &used, h(11, 12)),
+            "encostar no fim não conflita"
+        );
+        // dois lavatórios: às 9h30 os dois estão em uso, às 10h30 só um
+        assert!(resource_full(2, &used, Interval::new(570, 600)));
+        assert!(!resource_full(2, &used, Interval::new(620, 660)));
+        assert_eq!(peak_use(&used, h(8, 12)), 2);
+        assert_eq!(peak_use(&[], h(8, 12)), 0);
+        assert!(!resource_full(0, &[], h(8, 9)), "quantidade mínima é 1");
+    }
+
+    #[test]
+    fn fila_da_recepcao() {
+        use QueueState as Q;
+        assert_eq!(queue_state(Status::Confirmed, 600, 605), Some(Q::Next));
+        assert_eq!(queue_state(Status::Confirmed, 600, 611), Some(Q::Late));
+        assert_eq!(
+            queue_state(Status::Unconfirmed, 600, 610),
+            Some(Q::Next),
+            "10 min de tolerância"
+        );
+        assert_eq!(queue_state(Status::Waiting, 600, 700), Some(Q::Waiting));
+        assert_eq!(queue_state(Status::InService, 600, 700), Some(Q::InService));
+        assert_eq!(queue_state(Status::Billed, 600, 700), Some(Q::Done));
+        assert_eq!(queue_state(Status::Cancelled, 600, 500), None);
+        assert!(can_check_in(Status::Confirmed) && can_check_in(Status::Unconfirmed));
+        assert!(!can_check_in(Status::Waiting) && !can_check_in(Status::Cancelled));
+        assert_eq!(public_name("Ana Clara de souza"), "Ana S.");
+        assert_eq!(public_name("  Bia "), "Bia");
+        assert_eq!(public_name(""), "");
     }
 }

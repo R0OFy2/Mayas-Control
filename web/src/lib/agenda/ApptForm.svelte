@@ -306,7 +306,7 @@
 	<div class="row-flex"><span class="sec" style="flex:1">Total previsto</span><b class="money">{brl(total)}</b></div>
 
 	{#if clash}
-		<div class="banner warn" role="alert">
+		<div class="banner warn" role="alert" style="flex-direction:column;align-items:flex-start">
 			<p style="margin:0 0 8px">{clash}</p>
 			{#if canFit}
 				<button type="button" class="btn" disabled={busy} onclick={() => submit(true)}>Agendar como encaixe</button>
