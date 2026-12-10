@@ -356,3 +356,25 @@ export type SalonPage = {
 };
 export type SlotPro = { professional_id: string; display_name: string; duration_min: number; price_cents: number; starts: number[] };
 export type PaymentView = { method: 'pix' | 'card'; amount_cents: number; status: 'pending' | 'paid' | 'expired'; expires_at: string; pix_payload: string | null; qr_svg: string | null; checkout_url: string | null; simulated: boolean };
+// Painel e relatórios (RL-01 a RL-04).
+export type RPeriod = { from: string; to: string; today: string };
+export type Kpi = { value: number; previous: number; delta_bp: number | null };
+export type RCount = { key: string; count: number };
+export type DayValue = { day: string; cents: number; count: number };
+export type Ranked = { id: string | null; name: string; cents: number; count: number };
+export type Dashboard = {
+	period: RPeriod; previous: RPeriod; sales: Kpi; clients: Kpi; orders: Kpi; ticket: Kpi;
+	services_cents: number; products_cents: number; order_counts: { open: number; billed: number; cancelled: number };
+	appointments: RCount[]; daily: DayValue[]; top_services: Ranked[]; top_products: Ranked[]; top_professionals: Ranked[]; own_only: boolean;
+};
+export type MoneyLine = { name: string; gross_cents: number; fee_cents: number; net_cents: number; count: number };
+export type CashRow = { id: string; account: string; operator: string; status: 'open' | 'closed'; opened_at: string; closed_at: string | null; opening_cents: number; expected_cents: number; diff_cents: number; checked: boolean };
+export type FinanceReport = { period: RPeriod; receipts: MoneyLine[]; expenses: MoneyLine[]; daily: { day: string; in_cents: number; out_cents: number }[]; cash: CashRow[]; in_cents: number; out_cents: number; fees_cents: number };
+export type ApptRow = { id: string; day: string; start_min: number; client_name: string | null; services: string; professionals: string; status: ApptStatus; origin: string; created_by: string | null; created_at: string; cancel_reason: string | null; deleted_at: string | null; price_cents: number };
+export type Occupancy = { professional_id: string; display_name: string; color: string; available_min: number; busy_min: number; occupancy_bp: number; appointments: number };
+export type ApptReport = { period: RPeriod; rows: ApptRow[]; by_status: RCount[]; by_origin: RCount[]; occupancy: Occupancy[]; creators: { id: string; name: string }[]; truncated: boolean };
+export type ClientReportRow = { id: string; full_name: string; phone: string | null; birthday: string | null; last_visit: string | null; first_visit: string | null; visits: number; spent_cents: number; debt_cents: number; marketing: boolean };
+export type ClientsReport = {
+	kind: string; period: RPeriod; month: number; days: number; rows: ClientReportRow[]; total_cents: number;
+	returning: { served: number; new_clients: number; returning: number; previous_new: number; previous_came_back: number; return_bp: number } | null;
+};

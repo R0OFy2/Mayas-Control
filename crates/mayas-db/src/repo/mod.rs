@@ -18,6 +18,7 @@ pub mod pix;
 pub mod professionals;
 pub mod promotions;
 pub mod purchases;
+pub mod reports;
 pub mod reviews;
 pub mod sessions;
 pub mod stock;

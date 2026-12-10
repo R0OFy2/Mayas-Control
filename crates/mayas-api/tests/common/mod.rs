@@ -171,6 +171,14 @@ impl TestApp {
         r.status(200);
         session_from(&r)
     }
+
+    /// Entra com um usuário já criado (senha padrão dos testes).
+    #[allow(dead_code)]
+    pub async fn session(&self, email: &str) -> Session {
+        let r = self.login(email, PASSWORD).await;
+        r.status(200);
+        session_from(&r)
+    }
 }
 
 fn session_from(r: &Resp) -> Session {

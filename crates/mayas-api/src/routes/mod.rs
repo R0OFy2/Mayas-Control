@@ -13,6 +13,7 @@ pub mod me;
 pub mod orders;
 pub mod packages;
 pub mod promotions;
+pub mod reports;
 pub mod reviews;
 pub mod seed;
 pub mod settings;
@@ -392,6 +393,11 @@ pub fn router() -> Router<AppState> {
             get(promotions::list).post(promotions::create),
         )
         .route("/promotions/{id}", put(promotions::update))
+        .route("/reports/dashboard", get(reports::dashboard))
+        .route("/reports/finance", get(reports::finance))
+        .route("/reports/appointments", get(reports::appointments))
+        .route("/reports/clients", get(reports::clients))
+        .route("/reports/export", post(reports::export))
         // Pacotes
         .route(
             "/packages/templates",

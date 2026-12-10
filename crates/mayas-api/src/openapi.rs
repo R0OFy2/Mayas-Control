@@ -4,7 +4,7 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    health, me, orders, packages, promotions, reviews, settings, stock, team,
+    health, me, orders, packages, promotions, reports, reviews, settings, stock, team,
 };
 
 #[derive(OpenApi)]
@@ -206,6 +206,11 @@ use crate::routes::{
         booking::get_settings,
         booking::put_settings,
         booking::upload_photo,
+        reports::dashboard,
+        reports::finance,
+        reports::appointments,
+        reports::clients,
+        reports::export,
         automations::list,
         automations::update,
         automations::run_now,

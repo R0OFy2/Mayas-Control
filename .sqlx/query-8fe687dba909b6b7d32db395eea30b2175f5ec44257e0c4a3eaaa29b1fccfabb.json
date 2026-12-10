@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE o.status = 'open') AS \"open!\",\n                  count(*) FILTER (WHERE o.status = 'billed') AS \"billed!\",\n                  count(*) FILTER (WHERE o.status = 'cancelled') AS \"cancelled!\"\n           FROM orders o\n           WHERE (coalesce(o.billed_at, o.cancelled_at, o.created_at) AT TIME ZONE $1)::date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.professional_id = $4))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "open!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "billed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cancelled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8fe687dba909b6b7d32db395eea30b2175f5ec44257e0c4a3eaaa29b1fccfabb"
+}

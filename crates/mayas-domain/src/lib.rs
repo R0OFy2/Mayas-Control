@@ -21,6 +21,7 @@ pub mod package;
 pub mod people;
 pub mod pix;
 pub mod promo;
+pub mod report;
 pub mod review;
 pub mod sales;
 pub mod schedule;

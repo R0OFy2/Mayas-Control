@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.origin AS \"key!\", count(*) AS \"count!\"\n           FROM appointments a\n           JOIN LATERAL (SELECT min(starts_at) AS s FROM appointment_items WHERE appointment_id = a.id) f ON true\n           WHERE a.deleted_at IS NULL AND (f.s AT TIME ZONE $1)::date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM appointment_items x WHERE x.appointment_id = a.id AND x.professional_id = $4))\n           GROUP BY a.origin ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "644eec0e9acc2179b47531652fb646996f55c956bcc607d92505df0add1de5f7"
+}
