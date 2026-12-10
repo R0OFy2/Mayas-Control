@@ -21,9 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 15 é o mais novo com instalador oficial para Windows Server 2016
-        # (servidor de produção); 17 é o do docker-compose.
-        postgres: ["15", "17"]
+        # O servidor de produção (Windows Server 2016) tem as instâncias 16 e 18.
+        postgres: ["16", "18"]
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}-alpine
@@ -106,6 +105,18 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Validar scripts PowerShell (Windows PowerShell 5.1, o do Server 2016)
+        shell: powershell
+        run: |
+          $erros = 0
+          foreach ($f in Get-ChildItem deploy/windows/*.ps1) {
+            $tokens = $null; $falhas = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$falhas) | Out-Null
+            foreach ($e in $falhas) { Write-Host "::error file=$($f.Name)::$($e.Message)"; $erros++ }
+          }
+          . ./deploy/windows/postgres.ps1
+          Get-PostgresInstances | Format-Table | Out-String | Write-Host
+          if ($erros -gt 0) { exit 1 }
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
