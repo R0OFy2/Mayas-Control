@@ -23,6 +23,7 @@ pub mod jobs {
     pub use crate::routes::gallery::rfm_all;
     pub use crate::routes::goals::{evaluate as goals, evaluate_all as goals_all};
     pub use crate::routes::memberships::{run as memberships, run_all as memberships_all};
+    pub use crate::routes::mobile::{run as push, run_all as push_all};
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
     pub use crate::routes::partners::{
         warn_expiring as contracts_expiring, warn_expiring_all as contracts_expiring_all,
@@ -128,6 +129,8 @@ pub struct AppState {
     pub concierge: Arc<dyn integrations::concierge::BookingAi>,
     /// Publicação no Google e no Instagram (MK-13).
     pub listings: Arc<dyn integrations::listing::ListingPublisher>,
+    /// Avisos push do App Profissional.
+    pub push: Arc<dyn integrations::push::PushSender>,
     /// Cifra das anamneses e documentos (AN-01 a AN-03).
     pub sealer: Arc<crypto::Sealer>,
 }
@@ -150,6 +153,7 @@ impl AppState {
             assistant: Arc::new(integrations::assistant::SimulatedAssistant),
             concierge: Arc::new(integrations::concierge::SimulatedAi),
             listings: Arc::new(integrations::listing::SimulatedPublisher),
+            push: Arc::new(integrations::push::SimulatedPush::default()),
             sealer: Arc::new(crypto::Sealer::new(config.data_key)),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),

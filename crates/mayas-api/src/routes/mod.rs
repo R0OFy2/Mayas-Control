@@ -24,6 +24,7 @@ pub mod listing;
 pub mod loyalty;
 pub mod me;
 pub mod memberships;
+pub mod mobile;
 pub mod noshow;
 pub mod orders;
 pub mod packages;
@@ -77,6 +78,8 @@ pub fn router() -> Router<AppState> {
             "/me/notification-prefs",
             get(me::get_notification_prefs).put(me::put_notification_prefs),
         )
+        .route("/me/push-devices", get(mobile::list).post(mobile::register))
+        .route("/me/push-devices/{id}", delete(mobile::revoke))
         .route("/me/notifications", get(me::list_notifications))
         .route(
             "/me/notifications/read-all",

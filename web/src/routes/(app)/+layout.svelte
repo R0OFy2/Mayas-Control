@@ -45,7 +45,7 @@
 	$effect(() => localStorage.setItem('rail', rail ? '1' : '0'));
 
 	const groups = $derived(
-		NAV.map(([g, items]) => [g, items.filter((i) => READY.has(i.href) && session.can(i.module))] as const).filter(
+		NAV.map(([g, items]) => [g, items.filter((i) => READY.has(i.href) && session.can(i.module) && (!i.proOnly || !!session.me?.professional_id))] as const).filter(
 			([, items]) => items.length
 		)
 	);

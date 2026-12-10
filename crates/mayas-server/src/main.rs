@@ -242,6 +242,12 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = ?e, "falha na rotina de repasses"),
                 }
+                // Avisos push do App Profissional.
+                match mayas_api::jobs::push_all(&st).await {
+                    Ok(n) if n > 0 => tracing::info!(avisos = n, "avisos push enviados"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha na rotina de avisos push"),
+                }
                 // Assinaturas das clientes: renovação, cartão e atraso (PC-04).
                 match mayas_api::jobs::memberships_all(&st).await {
                     Ok(n) if n > 0 => {

@@ -196,10 +196,14 @@ async fn checkin_por_qr_e_tela_da_recepcao(pool: PgPool) {
 
     // A profissional recebe o aviso; a auditoria registra o check-in.
     let n = pro.get(&app, "/api/me/notifications").await.ok().clone();
-    let n = n.as_array().unwrap();
+    let n: Vec<_> = n
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|x| x["event"] == "client_arrived")
+        .collect();
     assert_eq!(n.len(), 1);
     assert_eq!(n[0]["title"], "Ana Clara Souza chegou");
-    assert_eq!(n[0]["event"], "client_arrived");
     let audit = s.get(&app, "/api/audit?q=checked_in").await.ok().clone();
     assert_eq!(audit.as_array().unwrap().len(), 1);
 
@@ -226,7 +230,13 @@ async fn checkin_por_qr_e_tela_da_recepcao(pool: PgPool) {
     .await
     .ok();
     let n = pro.get(&app, "/api/me/notifications").await.ok().clone();
-    assert_eq!(n.as_array().unwrap().len(), 2);
+    let arrivals = n
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|x| x["event"] == "client_arrived")
+        .count();
+    assert_eq!(arrivals, 2);
 
     // Trocar o link derruba o anterior; revogar derruba tudo.
     let l2 = s

@@ -14,6 +14,7 @@ use mayas_domain::access::{Action, Module, Scope};
 use mayas_domain::agenda::{self as dom, Clash, DayPeriod, Recurrence, Status};
 use mayas_domain::catalog::{Effective, ProfessionalOverride};
 use mayas_domain::schedule::Interval;
+use mayas_domain::settings::NotificationEvent;
 use serde::{Deserialize, Serialize};
 use time::{Date, Duration};
 use utoipa::ToSchema;
@@ -405,6 +406,31 @@ pub async fn view(mut ctx: Ctx, Query(q): Query<AgendaQuery>) -> ApiResult<Json<
     }))
 }
 
+/// Avisa as profissionais do agendamento (web e celular), menos quem mexeu.
+async fn notify_pros(ctx: &mut Ctx, tz: &str, id: Uuid, event: NotificationEvent) -> ApiResult<()> {
+    let d = detail(ctx, tz, id).await?;
+    let Some(first) = d.items.iter().min_by_key(|i| (i.day, i.start_min)) else {
+        return Ok(());
+    };
+    let client = first
+        .client_name
+        .clone()
+        .unwrap_or_else(|| "Cliente".into());
+    crate::routes::mobile::notify_appointment(
+        &mut ctx.tx,
+        &crate::routes::mobile::ApptInfo {
+            id,
+            client: &client,
+            service: &first.service_name,
+            day: first.day,
+            start_min: first.start_min,
+        },
+        ctx.user.id.into_uuid(),
+        event,
+    )
+    .await
+}
+
 // ---- Agendamentos ----
 
 #[derive(Debug, Clone, Deserialize, ToSchema)]
@@ -784,6 +810,7 @@ pub async fn create(
         )
         .await?;
         ids.push(id);
+        notify_pros(&mut ctx, &tz, id, NotificationEvent::AppointmentCreated).await?;
     }
     mayas_db::repo::tenants::complete_onboarding_step(&mut ctx.tx, "first_appointment").await?;
     // Previsão de falta: cobra o sinal sozinho se o salão pediu (AG-15).
@@ -1118,6 +1145,9 @@ pub async fn set_status(
             Some(&serde_json::json!({"status": to.as_str(), "reason": reason})),
         )
         .await?;
+        if to == Status::Cancelled && from.occupies() {
+            notify_pros(&mut ctx, &tz, t, NotificationEvent::AppointmentCancelled).await?;
+        }
         if from.occupies() && !to.occupies() {
             for it in &d.items {
                 offer_freed(&mut ctx, &tz, it.professional_id, it.day).await?;

@@ -1,10 +1,11 @@
 import type { Module } from '#lib/api/types.ts';
 
-export type NavItem = { href: string; label: string; icon: string; module: Module; ownerOnly?: boolean };
+export type NavItem = { href: string; label: string; icon: string; module: Module; ownerOnly?: boolean; /** Só para quem é profissional. */ proOnly?: boolean };
 
 /** Grupos da barra lateral (seção 3.4). Itens sem permissão não aparecem. */
 export const NAV: [string, NavItem[]][] = [
 	['Hoje', [
+		{ href: '/minha-agenda', label: 'Minha agenda', icon: 'cal', module: 'agenda', proOnly: true },
 		{ href: '/agenda', label: 'Agenda', icon: 'cal', module: 'agenda' },
 		{ href: '/painel', label: 'Painel', icon: 'act', module: 'reports' }
 	]],
@@ -40,4 +41,4 @@ export const NAV: [string, NavItem[]][] = [
 ];
 
 /** Rotas já implementadas (as outras entram módulo a módulo). */
-export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes', '/ajustes/fichas', '/conversas', '/relatorios/retrospectiva']);
+export const READY = new Set<string>(['/equipe', '/ajustes', '/auditoria', '/inicio', '/clientes', '/catalogo', '/agenda', '/comandas', '/pdv', '/caixa', '/financeiro', '/comissoes', '/estoque', '/pacotes', '/marketing', '/painel', '/relatorios', '/ajustes/assinatura', '/ajustes/integracoes', '/ajustes/fichas', '/conversas', '/relatorios/retrospectiva', '/minha-agenda']);

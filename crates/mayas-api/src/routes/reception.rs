@@ -6,10 +6,10 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use mayas_db::TenantTx;
 use mayas_db::repo::agenda as agenda_repo;
-use mayas_db::repo::{notifications, reception as repo, users};
+use mayas_db::repo::reception as repo;
 use mayas_domain::access::{Action, Module};
 use mayas_domain::agenda::{self as dom, QueueState, Status};
-use mayas_domain::settings::{Channel, NotificationEvent};
+use mayas_domain::settings::NotificationEvent;
 use serde::{Deserialize, Serialize};
 use time::{Duration, OffsetDateTime};
 use utoipa::ToSchema;
@@ -100,21 +100,11 @@ pub async fn notify_arrival(
     start_min: i32,
 ) -> ApiResult<()> {
     for uid in repo::professional_users(tx, appointment).await? {
-        let Some(u) = users::get(tx, uid.into()).await? else {
-            continue;
-        };
-        if !u.active
-            || !u
-                .notification_prefs
-                .wants(NotificationEvent::ClientArrived, Channel::Web)
-        {
-            continue;
-        }
         let link = format!("/agenda?id={appointment}");
-        notifications::push(
+        crate::routes::mobile::deliver(
             tx,
             uid,
-            NotificationEvent::ClientArrived.as_str(),
+            NotificationEvent::ClientArrived,
             &format!("{client} chegou"),
             &format!(
                 "{service} às {:02}:{:02}. Está aguardando na recepção.",

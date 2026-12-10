@@ -11,5 +11,6 @@ pub mod listing;
 pub mod messaging;
 pub mod payout;
 pub mod pix;
+pub mod push;
 pub mod recurring;
 pub mod webhooks;

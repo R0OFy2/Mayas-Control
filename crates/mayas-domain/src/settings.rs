@@ -132,6 +132,10 @@ impl NotificationPrefs {
         use NotificationEvent::*;
         match event {
             InvoiceDue | MessageFailed => [Channel::Web, Channel::Email].into(),
+            // O que a profissional precisa saber na hora vai também para o celular.
+            AppointmentCreated | AppointmentCancelled | ClientArrived => {
+                [Channel::Web, Channel::App].into()
+            }
             _ => [Channel::Web].into(),
         }
     }
@@ -164,6 +168,19 @@ mod tests {
         assert!(p.wants(NotificationEvent::ClientArrived, Channel::Web));
         assert!(!p.wants(NotificationEvent::ClientArrived, Channel::Email));
         assert!(p.wants(NotificationEvent::InvoiceDue, Channel::Email));
+    }
+
+    #[test]
+    fn avisos_de_agenda_vao_tambem_para_o_celular() {
+        let p = NotificationPrefs::default();
+        for e in [
+            NotificationEvent::AppointmentCreated,
+            NotificationEvent::AppointmentCancelled,
+            NotificationEvent::ClientArrived,
+        ] {
+            assert!(p.wants(e, Channel::Web) && p.wants(e, Channel::App));
+        }
+        assert!(!p.wants(NotificationEvent::LowStock, Channel::App));
     }
 
     #[test]
