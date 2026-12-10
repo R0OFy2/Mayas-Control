@@ -15,6 +15,8 @@
 <script lang="ts">
 	import { ApiError, get, post, put, qs, uuid7 } from '#lib/api/client.ts';
 	import { isQueued, postQueued } from '#lib/offline/queue.svelte.ts';
+	import { busyOf } from '#lib/offline/replica.ts';
+	import { slotClash } from '#lib/offline/sync.ts';
 	import type { AgendaPro, AppointmentDetail, Client, ProSlots, Service } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { brl, hm, parseHm, phoneBR } from '#lib/format.ts';
@@ -138,6 +140,17 @@
 				onsaved(d, [d.id]);
 			} else {
 				const b = body(fit);
+				// Sem internet: confere o horário na cópia local, com a mesma conta do servidor.
+				if (!fit && typeof navigator !== 'undefined' && !navigator.onLine) {
+					for (const it of draft.items) {
+						const busy = await busyOf(it.professional_id, it.date);
+						const dur = it.duration_min ?? svc(it.service_id)?.duration_min ?? 30;
+						if (await slotClash(busy, it.start_min, dur)) {
+							clash = 'Este horário já está ocupado na cópia da agenda deste aparelho. Escolha outro ou encaixe.';
+							return;
+						}
+					}
+				}
 				const r = await postQueued<{ ids: string[]; appointment: AppointmentDetail; deposit_requested_cents: number | null }>('/agenda/appointments', b, `Agendamento · ${draft.client?.name ?? 'sem cliente'} · ${ddmm(draft.items[0]?.date ?? '')} ${hm(draft.items[0]?.start_min ?? 0)}`);
 				if (isQueued(r)) onqueued?.();
 				else onsaved(r.appointment, r.ids, r.deposit_requested_cents);

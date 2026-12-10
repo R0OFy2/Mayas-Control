@@ -7,7 +7,7 @@ use crate::routes::{
     concierge, devices, finance, finance_reports, fiscal, forms, gallery, goals, health, inbox,
     integrations, listing, loyalty, me, memberships, mobile, noshow, orders, packages, partners,
     payouts, promotions, ranking, reception, reconcile, reports, reports_v15, restock, retro,
-    reviews, settings, status, stock, stock_ops, subscription, support, team, units,
+    reviews, settings, status, stock, stock_ops, subscription, support, sync, team, units,
 };
 
 #[derive(OpenApi)]
@@ -112,6 +112,8 @@ use crate::routes::{
         agenda::get_settings,
         ranking::get,
         ranking::put_settings,
+        sync::push,
+        sync::list,
         mobile::list,
         mobile::register,
         mobile::revoke,

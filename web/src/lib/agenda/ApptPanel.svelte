@@ -56,6 +56,15 @@
 		load();
 	});
 	$effect(() => {
+		const again = () => void load();
+		window.addEventListener('mayas:synced', again);
+		window.addEventListener('mayas:conflicts', again);
+		return () => {
+			window.removeEventListener('mayas:synced', again);
+			window.removeEventListener('mayas:conflicts', again);
+		};
+	});
+	$effect(() => {
 		if (tab === 'cl' && d?.client_id && !client) {
 			get<ClientDetail>(`/clients/${d.client_id}`).then((c) => (client = c)).catch(() => {});
 		}

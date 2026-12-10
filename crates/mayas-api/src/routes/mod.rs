@@ -46,6 +46,7 @@ pub mod stock;
 pub mod stock_ops;
 pub mod subscription;
 pub mod support;
+pub mod sync;
 pub mod team;
 pub mod units;
 
@@ -78,6 +79,8 @@ pub fn router() -> Router<AppState> {
             "/me/notification-prefs",
             get(me::get_notification_prefs).put(me::put_notification_prefs),
         )
+        .route("/sync/push", post(sync::push))
+        .route("/sync/ops", get(sync::list))
         .route("/me/push-devices", get(mobile::list).post(mobile::register))
         .route("/me/push-devices/{id}", delete(mobile::revoke))
         .route("/me/notifications", get(me::list_notifications))

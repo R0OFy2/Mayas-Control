@@ -1,11 +1,14 @@
 <script lang="ts">
 	// Aviso fixo quando a internet cai e lista do que ficou guardado ou foi recusado na volta.
 	import { queue } from './queue.svelte.ts';
+	import { lastRefresh, start as startReplica } from './replica.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { brl } from '#lib/format.ts';
 
 	let open = $state(false);
-	$effect(() => { queue.init(); });
+	let copyAt = $state<number | null>(null);
+	$effect(() => { queue.init(); startReplica(); });
+	$effect(() => { if (!queue.online) lastRefresh().then((t) => (copyAt = t)); });
 	const show = $derived(!queue.online || queue.pending.length > 0 || queue.conflicts.length > 0);
 	const when = (t: number) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 	void brl;
@@ -16,7 +19,7 @@
 		<Icon name={queue.online ? 'alert' : 'globe'} />
 		<span class="grow">
 			{#if !queue.online}
-				<b>Sem internet.</b> A agenda e o caixa do dia seguem funcionando{queue.pending.length ? `; ${queue.pending.length} ${queue.pending.length === 1 ? 'lançamento guardado' : 'lançamentos guardados'} neste computador` : ''}.
+				<b>Sem internet.</b> A agenda e o caixa do dia seguem funcionando{copyAt ? ` (cópia das ${when(copyAt)})` : ''}{queue.pending.length ? `; ${queue.pending.length} ${queue.pending.length === 1 ? 'lançamento guardado' : 'lançamentos guardados'} neste computador` : ''}.
 			{:else if queue.pending.length}
 				Enviando {queue.pending.length} {queue.pending.length === 1 ? 'lançamento feito' : 'lançamentos feitos'} sem internet…
 			{:else}

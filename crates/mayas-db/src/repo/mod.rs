@@ -49,6 +49,7 @@ pub mod stock;
 pub mod stock_ops;
 pub mod subscriptions;
 pub mod support;
+pub mod sync;
 pub mod tenants;
 pub mod units;
 pub mod users;

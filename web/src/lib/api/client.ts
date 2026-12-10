@@ -19,6 +19,13 @@ export function setUnauthorizedHandler(fn: () => void) {
 	onUnauthorized = fn;
 }
 
+// Leitura da cópia local (modo offline): registrada por lib/offline/replica.ts.
+type OfflineReader = (path: string) => Promise<unknown>;
+let offlineReader: OfflineReader | null = null;
+export function setOfflineReader(fn: OfflineReader) {
+	offlineReader = fn;
+}
+
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 	const headers: Record<string, string> = { accept: 'application/json' };
 	// Unidade escolhida no topo (multiunidade): listas e lançamentos seguem ela.
@@ -31,13 +38,23 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 		headers['content-type'] = 'application/json';
 		body = JSON.stringify(opts.body);
 	}
-	const res = await fetch(`/api${path}`, {
-		method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'),
-		credentials: 'same-origin',
-		headers,
-		body,
-		signal: opts.signal
-	});
+	const method = opts.method ?? (opts.body === undefined ? 'GET' : 'POST');
+	let res: Response;
+	try {
+		res = await fetch(`/api${path}`, { method, credentials: 'same-origin', headers, body, signal: opts.signal });
+	} catch (e) {
+		// Sem internet: leituras saem da cópia local, se houver.
+		if (method === 'GET' && offlineReader && e instanceof TypeError) {
+			const local = await offlineReader(path).catch(() => undefined);
+			if (local !== undefined) return local as T;
+		}
+		throw e;
+	}
+	// A cópia do navegador não tinha esta tela: tenta a cópia local do aparelho.
+	if (method === 'GET' && res.status === 503 && res.headers.get('x-mayas-offline') && offlineReader) {
+		const local = await offlineReader(path).catch(() => undefined);
+		if (local !== undefined) return local as T;
+	}
 	if (res.status === 204) return undefined as T;
 	let data: unknown = null;
 	const text = await res.text();

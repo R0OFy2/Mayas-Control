@@ -1224,6 +1224,7 @@ dependencies = [
  "mayas-db",
  "mayas-devices",
  "mayas-domain",
+ "mayas-sync",
  "qrcode",
  "reqwest",
  "ring",
@@ -1305,6 +1306,29 @@ dependencies = [
  "tracing-appender",
  "tracing-subscriber",
  "windows-service",
+]
+
+[[package]]
+name = "mayas-sync"
+version = "0.1.0"
+dependencies = [
+ "mayas-domain",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "mayas-wasm"
+version = "0.1.0"
+dependencies = [
+ "mayas-domain",
+ "mayas-sync",
+ "serde",
+ "serde_json",
+ "uuid",
+ "wasm-bindgen",
 ]
 
 [[package]]
