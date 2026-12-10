@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_conversations SET status = 'waiting', handed_off_at = coalesce(handed_off_at, now()),\n                  page = $2, context = $3\n           WHERE id = $1 AND status = 'bot'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "aab379d4515d08b03409f4181d4d7d9d7e79c35e6e3ecb43b1259759a2403298"
+}

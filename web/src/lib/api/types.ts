@@ -27,7 +27,7 @@ export type Unit = { id: string; name: string; timezone: string | null };
 
 export type Me = {
 	user: User; tenant: Company; professional_id: string | null; is_owner: boolean;
-	permissions: Matrix; unread_notifications: number; unread_conversations: number; units: Unit[];
+	permissions: Matrix; unread_notifications: number; unread_conversations: number; support_unread: boolean; units: Unit[];
 	/** Recursos liberados para o salão (feature flags). */
 	features: string[];
 	/** Quem da equipe Mayas está em sessão de suporte. */
@@ -592,3 +592,8 @@ export type MessagesReport = { period: RPeriod; by_kind: MessageKindRow[]; inbox
 export type ReportFavorite = { id: string; report: string; name: string; params: { preset?: string; from?: string; to?: string }; created_at: string };
 export type ReportSchedule = { id: string; user_id: string; user_name: string; report: string; name: string; period: string; frequency: 'weekly' | 'monthly'; day: number; hour: number; recipients: string[]; active: boolean; next_run_at: string; last_sent_at: string | null; version: number };
 export type ScheduleList = { items: ReportSchedule[]; reports: [string, string][]; periods: [string, string][] };
+// ---- Suporte com IA (PL-06) ----
+export type SupportLink = { label: string; href: string };
+export type SupportMessage = { id: string; author: 'user' | 'assistant' | 'staff' | 'system'; staff_name: string | null; body: string; links: SupportLink[]; created_at: string };
+export type SupportConversation = { id: string; tenant_id: string; user_id: string; status: 'bot' | 'waiting' | 'staff' | 'closed'; page: string; context: Record<string, unknown>; handed_off_at: string | null; staff_id: string | null; closed_at: string | null; last_message_at: string; unread_user: boolean; created_at: string };
+export type SupportView = { conversation: SupportConversation | null; messages: SupportMessage[]; greeting: string; simulated: boolean; hours: string };

@@ -38,6 +38,7 @@ pub mod sessions;
 pub mod stock;
 pub mod stock_ops;
 pub mod subscriptions;
+pub mod support;
 pub mod tenants;
 pub mod units;
 pub mod users;

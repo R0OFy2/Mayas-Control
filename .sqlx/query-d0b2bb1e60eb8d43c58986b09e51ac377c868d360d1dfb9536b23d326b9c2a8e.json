@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_conversations SET unread_user = false WHERE id = $1 AND unread_user",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d0b2bb1e60eb8d43c58986b09e51ac377c868d360d1dfb9536b23d326b9c2a8e"
+}

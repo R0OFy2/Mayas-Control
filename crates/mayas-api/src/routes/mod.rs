@@ -34,6 +34,7 @@ pub mod status;
 pub mod stock;
 pub mod stock_ops;
 pub mod subscription;
+pub mod support;
 pub mod team;
 
 use axum::Router;
@@ -57,6 +58,10 @@ pub fn router() -> Router<AppState> {
         // Eu
         .route("/me/preferences", put(me::put_preferences))
         .route("/me/nps", get(me::get_nps).post(me::post_nps))
+        .route("/support", get(support::get))
+        .route("/support/messages", post(support::send))
+        .route("/support/handoff", post(support::handoff))
+        .route("/support/close", post(support::close))
         .route(
             "/me/notification-prefs",
             get(me::get_notification_prefs).put(me::put_notification_prefs),
@@ -650,6 +655,16 @@ pub fn router() -> Router<AppState> {
         .route("/staff/me", get(backoffice::me))
         .route("/staff/overview", get(backoffice::overview))
         .route("/staff/metrics", get(backoffice::metrics))
+        .route("/staff/support", get(backoffice::support_queue))
+        .route("/staff/support/{tenant}/{id}", get(backoffice::support_get))
+        .route(
+            "/staff/support/{tenant}/{id}/reply",
+            post(backoffice::support_reply),
+        )
+        .route(
+            "/staff/support/{tenant}/{id}/close",
+            post(backoffice::support_close),
+        )
         .route("/staff/tenants", get(backoffice::tenants))
         .route("/staff/tenants/{id}", get(backoffice::tenant))
         .route(

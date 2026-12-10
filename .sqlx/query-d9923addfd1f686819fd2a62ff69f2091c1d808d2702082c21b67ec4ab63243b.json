@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_conversations SET last_message_at = now(),\n                  unread_user = CASE WHEN $2 = 'staff' THEN true WHEN $2 = 'user' THEN false ELSE unread_user END\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d9923addfd1f686819fd2a62ff69f2091c1d808d2702082c21b67ec4ab63243b"
+}

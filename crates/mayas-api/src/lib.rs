@@ -112,6 +112,8 @@ pub struct AppState {
     pub fiscal: Arc<dyn integrations::fiscal::FiscalProvider>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
+    /// Assistente do suporte com IA (PL-06).
+    pub assistant: Arc<dyn integrations::assistant::SupportAssistant>,
     /// Cifra das anamneses e documentos (AN-01 a AN-03).
     pub sealer: Arc<crypto::Sealer>,
 }
@@ -129,6 +131,7 @@ impl AppState {
             fiscal: Arc::new(integrations::fiscal::SimulatedFiscal),
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
+            assistant: Arc::new(integrations::assistant::SimulatedAssistant),
             sealer: Arc::new(crypto::Sealer::new(config.data_key)),
             config: Arc::new(config),
             login_limiter: Arc::new(auth::Limiter::new(8, Duration::from_secs(15 * 60))),

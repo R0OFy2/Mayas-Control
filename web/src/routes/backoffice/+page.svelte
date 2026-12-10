@@ -29,10 +29,14 @@
 	type MonthM = { month: string; mrr_cents: number; paying: number; paying_start: number; churned: number; churned_cents: number; churn_bp: number; revenue_churn_bp: number };
 	type CohortM = { month: string; signups: number; first_appointment: number; first_order: number; activated: number; paid: number; median_days_to_order: number | null; activation_bp: number; conversion_bp: number };
 	type Metrics = { months: MonthM[]; cohorts: CohortM[]; nps: { answers: number; promoters: number; passives: number; detractors: number; score: number | null }; nps_comments: { tenant_id: string; tenant_name: string; score: number; comment: string; created_at: string }[]; active_tenants_30d: number; modules: { module: string; name: string; tenants: number; events: number; adoption_bp: number }[] };
+	type SupRow = { id: string; tenant_id: string; tenant_name: string; user_name: string; user_email: string; status: string; page: string; staff_id: string | null; handed_off_at: string | null; last_message_at: string; last_author: string | null; last_body: string | null };
+	type SupMsg = { id: string; author: string; staff_name: string | null; body: string; links: { label: string; href: string }[]; created_at: string };
+	type SupConv = { id: string; tenant_id: string; status: string; page: string; context: Record<string, unknown>; handed_off_at: string | null; created_at: string };
+	type SupDetail = { conversation: SupConv; messages: SupMsg[]; tenant: TenantRow };
 	type Incident = { id: string; title: string; impact: string; status: string; components: string[]; started_at: string; resolved_at: string | null; updates: Update[] };
 
 	let me = $state<Staff | null>(null);
-	type Tab = 'geral' | 'metricas' | 'saloes' | 'faturas' | 'mensagens' | 'flags' | 'status' | 'equipe' | 'registro';
+	type Tab = 'geral' | 'metricas' | 'suporte' | 'saloes' | 'faturas' | 'mensagens' | 'flags' | 'status' | 'equipe' | 'registro';
 	let tab = $state<Tab>('geral');
 	const form = new FormState();
 
@@ -51,6 +55,8 @@
 
 	let ov = $state<{ overview: Overview; messages_24h: MsgH[]; failing: Failing[]; open_incidents: number } | null>(null);
 	let mt = $state<Metrics | null>(null);
+	let sup = $state<{ items: SupRow[]; waiting: number } | null>(null);
+	let supStatus = $state('');
 	let tenants = $state<TenantRow[]>([]);
 	let tq = $state('');
 	let tstatus = $state('');
@@ -66,6 +72,7 @@
 		lastTab = tab;
 		if (tab === 'geral') ov = (await guard(() => get('/staff/overview'))) ?? ov;
 		if (tab === 'metricas') mt = (await guard(() => get<Metrics>('/staff/metrics'))) ?? mt;
+		if (tab === 'suporte') await loadSup();
 		if (tab === 'saloes') await loadTenants();
 		if (tab === 'faturas') invoices = (await guard(() => get<InvoiceRow[]>('/staff/invoices' + qs({ status: istatus || null })))) ?? [];
 		if (tab === 'mensagens') msgs = (await guard(() => get('/staff/messages'))) ?? msgs;
@@ -94,6 +101,36 @@
 	const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 	const mes = (iso: string) => `${MES[Number(iso.slice(5, 7)) - 1]}/${iso.slice(2, 4)}`;
 	const kmoney = (c: number) => (c >= 100000 ? `R$ ${(c / 100000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : brl(c).replace(',00', ''));
+
+	// ---- suporte (PL-06)
+	async function loadSup() {
+		sup = (await guard(() => get<{ items: SupRow[]; waiting: number }>('/staff/support' + qs({ status: supStatus || null })))) ?? sup;
+	}
+	let lastSup = '';
+	$effect(() => { const st = supStatus; if (me && tab === 'suporte' && st !== lastSup) { lastSup = st; loadSup(); } });
+	let sd = $state<SupDetail | null>(null);
+	let sdOpen = $state(false);
+	let reply = $state('');
+	async function openSup(r: SupRow) {
+		sd = (await guard(() => get<SupDetail>(`/staff/support/${r.tenant_id}/${r.id}`))) ?? null;
+		reply = '';
+		sdOpen = !!sd;
+	}
+	async function sendReply() {
+		if (!sd || !reply.trim()) return;
+		const c = sd.conversation;
+		const r = await form.run(() => post<SupDetail>(`/staff/support/${c.tenant_id}/${c.id}/reply`, { body: reply }), 'Resposta enviada');
+		if (r) { sd = r; reply = ''; loadSup(); }
+	}
+	async function closeSup() {
+		if (!sd) return;
+		const c = sd.conversation;
+		const r = await form.run(() => post<SupDetail>(`/staff/support/${c.tenant_id}/${c.id}/close`), 'Atendimento encerrado');
+		if (r) { sd = r; loadSup(); }
+	}
+	const SUPST: Record<string, [string, string]> = { waiting: ['Esperando', 'var(--st-agu)'], staff: ['Em atendimento', 'var(--st-conf)'], closed: ['Encerrada', 'var(--st-fat)'], bot: ['Com o assistente', 'var(--st-nc)'] };
+	const FACTS: [string, string][] = [['page_name', 'Tela'], ['plan', 'Plano'], ['status', 'Situação'], ['trial_days_left', 'Dias de teste'], ['professionals', 'Profissionais'], ['services', 'Serviços'], ['clients', 'Clientes'], ['appointments_today', 'Agendamentos hoje'], ['open_invoices', 'Faturas em aberto'], ['messages_failed_24h', 'Mensagens com falha (24 h)'], ['whatsapp_connected', 'WhatsApp conectado'], ['online_booking', 'Agendamento online']];
+	const fact = (k: string, v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'Sim' : 'Não') : k === 'status' ? (STATUS[String(v)]?.[0] ?? String(v)) : k === 'plan' ? (PLAN[String(v)] ?? String(v)) : String(v));
 
 	// ---- salão
 	let detail = $state<Detail | null>(null);
@@ -213,7 +250,7 @@
 	<div class="bo">
 		<header class="bo-h">
 			<div class="brand"><span class="mark">M</span><div><b>Backoffice</b><span>{me.full_name} · {me.role === 'admin' ? 'Administração' : 'Suporte'}</span></div></div>
-			<div class="tabs-wrap"><Seg label="Seções" bind:value={tab} options={[['geral', 'Visão geral'], ['metricas', 'Métricas'], ['saloes', 'Salões'], ['faturas', 'Faturas'], ['mensagens', 'Mensagens'], ['flags', 'Flags'], ['status', 'Status'], ...(me.role === 'admin' ? [['equipe', 'Equipe'] as [Tab, string]] : []), ['registro', 'Registro']]} /></div>
+			<div class="tabs-wrap"><Seg label="Seções" bind:value={tab} options={[['geral', 'Visão geral'], ['metricas', 'Métricas'], ['suporte', sup?.waiting ? `Suporte (${sup.waiting})` : 'Suporte'], ['saloes', 'Salões'], ['faturas', 'Faturas'], ['mensagens', 'Mensagens'], ['flags', 'Flags'], ['status', 'Status'], ...(me.role === 'admin' ? [['equipe', 'Equipe'] as [Tab, string]] : []), ['registro', 'Registro']]} /></div>
 			<button class="btn ghost" onclick={logout}><Icon name="out" />Sair</button>
 		</header>
 
@@ -306,6 +343,28 @@
 								</ul>
 							{/if}
 						</section>
+					</div>
+				{/if}
+			{:else if tab === 'suporte'}
+				<div class="row-flex toolbar">
+					<Seg label="Situação" bind:value={supStatus} options={[['', 'Em aberto'], ['waiting', 'Esperando'], ['staff', 'Em atendimento'], ['closed', 'Encerradas']]} />
+					<button class="btn" onclick={loadSup}><Icon name="refresh" />Atualizar</button>
+					<p class="sec" style="margin:0;flex:1">Conversas que a pessoa passou do assistente para a equipe. Você vê a tela e o resumo da conta daquele momento; dados das clientes não vêm junto.</p>
+				</div>
+				{#if !sup}<div class="card skeleton" style="height:160px"></div>
+				{:else if sup.items.length === 0}
+					<Empty text={supStatus === 'closed' ? 'Nenhuma conversa encerrada.' : 'Nenhuma conversa esperando a equipe.'} />
+				{:else}
+					<div class="list card">
+						{#each sup.items as r (r.id)}
+							{@const st = SUPST[r.status] ?? ['', '']}
+							<button class="li sup-li" onclick={() => openSup(r)}>
+								<span class="tag"><i style="background:{st[1]}"></i>{st[0]}</span>
+								<div class="grow" style="text-align:left;min-width:0"><b>{r.tenant_name}</b> · {r.user_name}<small class="sup-last">{r.last_author === 'staff' ? 'Equipe: ' : ''}{r.last_body ?? ''}</small></div>
+								<span class="sec" style="white-space:nowrap">{dateTimeBR(r.last_message_at)}</span>
+								<Icon name="r" />
+							</button>
+						{/each}
 					</div>
 				{/if}
 			{:else if tab === 'saloes'}
@@ -444,6 +503,40 @@
 	{/if}
 {/snippet}
 
+<Inspector bind:open={sdOpen} title={sd ? sd.tenant.name : 'Conversa'} subtitle={sd ? `${(SUPST[sd.conversation.status] ?? [''])[0]} · ${sd.tenant.owner_email ?? ''}` : ''}>
+	{#if sd}
+		<div class="kv sup-kv">
+			{#each FACTS as [k, l] (k)}<div><span class="cap">{l}</span><b>{fact(k, sd.conversation.context[k])}</b></div>{/each}
+		</div>
+		{#if Array.isArray(sd.conversation.context.onboarding_pending) && sd.conversation.context.onboarding_pending.length}
+			<p class="sec" style="margin:0;font-size:13px">Primeiros passos pendentes: {(sd.conversation.context.onboarding_pending as string[]).join(', ')}.</p>
+		{/if}
+		<div class="sup-thread">
+			{#each sd.messages as m (m.id)}
+				{#if m.author === 'system'}<p class="sup-sys">{m.body}</p>
+				{:else}
+					<div class="sup-b" class:u={m.author === 'user'} class:s={m.author === 'staff'}>
+						<span class="cap">{m.author === 'user' ? 'Salão' : m.author === 'assistant' ? 'Assistente' : m.staff_name} · {dateTimeBR(m.created_at)}</span>
+						<p>{m.body}</p>
+					</div>
+				{/if}
+			{/each}
+		</div>
+	{/if}
+	{#snippet footer()}
+		{#if sd && sd.conversation.status !== 'closed'}
+			<div style="display:grid;gap:8px;width:100%">
+				<textarea class="inp" rows="3" maxlength="2000" placeholder="Responder ao salão…" aria-label="Resposta" bind:value={reply} style="margin:0"></textarea>
+				<div class="row-flex" style="gap:8px">
+					<button class="btn" onclick={closeSup}>Encerrar</button>
+					<span class="sp"></span>
+					<button class="btn pri" disabled={!reply.trim()} onclick={sendReply}><Icon name="send" />Responder</button>
+				</div>
+			</div>
+		{/if}
+	{/snippet}
+</Inspector>
+
 <Inspector bind:open={detailOpen} title={detail?.tenant.name ?? 'Salão'} subtitle={detail ? `${detail.tenant.slug} · ${detail.tenant.owner_email ?? ''}` : ''}>
 	{#if detail}
 		{@const st = STATUS[detail.tenant.status] ?? ['', '']}
@@ -558,6 +651,17 @@
 	.plain { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 	.tl { margin: 0; padding-left: 18px; display: grid; gap: 10px; }
 	.tl p { margin: 2px 0 0; font-size: 14px; }
+	.sup-li { align-items: center; gap: 12px; }
+	.sup-li .tag { flex: none; min-width: 148px; }
+	.sup-last { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.sup-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+	.sup-kv div { display: grid; gap: 1px; font-size: 14px; }
+	.sup-thread { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+	.sup-b { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--fill2); max-width: 92%; align-self: flex-start; }
+	.sup-b.u { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+	.sup-b.s { box-shadow: 0 0 0 1px var(--accent); background: var(--surface); }
+	.sup-b p { margin: 0; white-space: pre-wrap; font-size: 14px; line-height: 1.4; }
+	.sup-sys { align-self: center; font-size: 12px; color: var(--text2); margin: 2px 0; text-align: center; }
 	.mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; align-items: start; }
 	.mt-card { padding: 16px; display: grid; gap: 10px; align-content: start; }
 	.mt-card h2 { margin: 0; }

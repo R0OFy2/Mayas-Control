@@ -40,6 +40,7 @@ pub mod schedule;
 pub mod settings;
 pub mod statement;
 pub mod stock;
+pub mod support;
 pub mod version;
 
 pub use id::*;

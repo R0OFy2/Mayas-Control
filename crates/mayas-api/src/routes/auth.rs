@@ -71,6 +71,8 @@ pub struct MeView {
     pub unread_notifications: i64,
     /// Conversas do WhatsApp com mensagem não lida (MK-07).
     pub unread_conversations: i64,
+    /// A equipe Mayas respondeu no suporte e a pessoa ainda não viu (PL-06).
+    pub support_unread: bool,
     pub units: Vec<units::Unit>,
     /// Recursos liberados para o salão (feature flags, seção 4.5).
     pub features: Vec<String>,
@@ -85,6 +87,7 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
     let units = units::list(&mut ctx.tx).await?;
     let unread_conversations = crate::routes::inbox::unread_for(ctx).await?;
     let features = crate::routes::status::features(ctx).await?;
+    let support_unread = crate::routes::support::unread_for(ctx).await?;
     let support_staff = match ctx.support_staff {
         Some(id) => mayas_db::repo::ops::staff(&ctx.state.pool, id)
             .await?
@@ -99,6 +102,7 @@ pub(crate) async fn me_view(ctx: &mut Ctx) -> ApiResult<MeView> {
         permissions: ctx.grants.effective(),
         unread_notifications: unread,
         unread_conversations,
+        support_unread,
         units,
         features,
         support_staff,

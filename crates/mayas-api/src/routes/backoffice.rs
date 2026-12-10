@@ -731,3 +731,140 @@ pub async fn set_staff_active(
 pub async fn log(s: StaffCtx) -> ApiResult<Json<Vec<repo::StaffEvent>>> {
     Ok(Json(repo::staff_events(&s.state.pool, None, 200).await?))
 }
+
+// ---------------------------------------------------------------- suporte (PL-06)
+
+#[derive(Debug, Deserialize)]
+pub struct SupportFilter {
+    pub status: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SupportQueue {
+    pub items: Vec<mayas_db::repo::support::QueueRow>,
+    pub waiting: i64,
+}
+
+/// Conversas passadas para a equipe (em aberto por padrão).
+pub async fn support_queue(
+    s: StaffCtx,
+    Query(f): Query<SupportFilter>,
+) -> ApiResult<Json<SupportQueue>> {
+    let status = f
+        .status
+        .as_deref()
+        .filter(|x| ["waiting", "staff", "closed"].contains(x));
+    let mut r = StaffRead::begin(&s.state.pool).await?;
+    let items = mayas_db::repo::support::queue(&mut r, status).await?;
+    let waiting = mayas_db::repo::support::waiting_count(&mut r).await?;
+    r.finish().await?;
+    Ok(Json(SupportQueue { items, waiting }))
+}
+
+#[derive(Debug, Serialize)]
+pub struct SupportDetail {
+    pub conversation: mayas_db::repo::support::Conversation,
+    pub messages: Vec<mayas_db::repo::support::Message>,
+    pub tenant: repo::TenantRow,
+}
+
+async fn support_load(s: &StaffCtx, tenant: Uuid, id: Uuid) -> ApiResult<SupportDetail> {
+    let mut r = StaffRead::begin(&s.state.pool).await?;
+    let (conversation, messages) = mayas_db::repo::support::staff_view(&mut r, tenant, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let t = repo::tenants(&mut r, None, None)
+        .await?
+        .into_iter()
+        .find(|t| t.id == tenant)
+        .ok_or(ApiError::NotFound)?;
+    r.finish().await?;
+    Ok(SupportDetail {
+        conversation,
+        messages,
+        tenant: t,
+    })
+}
+
+pub async fn support_get(
+    s: StaffCtx,
+    Path((tenant, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<SupportDetail>> {
+    let d = support_load(&s, tenant, id).await?;
+    s.log(
+        "support.viewed",
+        Some(tenant),
+        serde_json::json!({"conversation": id}),
+    )
+    .await?;
+    Ok(Json(d))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReplyInput {
+    pub body: String,
+}
+
+pub async fn support_reply(
+    s: StaffCtx,
+    Path((tenant, id)): Path<(Uuid, Uuid)>,
+    Json(i): Json<ReplyInput>,
+) -> ApiResult<Json<SupportDetail>> {
+    let body =
+        mayas_domain::support::check_message(&i.body).map_err(|(f, m)| ApiError::invalid(f, m))?;
+    let mut tx = TenantTx::begin(&s.state.pool, tenant.into()).await?;
+    let conv = mayas_db::repo::support::get(&mut tx, id)
+        .await?
+        .filter(|c| c.handed_off_at.is_some())
+        .ok_or(ApiError::NotFound)?;
+    if conv.status == "closed" {
+        return Err(ApiError::rule("A conversa foi encerrada."));
+    }
+    crate::routes::support::staff_reply(&mut tx, &conv, (s.staff.id, &s.staff.full_name), &body)
+        .await?;
+    tx.commit().await?;
+    s.log(
+        "support.replied",
+        Some(tenant),
+        serde_json::json!({"conversation": id}),
+    )
+    .await?;
+    Ok(Json(support_load(&s, tenant, id).await?))
+}
+
+pub async fn support_close(
+    s: StaffCtx,
+    Path((tenant, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<SupportDetail>> {
+    let mut tx = TenantTx::begin(&s.state.pool, tenant.into()).await?;
+    let conv = mayas_db::repo::support::get(&mut tx, id)
+        .await?
+        .filter(|c| c.handed_off_at.is_some())
+        .ok_or(ApiError::NotFound)?;
+    if mayas_db::repo::support::close(&mut tx, conv.id).await? {
+        let empty = serde_json::json!([]);
+        let text = format!(
+            "{} encerrou o atendimento. Se precisar, é só escrever de novo.",
+            s.staff.full_name.split(' ').next().unwrap_or("A equipe")
+        );
+        mayas_db::repo::support::add_message(
+            &mut tx,
+            conv.id,
+            &mayas_db::repo::support::NewMessage {
+                author: "system",
+                staff: None,
+                body: &text,
+                links: &empty,
+            },
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    s.log(
+        "support.closed",
+        Some(tenant),
+        serde_json::json!({"conversation": id}),
+    )
+    .await?;
+    Ok(Json(support_load(&s, tenant, id).await?))
+}

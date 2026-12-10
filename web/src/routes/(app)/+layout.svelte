@@ -8,12 +8,23 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
 	import NpsPrompt from '#lib/ui/NpsPrompt.svelte';
+	import HelpPanel from '#lib/support/HelpPanel.svelte';
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
 	let rail = $state(localStorage.getItem('rail') === '1');
 	let sideOpen = $state(false);
 	let prefsOpen = $state(false);
+	let helpOpen = $state(false);
+	// Notificação de resposta do suporte abre a ajuda (?ajuda=1).
+	$effect(() => {
+		if (page.url.searchParams.get('ajuda') === '1') {
+			helpOpen = true;
+			const u = new URL(page.url.href);
+			u.searchParams.delete('ajuda');
+			goto(u.pathname + u.search, { replace: true, shallow: true });
+		}
+	});
 
 	setUnauthorizedHandler(() => {
 		session.me = null;
@@ -121,6 +132,9 @@
 			<div class="side-foot">
 				<span class="av" aria-hidden="true">{initials(session.me.user.full_name)}</span>
 				<div class="who">{session.me.user.full_name}<span>{roleLabel[session.me.user.role]}</span></div>
+				<button class="btn icon ghost bell" onclick={() => (helpOpen = !helpOpen)} aria-label="Ajuda" aria-expanded={helpOpen} title="Ajuda">
+					<Icon name="help" />{#if session.me.support_unread}<span class="dot"></span>{/if}
+				</button>
 				<a class="btn icon ghost bell" href="/notificacoes" aria-label="Notificações">
 					<Icon name="bell" />{#if session.me.unread_notifications}<span class="dot"></span>{/if}
 				</a>
@@ -145,6 +159,7 @@
 			{@render children()}
 		</main>
 		<NpsPrompt />
+		<HelpPanel bind:open={helpOpen} />
 	</div>
 	{#if prefsOpen}
 		<div class="pop glass on" role="dialog" aria-label="Aparência">

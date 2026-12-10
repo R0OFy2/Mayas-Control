@@ -6,7 +6,7 @@ use crate::routes::{
     agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
     finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, me,
     orders, packages, partners, promotions, reception, reconcile, reports, reports_v15, reviews,
-    settings, status, stock, stock_ops, subscription, team,
+    settings, status, stock, stock_ops, subscription, support, team,
 };
 
 #[derive(OpenApi)]
@@ -29,6 +29,10 @@ use crate::routes::{
         me::put_preferences,
         me::get_nps,
         me::post_nps,
+        support::get,
+        support::send,
+        support::handoff,
+        support::close,
         me::get_notification_prefs,
         me::put_notification_prefs,
         me::list_notifications,
