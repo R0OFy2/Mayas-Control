@@ -1955,6 +1955,19 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
         }
     }
 
+    // Pontos de fidelidade e indicação (MK-11): sobre o que não foi pago com cashback.
+    if let Some(c) = order.client_id {
+        super::loyalty::on_billed(
+            &mut ctx.tx,
+            id,
+            order.number,
+            c,
+            totals.total_cents - use_cashback,
+            by,
+        )
+        .await?;
+    }
+
     promo_repo::set_coupon_cents(&mut ctx.tx, id, coupon_cents).await?;
     repo::mark_billed(
         &mut ctx.tx,
@@ -2426,6 +2439,7 @@ pub async fn reopen(
         .await?;
     }
     cashback_repo::clear_earned(&mut ctx.tx, id).await?;
+    super::loyalty::on_reopened(&mut ctx.tx, id, order.number, by).await?;
     repo::void_payments(&mut ctx.tx, id).await?;
     repo::set_tips(&mut ctx.tx, id, &[]).await?;
     repo::reopen(&mut ctx.tx, id).await?;

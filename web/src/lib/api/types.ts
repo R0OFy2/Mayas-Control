@@ -675,3 +675,21 @@ export type UsageRow = {
 	excess_cost_cents: number; flagged: boolean;
 };
 export type ConsumptionView = { period: { from: string; to: string; today: string }; rows: UsageRow[]; flagged: number; excess_cost_cents: number; settings: RestockSettings };
+export type LoyaltyTier = { name: string; min_points: number; bonus_bp: number };
+export type LoyaltySettings = { enabled: boolean; points_per_real: number; validity_days: number; tiers: LoyaltyTier[]; referral_enabled: boolean; referrer_points: number; referred_points: number };
+export type LoyaltyReward = { id: string; name: string; points: number; credit_cents: number; active: boolean; redeemed: number; version: number };
+export type Referral = {
+	id: string; referrer_id: string; referrer_name: string; referred_id: string; referred_name: string; origin: 'link' | 'manual';
+	status: 'pending' | 'rewarded' | 'cancelled'; referrer_points: number; referred_points: number; order_id: string | null; rewarded_at: string | null; created_at: string;
+};
+export type LoyaltyProgram = {
+	settings: LoyaltySettings; rewards: LoyaltyReward[]; referrals: Referral[]; can_edit: boolean;
+	overview: { members: number; earned_30d: number; redeemed_30d: number; referrals_pending: number; referrals_rewarded: number };
+};
+export type PointRow = { id: string; kind: 'earn' | 'redeem' | 'referral' | 'adjust' | 'reversal'; points: number; expires_on: string | null; reason: string; order_id: string | null; order_number: number | null; reward_name: string | null; created_at: string };
+export type ClientLoyalty = {
+	enabled: boolean; balance: number; expiring: number; expiring_on: string | null; earned_12m: number;
+	tier: { name: string; bonus_bp: number }; next_tier: { name: string; bonus_bp: number } | null; next_missing: number | null;
+	history: PointRow[]; rewards: LoyaltyReward[]; referral_enabled: boolean; referral_code: string | null; referral_path: string | null; referral_url: string | null;
+	referrals: Referral[]; referrer_points: number; referred_points: number; can_redeem: boolean; can_adjust: boolean;
+};

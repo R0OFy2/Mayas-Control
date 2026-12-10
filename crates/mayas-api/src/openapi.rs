@@ -4,8 +4,8 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
-    finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, me,
-    memberships, noshow, orders, packages, partners, payouts, promotions, ranking, reception,
+    finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, loyalty,
+    me, memberships, noshow, orders, packages, partners, payouts, promotions, ranking, reception,
     reconcile, reports, reports_v15, restock, reviews, settings, status, stock, stock_ops,
     subscription, support, team,
 };
@@ -112,6 +112,14 @@ use crate::routes::{
         agenda::get_settings,
         ranking::get,
         ranking::put_settings,
+        loyalty::get,
+        loyalty::put_settings,
+        loyalty::create_reward,
+        loyalty::update_reward,
+        loyalty::client,
+        loyalty::redeem,
+        loyalty::adjust,
+        loyalty::public_referral,
         restock::get,
         restock::order,
         restock::put_settings,

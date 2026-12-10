@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT COALESCE(sum(points), 0)::bigint AS \"n!\" FROM loyalty_points\n            WHERE client_id = $1 AND kind IN ('earn', 'referral', 'reversal')\n              AND (created_at AT TIME ZONE $2)::date >= $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5d09ccd19bc1e55ecbe56c929ada65e3ae980044bed948a6201f57ccd61317eb"
+}

@@ -1,0 +1,124 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.kind, p.points, p.expires_on, p.reason, p.order_id, o.number AS \"order_number?\",\n                  r.name AS \"reward_name?\", p.created_at\n             FROM loyalty_points p\n             LEFT JOIN orders o ON o.id = p.order_id\n             LEFT JOIN loyalty_rewards r ON r.id = p.reward_id\n            WHERE p.client_id = $1 ORDER BY p.created_at DESC LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "points",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "points"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "reward_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "408347dac250b2c11772659ff87487d6e044bf3f486cd044a7320d11452cfa3e"
+}

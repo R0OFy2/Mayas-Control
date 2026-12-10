@@ -17,8 +17,9 @@
 	import { FormState } from '#lib/ui/form.svelte.ts';
 	import GalleryTab from '#lib/clients/GalleryTab.svelte';
 	import FormsTab from '#lib/clients/FormsTab.svelte';
+	import LoyaltyTab from '#lib/clients/LoyaltyTab.svelte';
 
-	type Tab = 'historico' | 'anotacoes' | 'anamnese' | 'fichas' | 'carteira' | 'pacotes' | 'galeria' | 'arquivos' | 'lgpd';
+	type Tab = 'historico' | 'anotacoes' | 'anamnese' | 'fichas' | 'carteira' | 'fidelidade' | 'pacotes' | 'galeria' | 'arquivos' | 'lgpd';
 	const id = $derived(page.params.id!);
 	let c = $state<ClientDetail | null>(null);
 	let missing = $state(false);
@@ -179,7 +180,7 @@
 	const since = $derived(c ? new Date(c.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '');
 	const wa = $derived(c?.phone ? `https://wa.me/${c.phone.replace('+', '')}` : '');
 	const tabs = $derived<[Tab, string][]>([
-		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['anamnese', 'Anamnese e termos'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['galeria', 'Antes e depois'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
+		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['anamnese', 'Anamnese e termos'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['fidelidade', 'Fidelidade'], ['pacotes', 'Pacotes'], ['galeria', 'Antes e depois'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
 	]);
 </script>
 
@@ -280,6 +281,8 @@
 							</tbody>
 						</table>
 					{/if}
+				{:else if tab === 'fidelidade'}
+					<LoyaltyTab clientId={id} name={c.full_name} phone={c.phone} onchange={load} />
 				{:else if tab === 'pacotes'}
 					{#if !pkgs}<div class="skeleton" style="height:120px"></div>
 					{:else if !pkgs.length}<Empty text="Nenhum pacote. Pacotes vendidos na comanda aparecem aqui com o saldo de sessões." />

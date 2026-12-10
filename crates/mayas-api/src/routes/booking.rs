@@ -34,7 +34,7 @@ fn hm(m: i64) -> String {
 
 /// Abre a transação do salão pelo endereço público. Conta em modo leitura
 /// ou cancelada não tem página.
-async fn open(state: &AppState, slug: &str) -> ApiResult<TenantTx> {
+pub(crate) async fn open(state: &AppState, slug: &str) -> ApiResult<TenantTx> {
     let (tenant, status) = repo::tenant_by_slug(&state.pool, slug)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -352,6 +352,9 @@ pub struct BookInput {
     pub accept_terms: bool,
     #[schema(value_type = String)]
     pub pay: Pay,
+    /// Código do link de indicação (`?indicacao=`), se veio por um.
+    #[serde(default)]
+    pub referral: Option<String>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -476,6 +479,13 @@ pub async fn book(
     };
     if i.marketing_opt_in {
         clients::record_consent(&mut tx, client, "marketing", true, "online", None).await?;
+    }
+    if let Some(code) = i
+        .referral
+        .as_deref()
+        .filter(|c| !c.trim().is_empty() && c.len() <= 12)
+    {
+        super::loyalty::attach_from_link(&mut tx, code, client).await?;
     }
     // Agendamento com os serviços em sequência.
     let durations: Vec<i64> = pro

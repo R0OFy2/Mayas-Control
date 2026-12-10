@@ -5,6 +5,7 @@
 	import { ApiError, get, post } from '#lib/api/client.ts';
 	import type { PayKind, PublicService, SalonPage, SlotPro } from '#lib/api/types.ts';
 	import { brl, duration, hm, phoneBR } from '#lib/format.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	const slug = page.params.slug ?? '';
 	let s = $state<SalonPage | null>(null);
@@ -21,6 +22,15 @@
 	}
 	$effect(() => {
 		load();
+	});
+	// Indicação premiada (MK-11): ?indicacao=CÓDIGO.
+	const refCode = (page.url.searchParams.get('indicacao') ?? '').trim().slice(0, 12);
+	let referral = $state<{ referrer_first_name: string; referred_points: number } | null>(null);
+	$effect(() => {
+		if (refCode)
+			get<{ referrer_first_name: string; referred_points: number }>(`/public/salon/${encodeURIComponent(slug)}/referral/${encodeURIComponent(refCode)}`)
+				.then((r) => (referral = r))
+				.catch(() => {});
 	});
 	const photo = (id: string) => `/api/public/salon/${encodeURIComponent(slug)}/photos/${id}`;
 	const price = (x: PublicService) => (x.price_type === 'on_request' ? 'Sob consulta' : x.price_type === 'from' ? `a partir de ${brl(x.price_cents)}` : brl(x.price_cents));
@@ -154,7 +164,8 @@
 				notes: f.notes,
 				marketing_opt_in: f.marketing_opt_in,
 				accept_terms: f.accept_terms,
-				pay
+				pay,
+				referral: referral ? refCode : null
 			});
 			await goto(`/horario/${encodeURIComponent(r.token)}?novo=1`);
 		} catch (x) {
@@ -215,6 +226,13 @@
 				</div>
 			</div>
 		</header>
+
+		{#if referral && s.booking.enabled}
+			<div class="card sp-ref" role="status">
+				<span class="sp-ref-i"><Icon name="gift" /></span>
+				<span><b>{referral.referrer_first_name} indicou você!</b> Agende pela página e ganhe {referral.referred_points} pontos de fidelidade na primeira visita.</span>
+			</div>
+		{/if}
 
 		{#if booking && s.booking.enabled}
 			<section class="sp-book card" bind:this={panel} aria-label="Reserva">
@@ -425,4 +443,6 @@
 	.sp-pay legend { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
 	.sp-radio, .sp-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; min-height: 28px; }
 	.sp-radio input, .sp-check input { margin-top: 3px; accent-color: var(--accent); }
+	.sp-ref { display: flex; gap: 12px; align-items: center; padding: 14px 18px; margin-top: 12px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+	.sp-ref-i { color: var(--accent); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 18px; background: var(--surface); flex: none; }
 </style>

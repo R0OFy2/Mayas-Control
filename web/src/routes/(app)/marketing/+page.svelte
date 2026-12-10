@@ -13,8 +13,9 @@
 	import PublicPage from '#lib/marketing/PublicPage.svelte';
 	import QuickReplies from '#lib/marketing/QuickReplies.svelte';
 	import Cashback from '#lib/marketing/Cashback.svelte';
+	import Loyalty from '#lib/marketing/Loyalty.svelte';
 
-	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'respostas' | 'cashback' | 'avaliacoes' | 'pagina';
+	type View = 'promocoes' | 'automacoes' | 'mensagens' | 'respostas' | 'cashback' | 'fidelidade' | 'avaliacoes' | 'pagina';
 	let view = $state<View>((page.url.searchParams.get('visao') as View) || 'promocoes');
 	let newPromo = $state(0);
 	let runAuto = $state(0);
@@ -29,7 +30,7 @@
 <Page title="Marketing">
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['respostas', 'Respostas rápidas'], ['cashback', 'Cashback'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
+		<Seg label="Seção" bind:value={view} options={[['promocoes', 'Promoções'], ['automacoes', 'Automações'], ['mensagens', 'Mensagens'], ['respostas', 'Respostas rápidas'], ['cashback', 'Cashback'], ['fidelidade', 'Fidelidade'], ['avaliacoes', 'Avaliações'], ['pagina', 'Página e reserva']]} />
 		{#if view === 'promocoes' && session.can('marketing', 'create')}
 			<button class="btn pri" onclick={() => newPromo++}><Icon name="plus" />Nova promoção</button>
 		{:else if view === 'automacoes' && session.can('marketing', 'edit')}
@@ -43,6 +44,7 @@
 	{:else if view === 'mensagens'}<Messages />
 	{:else if view === 'respostas'}<QuickReplies newSignal={newQuick} />
 	{:else if view === 'cashback'}<Cashback />
+	{:else if view === 'fidelidade'}<Loyalty />
 	{:else if view === 'avaliacoes'}<Reviews />
 	{:else if view === 'pagina'}<PublicPage />{/if}
 </Page>

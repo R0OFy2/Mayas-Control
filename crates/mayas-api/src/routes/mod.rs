@@ -18,6 +18,7 @@ pub mod goals;
 pub mod health;
 pub mod inbox;
 pub mod integrations;
+pub mod loyalty;
 pub mod me;
 pub mod memberships;
 pub mod noshow;
@@ -587,6 +588,10 @@ pub fn router() -> Router<AppState> {
         // Página do salão e reserva online (MK-01 a MK-03)
         .route("/public/salon/{slug}", get(booking::salon_page))
         .route("/public/salon/{slug}/slots", get(booking::slots))
+        .route(
+            "/public/salon/{slug}/referral/{code}",
+            get(loyalty::public_referral),
+        )
         .route("/public/salon/{slug}/book", post(booking::book))
         .route("/public/salon/{slug}/photos/{id}", get(booking::photo))
         .route(
@@ -744,6 +749,13 @@ pub fn router() -> Router<AppState> {
                 .delete(payouts::delete_key),
         )
         .route("/team/ranking", get(ranking::get))
+        .route("/loyalty", get(loyalty::get))
+        .route("/loyalty/settings", put(loyalty::put_settings))
+        .route("/loyalty/rewards", post(loyalty::create_reward))
+        .route("/loyalty/rewards/{id}", put(loyalty::update_reward))
+        .route("/clients/{id}/loyalty", get(loyalty::client))
+        .route("/clients/{id}/loyalty/redeem", post(loyalty::redeem))
+        .route("/clients/{id}/loyalty/adjust", post(loyalty::adjust))
         .route("/stock/restock", get(restock::get))
         .route("/stock/restock/order", post(restock::order))
         .route("/stock/restock/settings", put(restock::put_settings))
