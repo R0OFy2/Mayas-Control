@@ -105,7 +105,7 @@ fn own_filter(ctx: &Ctx) -> (Option<Uuid>, Option<Uuid>) {
     }
 }
 
-async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Client> {
+pub(crate) async fn load_visible(ctx: &mut Ctx, id: Uuid) -> ApiResult<Client> {
     let client = repo::get(&mut ctx.tx, id)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -178,6 +178,16 @@ pub struct ClientDetail {
     pub last_sheet: Option<repo::TechnicalSheet>,
     pub pinned_notes: Vec<repo::Note>,
     pub consents: Vec<ConsentState>,
+    /// Segmento RFM (só para quem vê todas as clientes).
+    pub rfm: Option<RfmView>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct RfmView {
+    #[serde(flatten)]
+    pub score: mayas_db::repo::rfm::ClientRfm,
+    pub label: String,
+    pub advice: String,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -232,7 +242,22 @@ pub(crate) async fn detail(ctx: &mut Ctx, id: Uuid) -> ApiResult<ClientDetail> {
             granted: repo::has_consent(&mut ctx.tx, id, p.as_str()).await?,
         });
     }
+    let rfm = if ctx.scope(Module::Clients) == Scope::Own {
+        None
+    } else {
+        mayas_db::repo::rfm::get(&mut ctx.tx, id)
+            .await?
+            .map(|score| {
+                let seg = mayas_domain::clients::Segment::parse(&score.segment);
+                RfmView {
+                    label: seg.map(|s| s.label().to_owned()).unwrap_or_default(),
+                    advice: seg.map(|s| s.advice().to_owned()).unwrap_or_default(),
+                    score,
+                }
+            })
+    };
     Ok(ClientDetail {
+        rfm,
         client,
         balances,
         metrics,
@@ -409,6 +434,11 @@ fn reception() -> String {
 async fn record_consent_inner(ctx: &mut Ctx, id: Uuid, i: &ConsentInput) -> ApiResult<()> {
     let p = ConsentPurpose::parse(&i.purpose)
         .ok_or_else(|| ApiError::invalid("purpose", "Finalidade desconhecida."))?;
+    if p == ConsentPurpose::Image && i.granted {
+        return Err(ApiError::rule(
+            "O uso de imagem só vale com o termo assinado pela cliente. Peça a assinatura na galeria.",
+        ));
+    }
     let uid = Some(ctx.user.id.into_uuid());
     repo::record_consent(&mut ctx.tx, id, p.as_str(), i.granted, &i.channel, uid).await?;
     Ok(())
@@ -741,6 +771,8 @@ pub async fn upload(
     ctx.require(Module::Clients, Action::Edit)?;
     load_visible(&mut ctx, id).await?;
     let mut kind = "document".to_owned();
+    let mut pair: Option<Uuid> = None;
+    let mut caption = String::new();
     let mut saved = false;
     while let Some(field) = mp
         .next_field()
@@ -753,6 +785,27 @@ pub async fn upload(
                     .text()
                     .await
                     .map_err(|_| ApiError::bad("Envio inválido."))?
+            }
+            Some("pair_id") => {
+                let t = field
+                    .text()
+                    .await
+                    .map_err(|_| ApiError::bad("Envio inválido."))?;
+                pair = Some(
+                    t.trim()
+                        .parse()
+                        .map_err(|_| ApiError::invalid("pair_id", "Par inválido."))?,
+                );
+            }
+            Some("caption") => {
+                caption = field
+                    .text()
+                    .await
+                    .map_err(|_| ApiError::bad("Envio inválido."))?
+                    .trim()
+                    .chars()
+                    .take(160)
+                    .collect();
             }
             Some("file") => {
                 let name = field
@@ -784,8 +837,11 @@ pub async fn upload(
                 if !["document", "photo", "before", "after", "signature"].contains(&kind.as_str()) {
                     return Err(ApiError::invalid("kind", "Tipo inválido."));
                 }
-                if matches!(kind.as_str(), "before" | "after")
-                    && !repo::has_consent(&mut ctx.tx, id, "image").await?
+                let photo = matches!(kind.as_str(), "before" | "after");
+                if photo
+                    && mayas_db::repo::gallery::active_term(&mut ctx.tx, id)
+                        .await?
+                        .is_none()
                 {
                     return Err(ApiError::rule(
                         "Fotos de antes e depois exigem o termo de uso de imagem assinado.",
@@ -809,6 +865,20 @@ pub async fn upload(
                     by,
                 )
                 .await?;
+                if photo {
+                    if let Some(pid) = pair {
+                        let taken = mayas_db::repo::gallery::photos(&mut ctx.tx, id)
+                            .await?
+                            .iter()
+                            .any(|p| p.pair_id == Some(pid) && p.kind == kind);
+                        if taken {
+                            return Err(ApiError::rule(
+                                "Esse par já tem foto desse tipo. Escolha outro par.",
+                            ));
+                        }
+                    }
+                    mayas_db::repo::gallery::set_photo(&mut ctx.tx, fid, pair, &caption).await?;
+                }
                 ctx.audit(
                     "file.uploaded",
                     "client",

@@ -950,7 +950,7 @@ pub struct SignInput {
     pub signature: String,
 }
 
-fn check_signature(i: &SignInput) -> ApiResult<(String, String)> {
+pub(crate) fn check_signature(i: &SignInput) -> ApiResult<(String, String)> {
     let name = i.name.split_whitespace().collect::<Vec<_>>().join(" ");
     if name.chars().count() < 3 || name.chars().count() > 120 {
         return Err(ApiError::invalid("name", "Digite seu nome completo."));
@@ -970,7 +970,7 @@ fn check_signature(i: &SignInput) -> ApiResult<(String, String)> {
     Ok((name, sig.to_owned()))
 }
 
-fn client_meta(h: &HeaderMap) -> (Option<String>, Option<String>) {
+pub(crate) fn client_meta(h: &HeaderMap) -> (Option<String>, Option<String>) {
     let ip = h
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok())

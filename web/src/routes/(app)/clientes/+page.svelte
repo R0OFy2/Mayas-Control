@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { get, post, qs, uuid7 } from '#lib/api/client.ts';
-	import type { Client, ImportReport } from '#lib/api/types.ts';
+	import type { Client, ImportReport, Segment, Segments } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
-	import { dateBR, downloadCsv, initials, phoneBR } from '#lib/format.ts';
+	import { brl, dateBR, dateTimeBR, downloadCsv, initials, phoneBR } from '#lib/format.ts';
 	import Page from '#lib/ui/Page.svelte';
 	import Inspector from '#lib/ui/Inspector.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -21,6 +22,9 @@
 	let q = $state('');
 	let filter = $state<Filter>('');
 	let tag = $state('');
+	let segment = $state<Segment | ''>((page.url.searchParams.get('segmento') as Segment) ?? '');
+	let segs = $state<Segments | null>(null);
+	let segsBusy = $state(false);
 	let selected = $state<Set<string>>(new Set());
 	let open = $state(false);
 	let f = $state(blankClient());
@@ -36,7 +40,8 @@
 				q, tag, limit: 200,
 				birthday_month: filter === 'birthday' ? month : null,
 				inactive_days: filter === 'inactive' ? 60 : null,
-				with_debt: filter === 'debt' ? true : null
+				with_debt: filter === 'debt' ? true : null,
+				segment: segment || null
 			};
 			const r = await get<Client[]>(`/clients${qs(params)}`);
 			if (my !== seq) return;
@@ -51,8 +56,24 @@
 		tags = await get('/clients/tags');
 	}
 	let timer: ReturnType<typeof setTimeout>;
+	async function loadSegments(recompute = false) {
+		segsBusy = true;
+		try {
+			segs = recompute ? await post<Segments>('/clients/segments') : await get<Segments>('/clients/segments');
+			if (recompute) toasts.show('Segmentos recalculados');
+		} catch {
+			segs = null; // perfil "só os seus" não vê segmentos
+		}
+		segsBusy = false;
+	}
+	$effect(() => { loadSegments(); });
+	function pickSegment(s: Segment) {
+		segment = segment === s ? '' : s;
+		history.replaceState(history.state, '', segment ? `?segmento=${segment}` : location.pathname);
+	}
+	const segLabel = $derived(segs?.segments.find((x) => x.segment === segment)?.label ?? '');
 	$effect(() => {
-		void q; void filter; void tag;
+		void q; void filter; void tag; void segment;
 		clearTimeout(timer);
 		timer = setTimeout(load, q ? 200 : 0);
 	});
@@ -145,7 +166,7 @@
 	const chips: [Filter, string][] = [['', 'Todos'], ['birthday', 'Aniversariantes do mês'], ['inactive', 'Sumidos há 60 dias'], ['debt', 'Com débito']];
 </script>
 
-<Page title="Clientes" subtitle={loaded ? `${list.length}${list.length === 200 ? '+' : ''} ${filter || q || tag ? 'encontrados' : 'cadastrados'}` : ''}>
+<Page title="Clientes" subtitle={loaded ? `${list.length}${list.length === 200 ? '+' : ''} ${filter || q || tag || segment ? 'encontrados' : 'cadastrados'}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
 		{#if session.can('clients', 'special')}<a class="btn" href="/clientes/duplicados"><Icon name="merge" />Duplicados</a>{/if}
@@ -166,7 +187,27 @@
 			</select>
 		{/if}
 	</div>
+	{#if segs && segs.segments.some((x) => x.clients)}
+		<section class="segs" aria-label="Segmentos de clientes">
+			<div class="row-flex" style="margin-bottom:8px;gap:8px">
+				<span class="lh" style="margin:0">Segmentos</span>
+				<span class="sec grow" style="font-size:12px">Recência, frequência e valor das comandas dos últimos 12 meses{segs.computed_at ? ` · calculado em ${dateTimeBR(segs.computed_at)}` : ''}</span>
+				<button class="btn ghost" onclick={() => loadSegments(true)} disabled={segsBusy}><Icon name="refresh" />Recalcular</button>
+			</div>
+			<div class="seg-row">
+				{#each segs.segments as x (x.segment)}
+					<button class="card seg" aria-pressed={segment === x.segment} onclick={() => pickSegment(x.segment)} title={x.advice}>
+						<span class="cap">{x.label}</span>
+						<b>{x.clients}</b>
+						<span class="sec">{brl(x.revenue_cents)}</span>
+					</button>
+				{/each}
+			</div>
+			{#if segment}{@const cur = segs.segments.find((x) => x.segment === segment)}{#if cur}<p class="help" style="margin:8px 0 0">{cur.advice}</p>{/if}{/if}
+		</section>
+	{/if}
 	<div class="stats">
+		{#if segment}<button class="chip" aria-pressed="true" onclick={() => pickSegment(segment as Segment)}>{segLabel} <Icon name="x" /></button>{/if}
 		{#each chips as [v, label] (v)}
 			<button class="chip" aria-pressed={filter === v} onclick={() => (filter = v)}>{label}</button>
 		{/each}
@@ -187,7 +228,7 @@
 	{#if failed}
 		<Empty text="Não foi possível carregar os clientes. Verifique a conexão."><button class="btn" onclick={load}>Tentar de novo</button></Empty>
 	{:else if loaded && !list.length}
-		<Empty text={q || filter || tag ? 'Nenhum cliente com esse filtro.' : 'Cadastre o primeiro cliente ou importe a planilha do sistema anterior.'}>
+		<Empty text={q || filter || tag || segment ? 'Nenhum cliente com esse filtro.' : 'Cadastre o primeiro cliente ou importe a planilha do sistema anterior.'}>
 			{#if session.can('clients', 'create')}<button class="btn pri" onclick={openNew}>{q ? `Cadastrar "${q}"` : 'Novo cliente'}</button>{/if}
 		</Empty>
 	{:else}
@@ -244,5 +285,11 @@
 </Inspector>
 
 <style>
+	.segs { margin: 4px 0 14px; }
+	.seg-row { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 10px; overflow-x: auto; padding: 2px 2px 8px; margin: -2px -2px 0; }
+	.seg { display: grid; gap: 2px; padding: 10px 12px; text-align: left; border: 1.5px solid transparent; cursor: pointer; font: inherit; color: inherit; }
+	.seg b { font-size: 22px; font-variant-numeric: tabular-nums; }
+	.seg .sec { font-size: 12px; font-variant-numeric: tabular-nums; }
+	.seg[aria-pressed='true'] { border-color: var(--accent); }
 	.bulk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; }
 </style>

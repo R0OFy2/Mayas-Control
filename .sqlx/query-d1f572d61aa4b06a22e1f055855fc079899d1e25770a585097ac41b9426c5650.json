@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.full_name, c.nickname, c.phone, c.phone2, c.email, c.birthday, c.gender,\n                  c.document, c.rg, c.address AS \"address: Json<serde_json::Value>\", c.instagram,\n                  c.facebook, c.profession, c.referred_by_id, c.guardian_id, c.tags,\n                  c.default_discount_bp, c.notes, c.origin, c.blocked, c.anonymized_at,\n                  c.created_at, c.version\n           FROM clients c\n           WHERE c.deleted_at IS NULL\n             AND ($1::text IS NULL OR c.search_text LIKE $1 OR ($2::text IS NOT NULL AND c.search_text LIKE $2))\n             AND ($3::text IS NULL OR $3 = ANY(c.tags))\n             AND ($4::int IS NULL OR extract(month FROM c.birthday) = $4)\n             AND ($5::int IS NULL OR NOT EXISTS (\n                    SELECT 1 FROM client_visits v WHERE v.client_id = c.id\n                      AND v.visited_at > now() - make_interval(days => $5)))\n             AND ($6::bool IS NOT TRUE OR EXISTS (\n                    SELECT 1 FROM client_ledger l WHERE l.client_id = c.id AND l.wallet = 'debt'\n                    GROUP BY l.client_id HAVING sum(l.amount_cents) > 0))\n             AND ($7::uuid IS NULL OR c.guardian_id = $7)\n             AND ($8::uuid IS NULL OR c.created_by = $8 OR EXISTS (\n                    SELECT 1 FROM client_visits v WHERE v.client_id = c.id AND v.professional_id = $9))\n           ORDER BY CASE WHEN $10 = 'recent' THEN c.id END DESC, lower(c.full_name), c.id\n           LIMIT $11 OFFSET $12",
+  "query": "SELECT c.id, c.full_name, c.nickname, c.phone, c.phone2, c.email, c.birthday, c.gender,\n                  c.document, c.rg, c.address AS \"address: Json<serde_json::Value>\", c.instagram,\n                  c.facebook, c.profession, c.referred_by_id, c.guardian_id, c.tags,\n                  c.default_discount_bp, c.notes, c.origin, c.blocked, c.anonymized_at,\n                  c.created_at, c.version\n           FROM clients c\n           WHERE c.deleted_at IS NULL\n             AND ($1::text IS NULL OR c.search_text LIKE $1 OR ($2::text IS NOT NULL AND c.search_text LIKE $2))\n             AND ($3::text IS NULL OR $3 = ANY(c.tags))\n             AND ($4::int IS NULL OR extract(month FROM c.birthday) = $4)\n             AND ($5::int IS NULL OR NOT EXISTS (\n                    SELECT 1 FROM client_visits v WHERE v.client_id = c.id\n                      AND v.visited_at > now() - make_interval(days => $5)))\n             AND ($6::bool IS NOT TRUE OR EXISTS (\n                    SELECT 1 FROM client_ledger l WHERE l.client_id = c.id AND l.wallet = 'debt'\n                    GROUP BY l.client_id HAVING sum(l.amount_cents) > 0))\n             AND ($7::uuid IS NULL OR c.guardian_id = $7)\n             AND ($8::uuid IS NULL OR c.created_by = $8 OR EXISTS (\n                    SELECT 1 FROM client_visits v WHERE v.client_id = c.id AND v.professional_id = $9))\n             AND ($13::text IS NULL OR EXISTS (\n                    SELECT 1 FROM client_rfm s WHERE s.client_id = c.id AND s.segment = $13))\n           ORDER BY CASE WHEN $10 = 'recent' THEN c.id END DESC, lower(c.full_name), c.id\n           LIMIT $11 OFFSET $12",
   "describe": {
     "columns": [
       {
@@ -281,7 +281,8 @@
         "Uuid",
         "Text",
         "Int8",
-        "Int8"
+        "Int8",
+        "Text"
       ]
     },
     "nullable": [
@@ -311,5 +312,5 @@
       false
     ]
   },
-  "hash": "9c25ac2af4fed88a7f3c0568e2309bd361431eb792a2ff75ac5cae2ce2353f3a"
+  "hash": "d1f572d61aa4b06a22e1f055855fc079899d1e25770a585097ac41b9426c5650"
 }

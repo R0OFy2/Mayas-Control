@@ -415,9 +415,17 @@ pub struct ServiceDetail {
     pub resource_ids: Vec<Uuid>,
     #[schema(value_type = Option<Object>)]
     pub margin: Option<Margin>,
+    /// Preço mínimo para deixar a margem-alvo (SV-07); só para quem vê custos.
+    pub min_price_cents: Option<i64>,
+    pub target_margin_bp: i32,
 }
 
-async fn service_detail(ctx: &mut Ctx, id: Uuid, fee_bp: i32) -> ApiResult<ServiceDetail> {
+async fn service_detail(
+    ctx: &mut Ctx,
+    id: Uuid,
+    fee_bp: i32,
+    target_bp: i32,
+) -> ApiResult<ServiceDetail> {
     let mut service = repo::service(&mut ctx.tx, id)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -457,6 +465,17 @@ async fn service_detail(ctx: &mut Ctx, id: Uuid, fee_bp: i32) -> ApiResult<Servi
             fee_bp,
         )
     });
+    let min_price_cents = if can_see_costs {
+        dom::suggested_min_price(
+            service.products_cost_cents + service.additional_cost_cents,
+            commission_of(&service),
+            service.commission_deducts_cost,
+            fee_bp,
+            target_bp,
+        )
+    } else {
+        None
+    };
     let mut products = products;
     if !can_see_costs {
         redact_service(&mut service);
@@ -469,6 +488,8 @@ async fn service_detail(ctx: &mut Ctx, id: Uuid, fee_bp: i32) -> ApiResult<Servi
         products,
         resource_ids,
         margin,
+        min_price_cents,
+        target_margin_bp: target_bp,
     })
 }
 
@@ -477,6 +498,8 @@ async fn service_detail(ctx: &mut Ctx, id: Uuid, fee_bp: i32) -> ApiResult<Servi
 pub struct FeeQuery {
     /// Taxa média do meio de pagamento para simular a margem, em pontos-base.
     pub fee_bp: Option<i32>,
+    /// Margem desejada para sugerir o preço mínimo, em pontos-base (padrão 30%).
+    pub target_bp: Option<i32>,
 }
 
 /// Serviço com personalização por profissional, produtos consumidos e margem.
@@ -489,7 +512,8 @@ pub async fn get_service(
 ) -> ApiResult<Json<ServiceDetail>> {
     ctx.require(Module::Catalog, Action::Access)?;
     let fee = q.fee_bp.unwrap_or(0).clamp(0, 2_000);
-    Ok(Json(service_detail(&mut ctx, id, fee).await?))
+    let target = q.target_bp.unwrap_or(3_000).clamp(0, 9_000);
+    Ok(Json(service_detail(&mut ctx, id, fee, target).await?))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -585,7 +609,7 @@ pub async fn create_service(
     )
     .await?;
     mayas_db::repo::tenants::complete_onboarding_step(&mut ctx.tx, "services").await?;
-    let d = service_detail(&mut ctx, id, 0).await?;
+    let d = service_detail(&mut ctx, id, 0, 3_000).await?;
     ctx.commit().await?;
     Ok((StatusCode::CREATED, Json(d)))
 }
@@ -614,7 +638,7 @@ pub async fn update_service(
         Some(&after),
     )
     .await?;
-    let d = service_detail(&mut ctx, id, 0).await?;
+    let d = service_detail(&mut ctx, id, 0, 3_000).await?;
     ctx.commit().await?;
     Ok(Json(d))
 }
@@ -939,7 +963,7 @@ pub async fn service_photo(
         Some(&serde_json::json!({"file": fid})),
     )
     .await?;
-    let d = service_detail(&mut ctx, id, 0).await?;
+    let d = service_detail(&mut ctx, id, 0, 3_000).await?;
     ctx.commit().await?;
     Ok(Json(d))
 }

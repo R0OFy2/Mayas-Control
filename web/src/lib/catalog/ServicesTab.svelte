@@ -66,6 +66,8 @@
 	let uses = $state<{ product_id: string; name: string; measure: string; qty: string }[]>([]);
 	let resIds = $state<string[]>([]);
 	let feePct = $state('3');
+	let targetPct = $state('30');
+	const marginQs = () => `fee_bp=${Math.round(Number(feePct.replace(',', '.')) * 100) || 0}&target_bp=${Math.round(Number(targetPct.replace(',', '.')) * 100) || 0}`;
 
 	function blank() {
 		return {
@@ -103,7 +105,7 @@
 		loadProducts();
 	}
 	async function openEdit(s: Service) {
-		const d = await get<ServiceDetail>(`/catalog/services/${s.id}?fee_bp=${Math.round(Number(feePct.replace(',', '.')) * 100) || 0}`);
+		const d = await get<ServiceDetail>(`/catalog/services/${s.id}?${marginQs()}`);
 		fromDetail(d);
 		tab = 'dados';
 		open = true;
@@ -111,8 +113,9 @@
 	}
 	async function refreshMargin() {
 		if (!detail) return;
-		const d = await get<ServiceDetail>(`/catalog/services/${detail.id}?fee_bp=${Math.round(Number(feePct.replace(',', '.')) * 100) || 0}`);
+		const d = await get<ServiceDetail>(`/catalog/services/${detail.id}?${marginQs()}`);
 		detail.margin = d.margin;
+		detail.min_price_cents = d.min_price_cents;
 	}
 
 	async function save(e?: Event) {
@@ -348,6 +351,16 @@
 						<div class="li"><span class="grow">Taxa</span><span class="v money">− {brl(detail.margin.fee_cents)}</span></div>
 						<div class="li tot"><span class="grow">Sobra para o salão</span><span class="v money">{brl(detail.margin.margin_cents)} · {pct(detail.margin.margin_bp)}</span></div>
 					</div>
+					<div class="row-flex" style="margin-top:10px;gap:6px;align-items:center">
+						<span class="grow sec">Preço mínimo para sobrar</span>
+						<input id="target" class="inp" style="width:56px" aria-label="Margem desejada em %" bind:value={targetPct} onchange={refreshMargin} />%
+						<b class="money" style="min-width:90px;text-align:right">{detail.min_price_cents != null ? brl(detail.min_price_cents) : '—'}</b>
+					</div>
+					{#if detail.min_price_cents != null && detail.margin.price_cents < detail.min_price_cents}
+						<p class="help" style="margin:6px 0 0;color:var(--danger)">O preço atual está abaixo do mínimo sugerido. Reveja o preço, os produtos ou a comissão.</p>
+					{:else if detail.min_price_cents == null}
+						<p class="help" style="margin:6px 0 0">Com essa comissão e taxa, a margem desejada não é possível.</p>
+					{/if}
 				</div>
 			{/if}
 		{:else if tab === 'pros'}

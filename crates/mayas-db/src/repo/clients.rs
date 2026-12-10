@@ -103,6 +103,8 @@ pub struct ClientFilter {
     pub offset: Option<i64>,
     /// `name` (padrão) ou `recent`.
     pub sort: Option<String>,
+    /// Segmento RFM (`champions`, `loyal`, `promising`, `attention`, `at_risk`, `hibernating`).
+    pub segment: Option<String>,
 }
 
 pub async fn list(
@@ -139,6 +141,8 @@ pub async fn list(
              AND ($7::uuid IS NULL OR c.guardian_id = $7)
              AND ($8::uuid IS NULL OR c.created_by = $8 OR EXISTS (
                     SELECT 1 FROM client_visits v WHERE v.client_id = c.id AND v.professional_id = $9))
+             AND ($13::text IS NULL OR EXISTS (
+                    SELECT 1 FROM client_rfm s WHERE s.client_id = c.id AND s.segment = $13))
            ORDER BY CASE WHEN $10 = 'recent' THEN c.id END DESC, lower(c.full_name), c.id
            LIMIT $11 OFFSET $12"#,
         like,
@@ -153,6 +157,7 @@ pub async fn list(
         f.sort.as_deref().unwrap_or("name"),
         f.limit.unwrap_or(50).clamp(1, 500),
         f.offset.unwrap_or(0).max(0),
+        f.segment,
     )
     .fetch_all(tx.conn())
     .await?)

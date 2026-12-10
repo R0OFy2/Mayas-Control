@@ -74,8 +74,18 @@ export type Sheet = {
 export type ConsentState = { purpose: string; label: string; granted: boolean };
 export type ClientDetail = Client & {
 	balances: Balances; metrics: ClientMetrics; dependents: Client[]; guardian: Client | null; referred_by: Client | null;
-	last_sheet: Sheet | null; pinned_notes: Note[]; consents: ConsentState[];
+	last_sheet: Sheet | null; pinned_notes: Note[]; consents: ConsentState[]; rfm: ClientRfm | null;
 };
+export type Segment = 'champions' | 'loyal' | 'promising' | 'attention' | 'at_risk' | 'hibernating';
+export type ClientRfm = { recency_days: number; frequency: number; monetary_cents: number; r: number; f: number; m: number; segment: Segment; label: string; advice: string };
+export type SegmentRow = { segment: Segment; label: string; advice: string; clients: number; revenue_cents: number };
+export type Segments = { computed_at: string | null; segments: SegmentRow[] };
+export type ImageTerm = { id: string; client_id: string; scope: 'internal' | 'social'; term_text: string; term_hash: string; signer_name: string; signature_svg: string; signed_at: string; revoked_at: string | null };
+export type GalleryPhoto = { id: string; kind: 'before' | 'after'; pair_id: string | null; caption: string; name: string; created_at: string };
+export type Gallery = { term: ImageTerm | null; history: ImageTerm[]; photos: GalleryPhoto[] };
+export type TermLink = { url: string; queued: boolean; expires_at: string };
+export type PublicTerm = { salon: string; client_first_name: string; options: { scope: 'internal' | 'social'; title: string; text: string }[] };
+export type SignedTerm = { salon: string; scope: 'internal' | 'social'; term_text: string; term_hash: string; signer_name: string; signed_at: string };
 export type LedgerRow = { id: string; wallet: 'credit' | 'cashback' | 'debt'; amount_cents: number; expires_on: string | null; reason: string; source_type: string | null; created_at: string };
 export type FileRow = { id: string; kind: string; name: string; content_type: string; size_bytes: number; created_at: string };
 export type DuplicatePair = { a: Client; b: Client; reasons: string[] };
@@ -99,7 +109,7 @@ export type ServicePro = {
 };
 export type ServiceProduct = { product_id: string; name: string; measure: string; qty_milli: number; cost_cents: number };
 export type Margin = { price_cents: number; products_cents: number; additional_cost_cents: number; commission_cents: number; fee_cents: number; margin_cents: number; margin_bp: number };
-export type ServiceDetail = Service & { public_price: string; professionals: ServicePro[]; products: ServiceProduct[]; resource_ids: string[]; margin: Margin | null };
+export type ServiceDetail = Service & { public_price: string; professionals: ServicePro[]; products: ServiceProduct[]; resource_ids: string[]; margin: Margin | null; min_price_cents: number | null; target_margin_bp: number };
 export type Product = {
 	id: string; category_id: string | null; brand_id: string | null; brand_name: string | null; name: string; description: string;
 	sale_price_cents: number; cost_cents: number; professional_price_cents: number | null; measure: 'g' | 'ml' | 'un';

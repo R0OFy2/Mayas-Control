@@ -196,6 +196,12 @@ pub(crate) async fn serve(
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = %e, "falha nas automações"),
                 }
+                // Segmentação RFM das clientes, uma vez por dia (CL-08).
+                match mayas_api::jobs::rfm_all(&pool).await {
+                    Ok(n) if n > 0 => tracing::info!(saloes = n, "segmentação RFM recalculada"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = %e, "falha na segmentação RFM"),
+                }
                 // Assinatura: faturas, avisos, carência e modo leitura (CF-04, CF-05).
                 if let Err(e) = mayas_api::jobs::billing_all(&pool, &prices, billing.as_ref()).await
                 {

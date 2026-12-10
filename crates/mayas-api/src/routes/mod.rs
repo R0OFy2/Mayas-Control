@@ -9,6 +9,7 @@ pub mod catalog;
 pub mod clients;
 pub mod commissions;
 pub mod finance;
+pub mod gallery;
 pub mod health;
 pub mod integrations;
 pub mod me;
@@ -89,6 +90,14 @@ pub fn router() -> Router<AppState> {
         .route("/clients/bulk-tag", post(clients::bulk_tag))
         .route("/clients/duplicates", get(clients::duplicates))
         .route("/clients/import", post(clients::import))
+        .route(
+            "/clients/segments",
+            get(gallery::segments).post(gallery::recompute),
+        )
+        .route("/clients/{id}/gallery", get(gallery::gallery))
+        .route("/clients/{id}/gallery/{file}", put(gallery::set_photo))
+        .route("/clients/{id}/image-term", delete(gallery::revoke))
+        .route("/clients/{id}/image-term/link", post(gallery::term_link))
         .route(
             "/clients/{id}",
             get(clients::get)
@@ -208,6 +217,10 @@ pub fn router() -> Router<AppState> {
                 .delete(reception::delete_link),
         )
         .route("/public/reception/{token}", get(reception::public_view))
+        .route(
+            "/public/image-term/{token}",
+            get(gallery::public_term).post(gallery::public_sign),
+        )
         .route(
             "/public/checkin/{token}",
             get(reception::public_checkin_page).post(reception::public_checkin),

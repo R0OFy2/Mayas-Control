@@ -307,6 +307,213 @@ impl ConsentPurpose {
     }
 }
 
+// ---- Segmentação RFM (CL-08) ----
+
+/// Notas de 1 a 5 por quintil. Valores iguais recebem a mesma nota.
+/// `higher_is_better`: frequência e valor (true); recência em dias (false).
+#[must_use]
+pub fn quintile_scores(values: &[i64], higher_is_better: bool) -> Vec<u8> {
+    let n = values.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let mut sorted: Vec<i64> = values.to_vec();
+    sorted.sort_unstable();
+    values
+        .iter()
+        .map(|v| {
+            // Posição do primeiro valor igual: empates na mesma nota.
+            let below = sorted.partition_point(|x| x < v);
+            let rank = if higher_is_better {
+                below
+            } else {
+                n - sorted.partition_point(|x| x <= v)
+            };
+            u8::try_from(1 + rank * 5 / n).unwrap_or(5).min(5)
+        })
+        .collect()
+}
+
+/// Segmentos RFM, do mais valioso ao que mais precisa de reconquista.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Segment {
+    Champions,
+    Loyal,
+    Promising,
+    Attention,
+    AtRisk,
+    Hibernating,
+}
+
+impl Segment {
+    pub const ALL: [Self; 6] = [
+        Self::Champions,
+        Self::Loyal,
+        Self::Promising,
+        Self::Attention,
+        Self::AtRisk,
+        Self::Hibernating,
+    ];
+
+    #[must_use]
+    pub const fn classify(r: u8, f: u8, m: u8) -> Self {
+        if r >= 4 && f >= 4 && m >= 4 {
+            Self::Champions
+        } else if r >= 3 && f >= 4 {
+            Self::Loyal
+        } else if r >= 4 {
+            Self::Promising
+        } else if r <= 2 && f >= 3 {
+            Self::AtRisk
+        } else if r <= 2 {
+            Self::Hibernating
+        } else {
+            Self::Attention
+        }
+    }
+
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Champions => "champions",
+            Self::Loyal => "loyal",
+            Self::Promising => "promising",
+            Self::Attention => "attention",
+            Self::AtRisk => "at_risk",
+            Self::Hibernating => "hibernating",
+        }
+    }
+
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|x| x.as_str() == s)
+    }
+
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Champions => "Campeãs",
+            Self::Loyal => "Fiéis",
+            Self::Promising => "Promissoras",
+            Self::Attention => "Precisam de atenção",
+            Self::AtRisk => "Em risco",
+            Self::Hibernating => "Sumidas",
+        }
+    }
+
+    /// O que fazer com o grupo (texto de ajuda na tela).
+    #[must_use]
+    pub const fn advice(self) -> &'static str {
+        match self {
+            Self::Champions => {
+                "Vêm sempre, há pouco tempo e gastam bem. Agradeça, ofereça novidades primeiro e peça indicação."
+            }
+            Self::Loyal => {
+                "Voltam com frequência. Bom público para pacotes e programa de cashback."
+            }
+            Self::Promising => {
+                "Vieram há pouco, ainda poucas vezes. Garanta o retorno: lembrete de manutenção e um bom atendimento."
+            }
+            Self::Attention => {
+                "Frequência e gasto medianos, sem vir há algum tempo. Um convite com horário sugerido costuma trazer de volta."
+            }
+            Self::AtRisk => {
+                "Vinham bastante e sumiram. Vale contato pessoal antes que virem ex-clientes."
+            }
+            Self::Hibernating => {
+                "Poucas visitas e faz tempo. Campanha de reconquista com condição especial."
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RfmInput {
+    pub recency_days: i64,
+    pub frequency: i64,
+    pub monetary_cents: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RfmScore {
+    pub r: u8,
+    pub f: u8,
+    pub m: u8,
+    pub segment: Segment,
+}
+
+/// Notas e segmento de cada cliente, comparando com as demais do salão.
+#[must_use]
+pub fn rfm(rows: &[RfmInput]) -> Vec<RfmScore> {
+    let rec: Vec<i64> = rows.iter().map(|x| x.recency_days).collect();
+    let fre: Vec<i64> = rows.iter().map(|x| x.frequency).collect();
+    let mon: Vec<i64> = rows.iter().map(|x| x.monetary_cents).collect();
+    let (r, f, m) = (
+        quintile_scores(&rec, false),
+        quintile_scores(&fre, true),
+        quintile_scores(&mon, true),
+    );
+    (0..rows.len())
+        .map(|i| RfmScore {
+            r: r[i],
+            f: f[i],
+            m: m[i],
+            segment: Segment::classify(r[i], f[i], m[i]),
+        })
+        .collect()
+}
+
+// ---- Termo de uso de imagem (CL-04) ----
+
+/// Alcance da autorização de imagem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImageScope {
+    /// Só no prontuário da cliente, para acompanhar o resultado.
+    Internal,
+    /// Também em redes sociais, site e materiais do salão.
+    Social,
+}
+
+impl ImageScope {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Internal => "internal",
+            Self::Social => "social",
+        }
+    }
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "internal" => Some(Self::Internal),
+            "social" => Some(Self::Social),
+            _ => None,
+        }
+    }
+}
+
+/// Texto do termo que a cliente lê e assina. Vai inteiro para o registro,
+/// com o hash, para provar o que foi aceito.
+#[must_use]
+pub fn image_term_text(salon: &str, client: &str, scope: ImageScope) -> String {
+    let uso = match scope {
+        ImageScope::Internal => {
+            "exclusivamente no meu histórico de atendimento, para acompanhar o resultado dos procedimentos, sem divulgação"
+        }
+        ImageScope::Social => {
+            "no meu histórico de atendimento e também na divulgação do trabalho do salão (redes sociais, site e materiais impressos), sem fins de venda da imagem a terceiros"
+        }
+    };
+    format!(
+        "Eu, {client}, autorizo {salon} a fotografar o antes e o depois dos meus procedimentos e a usar essas imagens {uso}. \
+         A autorização é gratuita e vale até eu pedir o cancelamento, o que posso fazer a qualquer momento pelo salão; \
+         a partir daí nenhuma foto nova é tirada e as já publicadas deixam de ser usadas em novas divulgações. \
+         Meus dados seguem a Lei Geral de Proteção de Dados (Lei 13.709/2018)."
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -431,5 +638,89 @@ mod tests {
             client_metrics(&[], 0, 0, 0, 0, 1, 60),
             ClientMetrics::default()
         );
+    }
+
+    #[test]
+    fn rfm_por_quintis() {
+        assert_eq!(
+            quintile_scores(&[10, 20, 30, 40, 50], true),
+            vec![1, 2, 3, 4, 5]
+        );
+        assert_eq!(
+            quintile_scores(&[10, 20, 30, 40, 50], false),
+            vec![5, 4, 3, 2, 1]
+        );
+        assert_eq!(
+            quintile_scores(&[7, 7, 7], true),
+            vec![1, 1, 1],
+            "empate fica junto"
+        );
+        assert_eq!(quintile_scores(&[7, 7, 7], false), vec![1, 1, 1]);
+        assert!(quintile_scores(&[], true).is_empty());
+        let s = quintile_scores(&(1..=100).collect::<Vec<_>>(), true);
+        assert_eq!((s[0], s[19], s[20], s[99]), (1, 1, 2, 5));
+
+        use Segment as S;
+        assert_eq!(S::classify(5, 5, 5), S::Champions);
+        assert_eq!(S::classify(3, 4, 2), S::Loyal);
+        assert_eq!(S::classify(5, 1, 1), S::Promising);
+        assert_eq!(S::classify(1, 4, 5), S::AtRisk);
+        assert_eq!(S::classify(1, 1, 1), S::Hibernating);
+        assert_eq!(S::classify(3, 2, 3), S::Attention);
+        for x in S::ALL {
+            assert_eq!(S::parse(x.as_str()), Some(x));
+        }
+
+        let rows = [
+            RfmInput {
+                recency_days: 5,
+                frequency: 12,
+                monetary_cents: 300_000,
+            },
+            RfmInput {
+                recency_days: 300,
+                frequency: 10,
+                monetary_cents: 200_000,
+            },
+            RfmInput {
+                recency_days: 10,
+                frequency: 1,
+                monetary_cents: 8_000,
+            },
+            RfmInput {
+                recency_days: 330,
+                frequency: 1,
+                monetary_cents: 5_000,
+            },
+            RfmInput {
+                recency_days: 90,
+                frequency: 3,
+                monetary_cents: 40_000,
+            },
+        ];
+        let out: Vec<Segment> = rfm(&rows).into_iter().map(|x| x.segment).collect();
+        assert_eq!(
+            out,
+            vec![
+                S::Champions,
+                S::AtRisk,
+                S::Promising,
+                S::Hibernating,
+                S::Attention
+            ]
+        );
+    }
+
+    #[test]
+    fn termo_de_imagem() {
+        let t = image_term_text("Studio Lírio", "Ana Souza", ImageScope::Internal);
+        assert!(
+            t.contains("Ana Souza") && t.contains("Studio Lírio") && t.contains("sem divulgação")
+        );
+        let s = image_term_text("Studio Lírio", "Ana Souza", ImageScope::Social);
+        assert!(s.contains("redes sociais"));
+        assert_ne!(t, s);
+        assert_eq!(ImageScope::parse("social"), Some(ImageScope::Social));
+        assert_eq!(ImageScope::parse("x"), None);
     }
 }

@@ -3,6 +3,7 @@
 
 mod common;
 
+use axum::http::Method;
 use common::*;
 use serde_json::{Value, json};
 
@@ -442,13 +443,34 @@ async fn arquivos_respeitam_tipo_e_termo_de_imagem(pool: PgPool) {
         )
         .await;
     r.status(409);
+    // Consentimento simples não basta: precisa do termo assinado (CL-04).
     s.post(
         &app,
         &format!("/api/clients/{id}/consents"),
         json!({"purpose":"image","granted":true}),
     )
     .await
-    .status(204);
+    .status(409);
+    let link = s
+        .post(
+            &app,
+            &format!("/api/clients/{id}/image-term/link"),
+            json!({}),
+        )
+        .await
+        .ok()["url"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let token = link.rsplit('/').next().unwrap().to_owned();
+    app.call(
+        Method::POST,
+        &format!("/api/public/image-term/{token}"),
+        None,
+        Some(json!({"scope":"internal","name":"Cliente Teste","signature":"M10 10 L50 50 L90 20 L120 60"})),
+    )
+    .await
+    .ok();
     let r = app
         .upload(
             &url,

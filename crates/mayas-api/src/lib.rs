@@ -18,6 +18,7 @@ pub mod jobs {
     pub use crate::routes::automations::{run, run_all};
     pub use crate::routes::booking::expire_all as expire_deposits;
     pub use crate::routes::finance::auto_settle_all;
+    pub use crate::routes::gallery::rfm_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
     pub use crate::routes::subscription::{run as billing, run_all as billing_all};
 }

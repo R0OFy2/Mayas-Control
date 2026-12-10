@@ -101,7 +101,22 @@ async fn servico_completo_com_produtos_e_margem(pool: PgPool) {
     let m = s
         .get(&app, &format!("/api/catalog/services/{id}?fee_bp=300"))
         .await;
-    let m = m.ok()["margin"].clone();
+    let full = m.ok().clone();
+    let m = full["margin"].clone();
+    // Preço mínimo sugerido para 30% de margem (SV-07): custos 3509, comissão
+    // 40% sobre o preço menos custos, taxa 3% -> 3509 * 0,6 / 0,27 ≈ 7798.
+    let min = full["min_price_cents"].as_i64().unwrap();
+    assert!((7798..=7800).contains(&min), "{min}");
+    assert_eq!(full["target_margin_bp"], 3000);
+    let r = s
+        .get(
+            &app,
+            &format!("/api/catalog/services/{id}?fee_bp=300&target_bp=5000"),
+        )
+        .await
+        .ok()
+        .clone();
+    assert!(r["min_price_cents"].as_i64().unwrap() > min);
     // base comissão = 20000 - 2509 - 1000 = 16491 -> 40% = 6596
     assert_eq!(m["commission_cents"], 6596);
     assert_eq!(m["fee_cents"], 600);
@@ -164,7 +179,12 @@ async fn profissional_ve_catalogo_sem_custos_e_nao_edita(pool: PgPool) {
     let det = pro
         .get(&app, &format!("/api/catalog/services/{}", sid(&d)))
         .await;
-    assert!(det.ok()["margin"].is_null());
+    let det = det.ok().clone();
+    assert!(det["margin"].is_null());
+    assert!(
+        det["min_price_cents"].is_null(),
+        "preço mínimo revela custo"
+    );
 
     pro.post(&app, "/api/catalog/services", json!({"name":"Novo"}))
         .await

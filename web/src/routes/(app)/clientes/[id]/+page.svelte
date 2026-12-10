@@ -15,8 +15,9 @@
 	import Empty from '#lib/ui/Empty.svelte';
 	import ClientForm, { draftFrom, toBody, blankClient } from '#lib/clients/ClientForm.svelte';
 	import { FormState } from '#lib/ui/form.svelte.ts';
+	import GalleryTab from '#lib/clients/GalleryTab.svelte';
 
-	type Tab = 'historico' | 'anotacoes' | 'fichas' | 'carteira' | 'pacotes' | 'arquivos' | 'lgpd';
+	type Tab = 'historico' | 'anotacoes' | 'fichas' | 'carteira' | 'pacotes' | 'galeria' | 'arquivos' | 'lgpd';
 	const id = $derived(page.params.id!);
 	let c = $state<ClientDetail | null>(null);
 	let missing = $state(false);
@@ -136,6 +137,7 @@
 		loadTab('arquivos');
 	}
 	const KIND: Record<string, string> = { document: 'Documento', photo: 'Foto', before: 'Antes', after: 'Depois', signature: 'Assinatura' };
+	const UPLOAD_KIND = Object.entries(KIND).filter(([k]) => k !== 'before' && k !== 'after');
 	const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.ceil(b / 1e3)} KB`);
 
 	// ---- LGPD ----
@@ -171,7 +173,7 @@
 	const since = $derived(c ? new Date(c.created_at).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : '');
 	const wa = $derived(c?.phone ? `https://wa.me/${c.phone.replace('+', '')}` : '');
 	const tabs = $derived<[Tab, string][]>([
-		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
+		['historico', 'Histórico'], ['anotacoes', 'Anotações'], ['fichas', 'Ficha técnica'], ['carteira', 'Carteira'], ['pacotes', 'Pacotes'], ['galeria', 'Antes e depois'], ['arquivos', 'Arquivos'], ['lgpd', 'Privacidade']
 	]);
 </script>
 
@@ -200,6 +202,7 @@
 					{#if birthdayInfo}<span class="tag"><Icon name="cake" /> {birthdayInfo}</span>{/if}
 					{#if c.blocked}<span class="tag"><i style="background:var(--danger)"></i>Agendamento online bloqueado</span>{/if}
 					{#if c.default_discount_bp}<span class="tag">Desconto padrão {pct(c.default_discount_bp)}</span>{/if}
+					{#if c.rfm}<a class="tag" href="/clientes?segmento={c.rfm.segment}" title={c.rfm.advice}><Icon name="chart" /> {c.rfm.label}</a>{/if}
 				</div>
 			</div>
 			<div class="sec" style="text-align:right">Cliente desde {since}<br>{m?.visits ?? 0} visita{m?.visits === 1 ? '' : 's'}</div>
@@ -288,16 +291,18 @@
 							</tbody>
 						</table>
 					{/if}
+				{:else if tab === 'galeria'}
+					<GalleryTab clientId={id} {canEdit} hasPhone={!!c.phone} onchange={load} />
 				{:else if tab === 'arquivos'}
 					{#if canEdit}
 						<div class="row-flex" style="margin-bottom:14px;gap:8px">
 							<select class="inp" aria-label="Tipo do arquivo" bind:value={upKind} style="max-width:180px">
-								{#each Object.entries(KIND) as [k, label] (k)}<option value={k}>{label}</option>{/each}
+								{#each UPLOAD_KIND as [k, label] (k)}<option value={k}>{label}</option>{/each}
 							</select>
 							<button class="btn" onclick={() => upInput?.click()} disabled={form.busy}><Icon name="up" />Enviar arquivo</button>
 							<input bind:this={upInput} type="file" hidden accept="image/*,application/pdf,text/plain" onchange={upload} />
 						</div>
-						<p class="help" style="margin-top:-6px">Imagens, PDF ou texto até 15 MB. Fotos de antes e depois exigem o termo de uso de imagem (aba Privacidade).</p>
+						<p class="help" style="margin-top:-6px">Imagens, PDF ou texto até 15 MB. Fotos de antes e depois ficam na aba Antes e depois, com o termo de imagem.</p>
 					{/if}
 					{#if !files.length}<Empty text="Nenhum arquivo. Guarde aqui termos assinados, documentos e fotos de antes e depois." />{:else}
 						<div class="files">
@@ -315,8 +320,13 @@
 					<div class="lh">Consentimentos</div>
 					<div class="list">
 						{#each c.consents as cs (cs.purpose)}
-							<label class="li sw-row"><span class="grow">{cs.label}</span>
-								<input type="checkbox" class="sw" checked={cs.granted} disabled={!canEdit} onchange={(e) => setConsent(cs.purpose, e.currentTarget.checked)} /></label>
+							{#if cs.purpose === 'image'}
+								<div class="li"><span class="grow">{cs.label}<small>{cs.granted ? 'Termo assinado pela cliente' : 'Exige o termo assinado'}</small></span>
+									<button class="btn ghost" onclick={() => (tab = 'galeria')}>{cs.granted ? 'Ver termo' : 'Pedir assinatura'}<Icon name="r" /></button></div>
+							{:else}
+								<label class="li sw-row"><span class="grow">{cs.label}</span>
+									<input type="checkbox" class="sw" checked={cs.granted} disabled={!canEdit} onchange={(e) => setConsent(cs.purpose, e.currentTarget.checked)} /></label>
+							{/if}
 						{/each}
 					</div>
 					<p class="help">Cada mudança fica registrada com data e quem registrou. Revogar não apaga o histórico.</p>
@@ -342,6 +352,17 @@
 						<div class="li"><div class="grow">Débitos</div><span class="v money" style={c.balances.debt_cents ? 'color:var(--danger)' : ''}>{brl(c.balances.debt_cents)}</span></div>
 					</div>
 				</div>
+				{#if c.rfm}
+					<div>
+						<div class="lh">Segmento · {c.rfm.label}</div>
+						<div class="list">
+							<div class="li"><div class="grow">Recência<small>Última compra há {c.rfm.recency_days} dia{c.rfm.recency_days === 1 ? '' : 's'}</small></div><span class="v">{c.rfm.r}/5</span></div>
+							<div class="li"><div class="grow">Frequência<small>{c.rfm.frequency} comanda{c.rfm.frequency === 1 ? '' : 's'} em 12 meses</small></div><span class="v">{c.rfm.f}/5</span></div>
+							<div class="li"><div class="grow">Valor<small>{brl(c.rfm.monetary_cents)} em 12 meses</small></div><span class="v">{c.rfm.m}/5</span></div>
+						</div>
+						<p class="help">{c.rfm.advice}</p>
+					</div>
+				{/if}
 				{#if c.guardian || c.dependents.length}
 					<div>
 						<div class="lh">Família</div>

@@ -270,6 +270,43 @@ pub fn min_price_for_margin(
     Some((costs_cents * 10_000 + free - 1) / free)
 }
 
+/// Preço mínimo sugerido (SV-07) para o serviço deixar `target_bp` de
+/// margem, considerando o jeito como a comissão dele é calculada:
+/// percentual sobre o preço cheio, percentual sobre o preço menos custos,
+/// ou valor fixo. `None` se a meta for inalcançável.
+#[must_use]
+pub fn suggested_min_price(
+    costs_cents: i64,
+    commission: Commission,
+    deducts_costs: bool,
+    fee_bp: i32,
+    target_bp: i32,
+) -> Option<i64> {
+    let start = match commission {
+        Commission::Fixed { cents } => {
+            min_price_for_margin(costs_cents + cents, 0, fee_bp, target_bp)
+        }
+        Commission::Percent { bp } if !deducts_costs => {
+            min_price_for_margin(costs_cents, bp, fee_bp, target_bp)
+        }
+        Commission::Percent { bp } => {
+            // P − C − bp·(P − C) − f·P ≥ t·P  ⇒  P ≥ C·(1 − bp) / (1 − bp − f − t)
+            let keep = 10_000 - i64::from(bp);
+            let free = keep - i64::from(fee_bp) - i64::from(target_bp);
+            if free <= 0 || keep <= 0 {
+                return None;
+            }
+            Some((costs_cents * keep + free - 1) / free)
+        }
+    }?;
+    // Os arredondamentos de comissão e taxa podem tirar 1 centavo: sobe até bater.
+    let meets = |p: i64| {
+        let m = margin(p, costs_cents, 0, commission, deducts_costs, fee_bp);
+        m.margin_cents * 10_000 >= i64::from(target_bp) * p
+    };
+    (start..start + 100).find(|&p| meets(p))
+}
+
 /// Ajuste de preço em massa (SV-08): percentual em pontos-base, arredondado
 /// para o múltiplo de `round_to_cents` mais próximo (ex.: 100 = real cheio).
 #[must_use]
@@ -507,6 +544,31 @@ mod tests {
         // Custos R$ 40, comissão 40%, taxa 3%, meta 30%: sobra 27% -> R$ 148,15.
         assert_eq!(min_price_for_margin(4_000, 4_000, 300, 3_000), Some(14_815));
         assert_eq!(min_price_for_margin(4_000, 6_000, 1_000, 3_000), None);
+        // Sugestão confere com a própria conta de margem nos três jeitos de comissão.
+        for (c, deduct) in [
+            (Commission::Percent { bp: 4_000 }, false),
+            (Commission::Percent { bp: 4_000 }, true),
+            (Commission::Fixed { cents: 2_000 }, false),
+        ] {
+            let p = suggested_min_price(4_000, c, deduct, 300, 3_000).unwrap();
+            let m = margin(p, 4_000, 0, c, deduct, 300);
+            assert!(
+                m.margin_bp >= 3_000,
+                "{c:?} {deduct}: {p} -> {}",
+                m.margin_bp
+            );
+            // 2% abaixo da sugestão já não bate a meta.
+            let m1 = margin(p * 98 / 100, 4_000, 0, c, deduct, 300);
+            assert!(m1.margin_bp < 3_000, "mínimo de verdade: {c:?}");
+        }
+        assert_eq!(
+            suggested_min_price(4_000, Commission::Percent { bp: 4_000 }, true, 300, 3_000),
+            Some(8_890)
+        );
+        assert_eq!(
+            suggested_min_price(1, Commission::Percent { bp: 9_000 }, false, 500, 1_000),
+            None
+        );
     }
 
     #[test]
