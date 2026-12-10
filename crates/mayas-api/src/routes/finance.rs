@@ -59,8 +59,35 @@ pub async fn accounts(mut ctx: Ctx) -> ApiResult<Json<Vec<Account>>> {
     Ok(Json(repo::accounts(&mut ctx.tx).await?))
 }
 
+fn check_ledger(code: Option<&str>) -> ApiResult<()> {
+    if let Some(c) = code
+        && (c.trim().chars().count() > 30
+            || !c
+                .trim()
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ".-/".contains(ch)))
+    {
+        return Err(ApiError::invalid(
+            "ledger_code",
+            "Código contábil com até 30 letras, números, ponto ou traço.",
+        ));
+    }
+    Ok(())
+}
+
+fn check_plan(f: &CategoryFields) -> ApiResult<()> {
+    check_ledger(f.ledger_code.as_deref())?;
+    if let Some(g) = &f.dre_group
+        && mayas_domain::fiscal::DreGroup::parse(g).is_none()
+    {
+        return Err(ApiError::invalid("dre_group", "Linha da DRE inválida."));
+    }
+    Ok(())
+}
+
 fn check_account(f: &AccountFields) -> ApiResult<()> {
     name(&f.name, "name", 80)?;
+    check_ledger(f.ledger_code.as_deref())?;
     if !["cash", "bank", "acquirer", "other"].contains(&f.kind.as_str()) {
         return Err(ApiError::invalid("kind", "Tipo de conta inválido."));
     }
@@ -282,6 +309,7 @@ pub async fn create_category(
 ) -> ApiResult<(StatusCode, Json<Vec<Category>>)> {
     ctx.require(Module::Finance, Action::Edit)?;
     name(&f.name, "name", 80)?;
+    check_plan(&f)?;
     if f.direction != "in" && f.direction != "out" {
         return Err(ApiError::invalid(
             "direction",
@@ -312,6 +340,7 @@ pub async fn update_category(
 ) -> ApiResult<Json<Vec<Category>>> {
     ctx.require(Module::Finance, Action::Edit)?;
     name(&f.name, "name", 80)?;
+    check_plan(&f)?;
     let c = repo::category(&mut ctx.tx, id)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -326,7 +355,7 @@ pub async fn update_category(
         "finance_category",
         Some(id),
         Some(&serde_json::json!({"name": c.name})),
-        Some(&serde_json::json!({"name": f.name, "active": f.active})),
+        Some(&serde_json::json!({"name": f.name, "active": f.active, "dre_group": f.dre_group, "fixed": f.fixed, "ledger_code": f.ledger_code})),
     )
     .await?;
     let v = repo::categories(&mut ctx.tx).await?;

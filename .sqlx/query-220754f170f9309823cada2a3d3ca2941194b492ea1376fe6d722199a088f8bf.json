@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO finance_accounts (tenant_id, id, name, kind, opening_cents, active, ledger_code) VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, ''))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "220754f170f9309823cada2a3d3ca2941194b492ea1376fe6d722199a088f8bf"
+}

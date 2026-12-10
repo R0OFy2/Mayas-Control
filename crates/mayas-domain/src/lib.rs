@@ -16,6 +16,7 @@ pub mod catalog;
 pub mod clients;
 pub mod commission;
 pub mod finance;
+pub mod fiscal;
 pub mod id;
 pub mod integration;
 pub mod money;
@@ -30,6 +31,7 @@ pub mod review;
 pub mod sales;
 pub mod schedule;
 pub mod settings;
+pub mod statement;
 pub mod stock;
 pub mod version;
 

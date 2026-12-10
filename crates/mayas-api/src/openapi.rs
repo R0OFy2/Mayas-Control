@@ -4,8 +4,8 @@ use utoipa::OpenApi;
 
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, catalog, clients, commissions, finance,
-    gallery, health, integrations, me, orders, packages, promotions, reception, reports, reviews,
-    settings, status, stock, stock_ops, subscription, team,
+    finance_reports, fiscal, gallery, health, integrations, me, orders, packages, promotions,
+    reception, reconcile, reports, reviews, settings, status, stock, stock_ops, subscription, team,
 };
 
 #[derive(OpenApi)]
@@ -206,6 +206,24 @@ use crate::routes::{
         stock::movements,
         stock::adjust,
         stock::transfer,
+        reconcile::import,
+        reconcile::imports,
+        reconcile::import_detail,
+        reconcile::match_line,
+        reconcile::unmatch_line,
+        reconcile::ignore_line,
+        reconcile::create_from_line,
+        reconcile::divergences,
+        finance_reports::dre,
+        finance_reports::cash_flow,
+        finance_reports::accounting_export,
+        fiscal::settings,
+        fiscal::set_settings,
+        fiscal::issue,
+        fiscal::documents,
+        fiscal::xml,
+        fiscal::cancel,
+        fiscal::reissue,
         stock_ops::lots,
         stock_ops::requests,
         stock_ops::create_request,

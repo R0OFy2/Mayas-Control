@@ -9,6 +9,8 @@ pub mod catalog;
 pub mod clients;
 pub mod commissions;
 pub mod finance;
+pub mod finance_reports;
+pub mod fiscal;
 pub mod gallery;
 pub mod health;
 pub mod integrations;
@@ -17,6 +19,7 @@ pub mod orders;
 pub mod packages;
 pub mod promotions;
 pub mod reception;
+pub mod reconcile;
 pub mod reports;
 pub mod reviews;
 pub mod seed;
@@ -393,6 +396,46 @@ pub fn router() -> Router<AppState> {
             "/stock/inventories/{id}/cancel",
             post(stock_ops::cancel_inventory),
         )
+        // Financeiro V1.5: conciliação, resultado, contador e notas fiscais
+        .route(
+            "/finance/statements",
+            get(reconcile::imports)
+                .post(reconcile::import)
+                .layer(axum::extract::DefaultBodyLimit::max(4 * 1024 * 1024)),
+        )
+        .route("/finance/statements/{id}", get(reconcile::import_detail))
+        .route(
+            "/finance/statement-lines/{id}/match",
+            post(reconcile::match_line),
+        )
+        .route(
+            "/finance/statement-lines/{id}/unmatch",
+            post(reconcile::unmatch_line),
+        )
+        .route(
+            "/finance/statement-lines/{id}/ignore",
+            post(reconcile::ignore_line),
+        )
+        .route(
+            "/finance/statement-lines/{id}/create",
+            post(reconcile::create_from_line),
+        )
+        .route("/finance/fee-divergences", get(reconcile::divergences))
+        .route("/finance/dre", get(finance_reports::dre))
+        .route("/finance/cash-flow", get(finance_reports::cash_flow))
+        .route(
+            "/finance/accounting-export",
+            get(finance_reports::accounting_export),
+        )
+        .route(
+            "/fiscal/settings",
+            get(fiscal::settings).put(fiscal::set_settings),
+        )
+        .route("/fiscal/documents", get(fiscal::documents))
+        .route("/fiscal/documents/{id}/xml", get(fiscal::xml))
+        .route("/fiscal/documents/{id}/cancel", post(fiscal::cancel))
+        .route("/fiscal/documents/{id}/reissue", post(fiscal::reissue))
+        .route("/orders/{id}/invoices", post(fiscal::issue))
         .route(
             "/stock/nfe/preview",
             post(stock_ops::nfe_preview)

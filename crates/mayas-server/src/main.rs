@@ -166,6 +166,7 @@ pub(crate) async fn serve(
         let domain = state.config.public_domain.clone();
         let prices = state.config.plan_prices;
         let billing = state.billing.clone();
+        let fiscal = state.fiscal.clone();
         tokio::spawn(async move {
             // A cada 15 min: o lembrete sai perto do prazo e as diárias na hora escolhida.
             let mut tick = tokio::time::interval(std::time::Duration::from_secs(900));
@@ -207,6 +208,12 @@ pub(crate) async fn serve(
                     Ok(n) if n > 0 => tracing::info!(avisos = n, "avisos de estoque"),
                     Ok(_) => {}
                     Err(e) => tracing::warn!(error = ?e, "falha nos avisos de estoque"),
+                }
+                // Notas fiscais que ficaram em processamento (FN-11).
+                match mayas_api::jobs::fiscal_retry_all(&pool, fiscal.as_ref()).await {
+                    Ok(n) if n > 0 => tracing::info!(notas = n, "notas fiscais reenviadas"),
+                    Ok(_) => {}
+                    Err(e) => tracing::warn!(error = ?e, "falha ao reenviar notas fiscais"),
                 }
                 // Assinatura: faturas, avisos, carência e modo leitura (CF-04, CF-05).
                 if let Err(e) = mayas_api::jobs::billing_all(&pool, &prices, billing.as_ref()).await

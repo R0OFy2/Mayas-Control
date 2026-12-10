@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(t.fee_cents), 0)::bigint AS \"n!\"\n           FROM transactions t LEFT JOIN finance_categories c ON c.id = t.category_id\n           WHERE t.status <> 'cancelled' AND t.direction = 'in' AND t.competence_on BETWEEN $1 AND $2\n             AND coalesce(c.dre_group, 'revenue') IN ('revenue', 'other_in')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c8f2ce0f8b8c23d3478a1da09f29d3dbe26023cb33c27b5147ea728e89814c00"
+}

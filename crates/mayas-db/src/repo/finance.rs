@@ -216,6 +216,7 @@ pub struct Account {
     pub balance_cents: i64,
     /// A receber/pagar ainda em aberto com destino nesta conta.
     pub forecast_cents: i64,
+    pub ledger_code: String,
     pub version: i64,
 }
 
@@ -227,7 +228,7 @@ pub async fn accounts(tx: &mut TenantTx) -> DbResult<Vec<Account>> {
                       FROM transactions t WHERE t.account_id = a.id AND t.status = 'settled'), 0))::bigint AS "balance_cents!",
                   coalesce((SELECT sum(CASE WHEN t.direction = 'in' THEN t.net_cents ELSE -t.net_cents END)
                       FROM transactions t WHERE t.account_id = a.id AND t.status = 'open'), 0)::bigint AS "forecast_cents!",
-                  a.version
+                  a.ledger_code, a.version
            FROM finance_accounts a WHERE a.deleted_at IS NULL ORDER BY a.kind <> 'cash', lower(a.name)"#
     )
     .fetch_all(tx.conn())
@@ -242,6 +243,8 @@ pub struct AccountFields {
     pub opening_cents: i64,
     #[serde(default = "yes")]
     pub active: bool,
+    /// Código da conta no plano de contas do contador.
+    pub ledger_code: Option<String>,
 }
 
 const fn yes() -> bool {
@@ -251,13 +254,14 @@ const fn yes() -> bool {
 pub async fn insert_account(tx: &mut TenantTx, id: Uuid, f: &AccountFields) -> DbResult<()> {
     let t = tx.tenant().into_uuid();
     sqlx::query!(
-        "INSERT INTO finance_accounts (tenant_id, id, name, kind, opening_cents, active) VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO finance_accounts (tenant_id, id, name, kind, opening_cents, active, ledger_code) VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, ''))",
         t,
         id,
         f.name.trim(),
         f.kind,
         f.opening_cents,
-        f.active
+        f.active,
+        f.ledger_code.as_deref().map(str::trim)
     )
     .execute(tx.conn())
     .await
@@ -267,12 +271,14 @@ pub async fn insert_account(tx: &mut TenantTx, id: Uuid, f: &AccountFields) -> D
 
 pub async fn update_account(tx: &mut TenantTx, id: Uuid, f: &AccountFields) -> DbResult<()> {
     let n = sqlx::query!(
-        "UPDATE finance_accounts SET name = $2, kind = $3, opening_cents = $4, active = $5 WHERE id = $1 AND deleted_at IS NULL",
+        "UPDATE finance_accounts SET name = $2, kind = $3, opening_cents = $4, active = $5, ledger_code = coalesce($6, ledger_code)
+         WHERE id = $1 AND deleted_at IS NULL",
         id,
         f.name.trim(),
         f.kind,
         f.opening_cents,
-        f.active
+        f.active,
+        f.ledger_code.as_deref().map(str::trim)
     )
     .execute(tx.conn())
     .await?
@@ -401,6 +407,11 @@ pub struct Category {
     pub system_key: Option<String>,
     pub active: bool,
     pub uses: i64,
+    /// Linha da DRE: `revenue`, `deduction`, `cost`, `expense`, `other_in`, `other_out` ou `none`.
+    pub dre_group: String,
+    /// Despesa fixa (entra no ponto de equilíbrio).
+    pub fixed: bool,
+    pub ledger_code: String,
     pub version: i64,
 }
 
@@ -409,7 +420,7 @@ pub async fn categories(tx: &mut TenantTx) -> DbResult<Vec<Category>> {
         Category,
         r#"SELECT c.id, c.direction, c.name, c.parent_id, c.system_key, c.active,
                   (SELECT count(*) FROM transactions t WHERE t.category_id = c.id AND t.status <> 'cancelled') AS "uses!",
-                  c.version
+                  c.dre_group, c.fixed, c.ledger_code, c.version
            FROM finance_categories c WHERE c.deleted_at IS NULL ORDER BY c.direction, lower(c.name)"#
     )
     .fetch_all(tx.conn())
@@ -423,18 +434,25 @@ pub struct CategoryFields {
     pub parent_id: Option<Uuid>,
     #[serde(default = "yes")]
     pub active: bool,
+    pub dre_group: Option<String>,
+    pub fixed: Option<bool>,
+    pub ledger_code: Option<String>,
 }
 
 pub async fn insert_category(tx: &mut TenantTx, id: Uuid, f: &CategoryFields) -> DbResult<()> {
     let t = tx.tenant().into_uuid();
     sqlx::query!(
-        "INSERT INTO finance_categories (tenant_id, id, direction, name, parent_id, active) VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO finance_categories (tenant_id, id, direction, name, parent_id, active, dre_group, fixed, ledger_code)
+         VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, 'expense'), coalesce($8, false), coalesce($9, ''))",
         t,
         id,
         f.direction,
         f.name.trim(),
         f.parent_id,
-        f.active
+        f.active,
+        f.dre_group,
+        f.fixed,
+        f.ledger_code.as_deref().map(str::trim)
     )
     .execute(tx.conn())
     .await
@@ -445,11 +463,16 @@ pub async fn insert_category(tx: &mut TenantTx, id: Uuid, f: &CategoryFields) ->
 /// Atualiza nome e situação (a direção não muda depois de criada).
 pub async fn update_category(tx: &mut TenantTx, id: Uuid, f: &CategoryFields) -> DbResult<()> {
     let n = sqlx::query!(
-        "UPDATE finance_categories SET name = $2, parent_id = $3, active = $4 WHERE id = $1 AND deleted_at IS NULL",
+        "UPDATE finance_categories SET name = $2, parent_id = $3, active = $4, dre_group = coalesce($5, dre_group),
+                fixed = coalesce($6, fixed), ledger_code = coalesce($7, ledger_code)
+         WHERE id = $1 AND deleted_at IS NULL",
         id,
         f.name.trim(),
         f.parent_id,
-        f.active
+        f.active,
+        f.dre_group,
+        f.fixed,
+        f.ledger_code.as_deref().map(str::trim)
     )
     .execute(tx.conn())
     .await?
@@ -463,7 +486,8 @@ pub async fn update_category(tx: &mut TenantTx, id: Uuid, f: &CategoryFields) ->
 pub async fn category(tx: &mut TenantTx, id: Uuid) -> DbResult<Option<Category>> {
     Ok(sqlx::query_as!(
         Category,
-        r#"SELECT c.id, c.direction, c.name, c.parent_id, c.system_key, c.active, 0::bigint AS "uses!", c.version
+        r#"SELECT c.id, c.direction, c.name, c.parent_id, c.system_key, c.active, 0::bigint AS "uses!",
+                  c.dre_group, c.fixed, c.ledger_code, c.version
            FROM finance_categories c WHERE c.id = $1 AND c.deleted_at IS NULL"#,
         id
     )

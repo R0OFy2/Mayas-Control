@@ -16,6 +16,7 @@
 	import Seg from '#lib/ui/Seg.svelte';
 	import AddItem from '#lib/orders/AddItem.svelte';
 	import PaySheet from '#lib/orders/PaySheet.svelte';
+	import OrderInvoices from '#lib/orders/OrderInvoices.svelte';
 
 	type Tab = 'open' | 'billed' | 'cancelled';
 	const sp = page.url.searchParams;
@@ -539,6 +540,8 @@
 					{:else if isOpen && c.items.length}
 						<p class="help">As comissões são calculadas ao faturar, sobre o valor líquido de cada item.</p>
 					{/if}
+
+					{#if c.status === 'billed'}<OrderInvoices orderId={c.id} items={c.items} />{/if}
 
 					{#if c.status === 'billed' && c.transactions.length}
 						<details class="why">

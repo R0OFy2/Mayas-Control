@@ -17,8 +17,13 @@
 	import Field from '#lib/ui/Field.svelte';
 	import Money from '#lib/ui/Money.svelte';
 	import EntryForm, { blankEntry, type EntryDraft } from '#lib/finance/EntryForm.svelte';
+	import ReconcileView from '#lib/finance/ReconcileView.svelte';
+	import DreView from '#lib/finance/DreView.svelte';
+	import FlowView from '#lib/finance/FlowView.svelte';
+	import InvoicesView from '#lib/finance/InvoicesView.svelte';
 
-	type View = 'receber' | 'pagar' | 'extrato';
+	type View = 'receber' | 'pagar' | 'extrato' | 'conciliacao' | 'resultado' | 'fluxo' | 'notas';
+	const EXTRA = new Set<View>(['conciliacao', 'resultado', 'fluxo', 'notas']);
 	type St = 'open' | 'overdue' | 'settled' | 'all';
 	const sp = page.url.searchParams;
 	let view = $state<View>((sp.get('visao') as View) || 'receber');
@@ -64,6 +69,7 @@
 				month = o.today.slice(0, 7);
 				return; // o efeito recarrega com o mês
 			}
+			if (EXTRA.has(view)) return; // as visões novas carregam os próprios dados
 			const f =
 				view === 'extrato'
 					? { status: 'settled', date_field: 'settled', from: range?.from, to: range?.to }
@@ -104,6 +110,12 @@
 		get<Professional[]>('/team/professionals').then((p) => (pros = p)).catch(() => {});
 	});
 
+	const isExtra = $derived(EXTRA.has(view));
+	// Conciliação, resultado, fluxo e notas mostram o salão inteiro: só para quem vê tudo do financeiro.
+	const views = $derived<[View, string][]>([
+		['receber', 'A receber'], ['pagar', 'A pagar'], ['extrato', 'Extrato'],
+		...(session.can('finance', 'view_all') ? ([['conciliacao', 'Conciliação'], ['resultado', 'Resultado'], ['fluxo', 'Fluxo de caixa'], ['notas', 'Notas fiscais']] as [View, string][]) : [])
+	]);
 	const accounts = $derived<Account[]>(ov?.accounts ?? []);
 	const balance = $derived(accounts.filter((a) => a.active).reduce((s, a) => s + a.balance_cents, 0));
 	const total = $derived(list?.reduce((s, e) => s + (view === 'extrato' && e.direction === 'out' ? -e.net_cents : e.net_cents), 0) ?? 0);
@@ -229,14 +241,14 @@
 <Page title="Financeiro" subtitle={range ? `Período: ${range.label}` : ''}>
 	{#snippet actions()}
 		<span class="sp"></span>
-		<Seg label="Visão" bind:value={view} options={[['receber', 'A receber'], ['pagar', 'A pagar'], ['extrato', 'Extrato']]} />
-		{#if session.can('finance', 'create')}
+		<Seg label="Visão" bind:value={view} options={views} />
+		{#if session.can('finance', 'create') && !isExtra}
 			<button class="btn" onclick={openTransfer}><Icon name="repeat" />Transferir</button>
 			<button class="btn pri" onclick={openNew}><Icon name="plus" />Novo lançamento</button>
 		{/if}
 	{/snippet}
 	{#snippet hero()}
-		{#if range}
+		{#if range && view !== 'fluxo'}
 			<div class="row-flex" style="gap:4px">
 				<button class="btn icon" onclick={() => shift(-1)} aria-label="Mês anterior"><Icon name="l" /></button>
 				<span style="min-width:150px;text-align:center;font-weight:600">{range.label}</span>
@@ -245,7 +257,19 @@
 		{/if}
 	{/snippet}
 
-	{#if failed}
+	{#if isExtra}
+		{#if !range}
+			<div class="skeleton" style="height:300px"></div>
+		{:else if view === 'conciliacao'}
+			<ReconcileView from={range.from} to={range.to} />
+		{:else if view === 'resultado'}
+			<DreView from={range.from} to={range.to} label={range.label} />
+		{:else if view === 'fluxo'}
+			<FlowView />
+		{:else}
+			<InvoicesView from={range.from} to={range.to} label={range.label} />
+		{/if}
+	{:else if failed}
 		<Empty text="Não foi possível carregar o financeiro. Verifique a conexão.">
 			<button class="btn" onclick={load}><Icon name="refresh" />Tentar de novo</button>
 		</Empty>

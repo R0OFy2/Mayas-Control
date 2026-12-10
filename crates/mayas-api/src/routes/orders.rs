@@ -1727,6 +1727,7 @@ async fn bill_inner(ctx: &mut Ctx, id: Uuid, i: &BillInput) -> ApiResult<()> {
     if i.send_receipt {
         send_receipt_tx(ctx, id).await?;
     }
+    super::fiscal::auto_issue(ctx, id).await?;
     Ok(())
 }
 
@@ -2001,6 +2002,18 @@ pub async fn reopen(
         .ok_or(ApiError::NotFound)?;
     if status != "billed" {
         return Err(ApiError::rule("Só comanda faturada pode ser reaberta."));
+    }
+    let notes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM fiscal_documents WHERE order_id = $1 AND status IN ('processing', 'authorized')",
+    )
+    .bind(id)
+    .fetch_one(ctx.tx.conn())
+    .await
+    .map_err(mayas_db::DbError::from)?;
+    if notes > 0 {
+        return Err(ApiError::rule(
+            "Esta comanda tem nota fiscal emitida. Cancele a nota antes de reabrir.",
+        ));
     }
     let reason = i.reason.trim();
     if reason.is_empty() {

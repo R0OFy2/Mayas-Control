@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE fiscal_documents SET status = CASE WHEN $2 THEN 'rejected' ELSE status END, error = $3,\n                attempts = attempts + 1\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e97410bb6c041e0e4b163d8e21307b5a5ba6339d972ed18428eb52bf0820e42"
+}

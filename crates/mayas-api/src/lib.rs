@@ -18,6 +18,7 @@ pub mod jobs {
     pub use crate::routes::automations::{run, run_all};
     pub use crate::routes::booking::expire_all as expire_deposits;
     pub use crate::routes::finance::auto_settle_all;
+    pub use crate::routes::fiscal::retry_all as fiscal_retry_all;
     pub use crate::routes::gallery::rfm_all;
     pub use crate::routes::packages::{warn_expiring, warn_expiring_all};
     pub use crate::routes::stock_ops::{alerts as stock_alerts, alerts_all as stock_alerts_all};
@@ -96,6 +97,7 @@ pub struct AppState {
     pub messenger: Arc<dyn integrations::messaging::Messenger>,
     pub pix: Arc<dyn integrations::pix::PixProvider>,
     pub card: Arc<dyn integrations::card::CardProvider>,
+    pub fiscal: Arc<dyn integrations::fiscal::FiscalProvider>,
     pub billing: Arc<dyn integrations::billing::BillingGateway>,
     pub webhooks: Arc<dyn integrations::webhooks::WebhookSender>,
 }
@@ -110,6 +112,7 @@ impl AppState {
             messenger: Arc::new(integrations::messaging::SimulatedMessenger),
             pix: Arc::new(integrations::pix::SimulatedPix),
             card: Arc::new(integrations::card::SimulatedCard),
+            fiscal: Arc::new(integrations::fiscal::SimulatedFiscal),
             billing: Arc::new(integrations::billing::SimulatedBilling),
             webhooks: Arc::new(integrations::webhooks::HttpSender::new()),
             config: Arc::new(config),

@@ -566,3 +566,115 @@ pub async fn came_back(tx: &mut TenantTx, tz: &str, from: Date, to: Date) -> DbR
     .await?;
     Ok((r.novas, r.voltaram))
 }
+
+// ---- DRE gerencial e fluxo de caixa (FN-09) ----
+
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct DreLine {
+    pub category_id: Uuid,
+    pub name: String,
+    pub direction: String,
+    pub dre_group: String,
+    pub fixed: bool,
+    pub cents: i64,
+}
+
+/// Soma por categoria pela competência (lançamentos em aberto entram:
+/// é a visão gerencial do período).
+pub async fn dre_lines(tx: &mut TenantTx, from: Date, to: Date) -> DbResult<Vec<DreLine>> {
+    Ok(sqlx::query_as!(
+        DreLine,
+        r#"SELECT c.id AS category_id, c.name, c.direction, c.dre_group, c.fixed,
+                  sum(t.gross_cents)::bigint AS "cents!"
+           FROM transactions t JOIN finance_categories c ON c.id = t.category_id
+           WHERE t.status <> 'cancelled' AND t.competence_on BETWEEN $1 AND $2 AND t.direction = c.direction
+           GROUP BY c.id, c.name, c.direction, c.dre_group, c.fixed
+           ORDER BY c.direction, sum(t.gross_cents) DESC"#,
+        from,
+        to
+    )
+    .fetch_all(tx.conn())
+    .await?)
+}
+
+/// Taxas de cartão das receitas do período.
+pub async fn card_fees(tx: &mut TenantTx, from: Date, to: Date) -> DbResult<i64> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT coalesce(sum(t.fee_cents), 0)::bigint AS "n!"
+           FROM transactions t LEFT JOIN finance_categories c ON c.id = t.category_id
+           WHERE t.status <> 'cancelled' AND t.direction = 'in' AND t.competence_on BETWEEN $1 AND $2
+             AND coalesce(c.dre_group, 'revenue') IN ('revenue', 'other_in')"#,
+        from,
+        to
+    )
+    .fetch_one(tx.conn())
+    .await?)
+}
+
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct FlowDay {
+    #[serde(with = "crate::fmt::date")]
+    #[schema(value_type = String, format = Date)]
+    pub day: Date,
+    /// Recebido/pago (baixado) no dia.
+    pub in_cents: i64,
+    pub out_cents: i64,
+    /// Em aberto com vencimento no dia (previsto).
+    pub planned_in_cents: i64,
+    pub planned_out_cents: i64,
+}
+
+/// Movimento diário pelo líquido; transferências entre contas não contam.
+pub async fn cash_flow(tx: &mut TenantTx, from: Date, to: Date) -> DbResult<Vec<FlowDay>> {
+    Ok(sqlx::query_as!(
+        FlowDay,
+        r#"SELECT d::date AS "day!",
+                  coalesce(sum(t.net_cents) FILTER (WHERE t.status = 'settled' AND t.settled_on = d::date AND t.direction = 'in'), 0)::bigint AS "in_cents!",
+                  coalesce(sum(t.net_cents) FILTER (WHERE t.status = 'settled' AND t.settled_on = d::date AND t.direction = 'out'), 0)::bigint AS "out_cents!",
+                  coalesce(sum(t.net_cents) FILTER (WHERE t.status = 'open' AND t.due_on = d::date AND t.direction = 'in'), 0)::bigint AS "planned_in_cents!",
+                  coalesce(sum(t.net_cents) FILTER (WHERE t.status = 'open' AND t.due_on = d::date AND t.direction = 'out'), 0)::bigint AS "planned_out_cents!"
+           FROM generate_series($1::date, $2::date, interval '1 day') d
+           LEFT JOIN transactions t ON t.kind <> 'transfer' AND t.status <> 'cancelled'
+                AND ((t.status = 'settled' AND t.settled_on = d::date) OR (t.status = 'open' AND t.due_on = d::date))
+           GROUP BY d ORDER BY d"#,
+        from,
+        to
+    )
+    .fetch_all(tx.conn())
+    .await?)
+}
+
+/// Saldo das contas no fim do dia anterior a `day` (o que já foi baixado),
+/// e o que está vencido em aberto (entra na projeção como hoje).
+pub async fn balance_before(tx: &mut TenantTx, day: Date) -> DbResult<(i64, i64, i64)> {
+    let r = sqlx::query!(
+        r#"SELECT (coalesce((SELECT sum(opening_cents) FROM finance_accounts WHERE deleted_at IS NULL), 0)
+                 + coalesce((SELECT sum(CASE WHEN direction = 'in' THEN net_cents ELSE -net_cents END) FROM transactions
+                             WHERE status = 'settled' AND settled_on < $1), 0))::bigint AS "balance!",
+                  coalesce((SELECT sum(net_cents) FROM transactions WHERE status = 'open' AND due_on < $1 AND direction = 'in' AND kind <> 'transfer'), 0)::bigint AS "late_in!",
+                  coalesce((SELECT sum(net_cents) FROM transactions WHERE status = 'open' AND due_on < $1 AND direction = 'out' AND kind <> 'transfer'), 0)::bigint AS "late_out!""#,
+        day
+    )
+    .fetch_one(tx.conn())
+    .await?;
+    Ok((r.balance, r.late_in, r.late_out))
+}
+
+/// Custos apurados pela competência: comissões (sem gorjeta e sem
+/// estornadas) e custo dos itens das comandas faturadas no período
+/// (produtos vendidos e insumos dos serviços).
+pub async fn accrued_costs(tx: &mut TenantTx, from: Date, to: Date) -> DbResult<(i64, i64)> {
+    let r = sqlx::query!(
+        r#"SELECT
+             coalesce((SELECT sum(e.amount_cents) FROM commission_entries e
+                       WHERE e.kind <> 'tip' AND e.status <> 'reversed' AND e.competence_on BETWEEN $1 AND $2), 0)::bigint AS "commissions!",
+             coalesce((SELECT sum(i.cost_cents) FROM order_items i JOIN orders o ON o.id = i.order_id
+                       JOIN tenants t ON t.id = o.tenant_id
+                       WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE t.timezone)::date BETWEEN $1 AND $2), 0)::bigint AS "cogs!""#,
+        from,
+        to
+    )
+    .fetch_one(tx.conn())
+    .await?;
+    Ok((r.commissions, r.cogs))
+}

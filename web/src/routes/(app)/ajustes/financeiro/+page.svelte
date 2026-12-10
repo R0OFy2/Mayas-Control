@@ -2,7 +2,7 @@
 	// Configurações do financeiro (FN-02, FN-06, FN-07): contas, formas de
 	// pagamento com taxas e prazos, categorias, regras do caixa e chave Pix.
 	import { ApiError, del, get, post, put } from '#lib/api/client.ts';
-	import type { Account, FinCategory, FinSettings, PaymentMethod } from '#lib/api/types.ts';
+	import type { DreGroup, Account, FinCategory, FinSettings, PaymentMethod } from '#lib/api/types.ts';
 	import { session } from '#lib/stores/session.svelte.ts';
 	import { toasts } from '#lib/stores/toast.svelte.ts';
 	import { dialog } from '#lib/stores/dialog.svelte.ts';
@@ -33,17 +33,17 @@
 		cash: 'Dinheiro', pix: 'Pix', debit: 'Débito', credit: 'Crédito', voucher: 'Vale/voucher', transfer: 'Transferência', exchange: 'Permuta', other: 'Outra'
 	};
 
-	let insp = $state<'account' | 'method' | null>(null);
+	let insp = $state<'account' | 'method' | 'category' | null>(null);
 	const form = new FormState();
 
 	// ---- contas ----
-	let acc = $state({ id: '', name: '', kind: 'bank', opening_cents: 0, active: true });
+	let acc = $state({ id: '', name: '', kind: 'bank', opening_cents: 0, active: true, ledger_code: '' });
 	function editAccount(a?: Account) {
-		acc = a ? { id: a.id, name: a.name, kind: a.kind, opening_cents: a.opening_cents, active: a.active } : { id: '', name: '', kind: 'bank', opening_cents: 0, active: true };
+		acc = a ? { id: a.id, name: a.name, kind: a.kind, opening_cents: a.opening_cents, active: a.active, ledger_code: a.ledger_code ?? '' } : { id: '', name: '', kind: 'bank', opening_cents: 0, active: true, ledger_code: '' };
 		insp = 'account';
 	}
 	async function saveAccount() {
-		const body = { name: acc.name, kind: acc.kind, opening_cents: acc.opening_cents, active: acc.active };
+		const body = { name: acc.name, kind: acc.kind, opening_cents: acc.opening_cents, active: acc.active, ledger_code: acc.ledger_code.trim() };
 		const r = await form.run(() => (acc.id ? put<Account[]>(`/finance/accounts/${acc.id}`, body) : post<Account[]>('/finance/accounts', body)), 'Conta salva');
 		if (r) {
 			accounts = r;
@@ -117,6 +117,30 @@
 		}
 	}
 
+	// ---- plano de contas (FN-10/FN-11) ----
+	const GROUPS: Record<string, [DreGroup, string][]> = {
+		in: [['revenue', 'Receita de serviços e produtos'], ['other_in', 'Outras receitas'], ['none', 'Fora da DRE']],
+		out: [['deduction', 'Dedução da receita (impostos sobre venda)'], ['cost', 'Custo do que foi vendido'], ['expense', 'Despesa'], ['other_out', 'Outras saídas (juros, empréstimos)'], ['none', 'Fora da DRE']]
+	};
+	const GROUP_LABEL: Record<DreGroup, string> = {
+		revenue: 'Receita', other_in: 'Outras receitas', deduction: 'Dedução', cost: 'Custo', expense: 'Despesa', other_out: 'Outras saídas', none: 'Fora da DRE'
+	};
+	let cd = $state<{ c: FinCategory | null; dre_group: DreGroup; fixed: boolean; ledger_code: string }>({ c: null, dre_group: 'expense', fixed: false, ledger_code: '' });
+	function editPlan(c: FinCategory) {
+		cd = { c, dre_group: c.dre_group, fixed: c.fixed, ledger_code: c.ledger_code ?? '' };
+		insp = 'category';
+	}
+	async function savePlan() {
+		const c = cd.c;
+		if (!c) return;
+		const body = { direction: c.direction, name: c.name, parent_id: c.parent_id, active: c.active, dre_group: cd.dre_group, fixed: cd.dre_group === 'expense' && cd.fixed, ledger_code: cd.ledger_code.trim() };
+		const r = await form.run(() => put<FinCategory[]>(`/finance/categories/${c.id}`, body), 'Categoria salva');
+		if (r) {
+			categories = r;
+			insp = null;
+		}
+	}
+
 	// ---- regras ----
 	async function saveRules() {
 		if (!cfg) return;
@@ -163,6 +187,7 @@
 							<div class="li">
 								<input class="inp grow" style="border:0;background:transparent;padding-left:0" value={c.name} disabled={!canEdit} aria-label="Nome da categoria"
 									onchange={(e) => renameCategory(c, e.currentTarget.value)} />
+								<button class="btn ghost sm" onclick={() => editPlan(c)} disabled={!canEdit} title="Linha da DRE e código contábil">{GROUP_LABEL[c.dre_group]}{c.fixed ? ' fixa' : ''}{c.ledger_code ? ` · ${c.ledger_code}` : ''}</button>
 								{#if c.system_key}<span class="tag" title="Usada pelo sistema">Sistema</span>
 								{:else if canEdit}
 									<input type="checkbox" class="sw" checked={c.active} onchange={() => toggleCategory(c)} aria-label="Ativa" />
@@ -215,6 +240,7 @@
 				<select id="ac-k" class="inp" bind:value={acc.kind}>{#each Object.entries(KINDS) as [k, l] (k)}<option value={k}>{l}</option>{/each}</select>
 			</Field>
 			<Field label="Saldo inicial (R$)" id="ac-o" help="Saldo no dia em que começou a usar o sistema"><Money id="ac-o" bind:value={acc.opening_cents} /></Field>
+			<Field label="Código no plano de contas" id="ac-l" error={form.errors.ledger_code} help="Opcional. Vai na exportação para o contador."><input id="ac-l" class="inp" bind:value={acc.ledger_code} placeholder="Ex.: 1.1.1.02" /></Field>
 			<label class="sw-row"><span>Ativa</span><input type="checkbox" class="sw" bind:checked={acc.active} /></label>
 			<div class="row-flex">
 				<button class="btn pri" disabled={form.busy}>Salvar</button>
@@ -261,6 +287,22 @@
 			</Field>
 			<label class="sw-row"><span>Ativa</span><input type="checkbox" class="sw" bind:checked={m.active} /></label>
 			<div><button class="btn pri" disabled={form.busy}>Salvar</button></div>
+		</form>
+	{/if}
+</Inspector>
+
+<Inspector open={insp === 'category'} title={cd.c?.name ?? ''} subtitle="Resultado e contador" onclose={() => (insp = null)}>
+	{#if insp === 'category' && cd.c}
+		{@const c = cd.c}
+		<form class="stack" onsubmit={(e) => { e.preventDefault(); savePlan(); }}>
+			<Field label="Linha no resultado (DRE)" id="cp-g" error={form.errors.dre_group} help="Define onde o valor aparece no Resultado do Financeiro. Gorjetas, vales e transferências ficam fora.">
+				<select id="cp-g" class="inp" bind:value={cd.dre_group}>{#each GROUPS[c.direction] ?? [] as [k, l] (k)}<option value={k}>{l}</option>{/each}</select>
+			</Field>
+			{#if cd.dre_group === 'expense'}
+				<label class="sw-row"><span>Despesa fixa<small class="help" style="display:block">Aluguel, salários, sistemas: entram no ponto de equilíbrio. As variáveis acompanham o movimento.</small></span><input type="checkbox" class="sw" bind:checked={cd.fixed} /></label>
+			{/if}
+			<Field label="Código no plano de contas" id="cp-l" error={form.errors.ledger_code} help="Opcional. Peça ao seu contador; vai na exportação."><input id="cp-l" class="inp" bind:value={cd.ledger_code} placeholder="Ex.: 3.1.01" /></Field>
+			<div class="row-flex"><button class="btn pri" disabled={form.busy}>Salvar</button></div>
 		</form>
 	{/if}
 </Inspector>

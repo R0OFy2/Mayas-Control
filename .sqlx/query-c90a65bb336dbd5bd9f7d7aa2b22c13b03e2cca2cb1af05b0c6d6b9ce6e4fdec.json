@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.direction, c.name, c.parent_id, c.system_key, c.active, 0::bigint AS \"uses!\", c.version\n           FROM finance_categories c WHERE c.id = $1 AND c.deleted_at IS NULL",
+  "query": "SELECT c.id AS category_id, c.name, c.direction, c.dre_group, c.fixed,\n                  sum(t.gross_cents)::bigint AS \"cents!\"\n           FROM transactions t JOIN finance_categories c ON c.id = t.category_id\n           WHERE t.status <> 'cancelled' AND t.competence_on BETWEEN $1 AND $2 AND t.direction = c.direction\n           GROUP BY c.id, c.name, c.direction, c.dre_group, c.fixed\n           ORDER BY c.direction, sum(t.gross_cents) DESC",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "id",
+        "name": "category_id",
         "type_info": "Uuid",
         "origin": {
           "Table": {
@@ -16,17 +16,6 @@
       },
       {
         "ordinal": 1,
-        "name": "direction",
-        "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "finance_categories",
-            "name": "direction"
-          }
-        }
-      },
-      {
-        "ordinal": 2,
         "name": "name",
         "type_info": "Text",
         "origin": {
@@ -37,71 +26,59 @@
         }
       },
       {
-        "ordinal": 3,
-        "name": "parent_id",
-        "type_info": "Uuid",
+        "ordinal": 2,
+        "name": "direction",
+        "type_info": "Text",
         "origin": {
           "Table": {
             "table": "finance_categories",
-            "name": "parent_id"
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "dre_group",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_categories",
+            "name": "dre_group"
           }
         }
       },
       {
         "ordinal": 4,
-        "name": "system_key",
-        "type_info": "Text",
+        "name": "fixed",
+        "type_info": "Bool",
         "origin": {
           "Table": {
             "table": "finance_categories",
-            "name": "system_key"
+            "name": "fixed"
           }
         }
       },
       {
         "ordinal": 5,
-        "name": "active",
-        "type_info": "Bool",
-        "origin": {
-          "Table": {
-            "table": "finance_categories",
-            "name": "active"
-          }
-        }
-      },
-      {
-        "ordinal": 6,
-        "name": "uses!",
+        "name": "cents!",
         "type_info": "Int8",
         "origin": "Expression"
-      },
-      {
-        "ordinal": 7,
-        "name": "version",
-        "type_info": "Int8",
-        "origin": {
-          "Table": {
-            "table": "finance_categories",
-            "name": "version"
-          }
-        }
       }
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Date",
+        "Date"
       ]
     },
     "nullable": [
       false,
       false,
       false,
-      true,
-      true,
       false,
-      null,
-      false
+      false,
+      null
     ]
   },
-  "hash": "edb8fa8e5389d71ef6044c888736d9408e145afc6f37c7e0271af766728bd6de"
+  "hash": "c90a65bb336dbd5bd9f7d7aa2b22c13b03e2cca2cb1af05b0c6d6b9ce6e4fdec"
 }

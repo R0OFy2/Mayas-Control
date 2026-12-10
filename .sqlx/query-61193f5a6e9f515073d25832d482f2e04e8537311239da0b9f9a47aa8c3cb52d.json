@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT a.id, a.unit_id, a.name, a.kind, a.opening_cents, a.active,\n                  (a.opening_cents + coalesce((SELECT sum(CASE WHEN t.direction = 'in' THEN t.net_cents ELSE -t.net_cents END)\n                      FROM transactions t WHERE t.account_id = a.id AND t.status = 'settled'), 0))::bigint AS \"balance_cents!\",\n                  coalesce((SELECT sum(CASE WHEN t.direction = 'in' THEN t.net_cents ELSE -t.net_cents END)\n                      FROM transactions t WHERE t.account_id = a.id AND t.status = 'open'), 0)::bigint AS \"forecast_cents!\",\n                  a.version\n           FROM finance_accounts a WHERE a.deleted_at IS NULL ORDER BY a.kind <> 'cash', lower(a.name)",
+  "query": "SELECT a.id, a.unit_id, a.name, a.kind, a.opening_cents, a.active,\n                  (a.opening_cents + coalesce((SELECT sum(CASE WHEN t.direction = 'in' THEN t.net_cents ELSE -t.net_cents END)\n                      FROM transactions t WHERE t.account_id = a.id AND t.status = 'settled'), 0))::bigint AS \"balance_cents!\",\n                  coalesce((SELECT sum(CASE WHEN t.direction = 'in' THEN t.net_cents ELSE -t.net_cents END)\n                      FROM transactions t WHERE t.account_id = a.id AND t.status = 'open'), 0)::bigint AS \"forecast_cents!\",\n                  a.ledger_code, a.version\n           FROM finance_accounts a WHERE a.deleted_at IS NULL ORDER BY a.kind <> 'cash', lower(a.name)",
   "describe": {
     "columns": [
       {
@@ -83,6 +83,17 @@
       },
       {
         "ordinal": 8,
+        "name": "ledger_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "ledger_code"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
         "name": "version",
         "type_info": "Int8",
         "origin": {
@@ -105,8 +116,9 @@
       false,
       null,
       null,
+      false,
       false
     ]
   },
-  "hash": "19f59518365653ecce6d22e13cf6b59e4f19437ac31b6bd0126095343347455f"
+  "hash": "61193f5a6e9f515073d25832d482f2e04e8537311239da0b9f9a47aa8c3cb52d"
 }

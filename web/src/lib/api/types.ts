@@ -198,9 +198,13 @@ export type PublicReceipt = {
 // ---- Financeiro e caixa ----
 export type Account = {
 	id: string; unit_id: string | null; name: string; kind: 'cash' | 'bank' | 'acquirer' | 'other'; opening_cents: number; active: boolean;
-	balance_cents: number; forecast_cents: number; version: number;
+	balance_cents: number; forecast_cents: number; ledger_code: string; version: number;
 };
-export type FinCategory = { id: string; direction: 'in' | 'out'; name: string; parent_id: string | null; system_key: string | null; active: boolean; uses: number; version: number };
+export type DreGroup = 'revenue' | 'deduction' | 'cost' | 'expense' | 'other_in' | 'other_out' | 'none';
+export type FinCategory = {
+	id: string; direction: 'in' | 'out'; name: string; parent_id: string | null; system_key: string | null; active: boolean; uses: number;
+	dre_group: DreGroup; fixed: boolean; ledger_code: string; version: number;
+};
 export type Entry = {
 	id: string; kind: 'sale' | 'entry' | 'advance' | 'transfer' | 'supply' | 'bleed' | 'adjust'; direction: 'in' | 'out'; status: 'open' | 'settled' | 'cancelled';
 	description: string; category_id: string | null; category_name: string | null; account_id: string | null; account_name: string | null;
@@ -427,4 +431,60 @@ export type NfePreview = {
 	};
 	supplier_id: string | null; supplier_name: string | null; duplicate_purchase: number | null;
 	lines: (NfeItem & { product_id: string | null; matched_by: 'code' | 'barcode' | null; factor_milli: number })[];
+};
+
+// ---- Financeiro V1.5: conciliação, DRE, fluxo, contador e notas fiscais ----
+export type StatementImport = {
+	id: string; account_id: string; account_name: string; kind: 'bank' | 'acquirer'; format: 'ofx' | 'csv'; file_name: string;
+	first_on: string | null; last_on: string | null; lines: number; pending: number; matched: number; created_by_name: string | null; created_at: string;
+};
+export type StatementLine = {
+	id: string; import_id: string; account_id: string; kind: 'bank' | 'acquirer'; posted_on: string; amount_cents: number; description: string; reference: string;
+	gross_cents: number | null; fee_cents: number | null; brand: string; installment: number | null; installments: number | null;
+	status: 'pending' | 'matched' | 'ignored' | 'created'; transaction_id: string | null; expected_fee_cents: number | null;
+	tx_description: string | null; tx_direction: string | null; tx_gross_cents: number | null; tx_net_cents: number | null; tx_due_on: string | null;
+	tx_order_number: number | null; matched_by_name: string | null; version: number;
+};
+export type OpenItem = {
+	id: string; direction: 'in' | 'out'; status: string; description: string; gross_cents: number; fee_cents: number; net_cents: number;
+	installment: number; installments: number; due_on: string; settled_on: string | null; method_kind: string | null; method_name: string | null; order_number: number | null;
+};
+export type StatementDetail = { import: StatementImport; lines: StatementLine[]; open: OpenItem[] };
+export type ImportResult = { import: StatementImport; duplicates: number; matched: number };
+export type FeeDivergence = {
+	line_id: string; account_name: string; posted_on: string; brand: string; installment: number | null; installments: number | null; method_name: string | null;
+	gross_cents: number; fee_cents: number; expected_fee_cents: number; diff_cents: number; order_number: number | null; reference: string;
+};
+export type DivReport = { rows: FeeDivergence[]; diff_cents: number };
+export type Dre = {
+	revenue_cents: number; deductions_cents: number; net_revenue_cents: number; costs_cents: number; gross_profit_cents: number;
+	fixed_expenses_cents: number; variable_expenses_cents: number; operating_cents: number; other_in_cents: number; other_out_cents: number;
+	result_cents: number; contribution_bp: number | null; breakeven_cents: number | null; margin_bp: number | null;
+};
+export type DreLine = { category_id: string; name: string; direction: 'in' | 'out'; dre_group: DreGroup; fixed: boolean; cents: number };
+export type DreReport = {
+	from: string; to: string; dre: Dre; previous: Dre; previous_from: string; previous_to: string; card_fees_cents: number;
+	commissions_cents: number; cogs_cents: number; lines: DreLine[];
+};
+export type FlowPoint = { day: string; in_cents: number; out_cents: number; planned_in_cents: number; planned_out_cents: number; balance_cents: number; projected: boolean };
+export type CashFlowReport = {
+	from: string; to: string; today: string; opening_cents: number; late_in_cents: number; late_out_cents: number; closing_cents: number;
+	lowest_cents: number; lowest_on: string; days: FlowPoint[];
+};
+export type AccountingRow = {
+	id: string; settled_on: string; competence_on: string; direction: 'in' | 'out'; kind: string; description: string; document: string; counterparty: string;
+	gross_cents: number; fee_cents: number; net_cents: number; account_name: string | null; account_code: string | null; category_name: string | null;
+	category_code: string | null; method_name: string | null; order_number: number | null;
+};
+export type LedgerExport = { rows: AccountingRow[]; missing_codes: string[] };
+export type FiscalSettings = {
+	cnpj: string; im: string; ie: string; regime: 'simples' | 'mei' | 'presumido' | 'real'; iss_bp: number; service_code: string; city_code: string;
+	nfse_series: string; nfce_series: string; csc_id: string; csc: string; auto_issue: boolean; environment: 'homologation' | 'production';
+};
+export type FiscalView = { settings: FiscalSettings; has_csc: boolean; missing_nfse: string[]; missing_nfce: string[]; provider: string; simulated: boolean };
+export type FiscalDoc = {
+	id: string; kind: 'nfse' | 'nfce' | 'nfe'; order_id: string | null; order_number: number | null; series: string; number: number | null;
+	status: 'processing' | 'authorized' | 'rejected' | 'cancelled'; amount_cents: number; tax_cents: number; payload: Record<string, unknown>;
+	access_key: string | null; protocol: string | null; verify_code: string | null; error: string | null; cancel_reason: string | null;
+	reissue_of: string | null; environment: string; attempts: number; created_by_name: string | null; issued_at: string | null; cancelled_at: string | null; created_at: string;
 };
