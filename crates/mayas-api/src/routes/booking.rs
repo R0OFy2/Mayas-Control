@@ -45,7 +45,7 @@ async fn open(state: &AppState, slug: &str) -> ApiResult<TenantTx> {
 }
 
 /// Forma Pix ativa e chave cadastrada.
-async fn pix_method(tx: &mut TenantTx) -> ApiResult<Option<(Uuid, String)>> {
+pub(crate) async fn pix_method(tx: &mut TenantTx) -> ApiResult<Option<(Uuid, String)>> {
     let Some(key) = finance_repo::pix_key(tx).await? else {
         return Ok(None);
     };
@@ -57,7 +57,9 @@ async fn pix_method(tx: &mut TenantTx) -> ApiResult<Option<(Uuid, String)>> {
 }
 
 /// Forma de cartão de crédito ativa (para lançar o sinal pago no cartão).
-async fn card_method(tx: &mut TenantTx) -> ApiResult<Option<finance_repo::PaymentMethod>> {
+pub(crate) async fn card_method(
+    tx: &mut TenantTx,
+) -> ApiResult<Option<finance_repo::PaymentMethod>> {
     Ok(finance_repo::payment_methods(tx, true)
         .await?
         .into_iter()
@@ -156,7 +158,11 @@ async fn pro_services(tx: &mut TenantTx, services: &[PublicService]) -> ApiResul
     Ok(out)
 }
 
-async fn options(state: &AppState, tx: &mut TenantTx, b: &BookingSettings) -> ApiResult<Vec<Pay>> {
+pub(crate) async fn options(
+    state: &AppState,
+    tx: &mut TenantTx,
+    b: &BookingSettings,
+) -> ApiResult<Vec<Pay>> {
     let pix = pix_method(tx).await?.is_some();
     let card = card_method(tx).await?.is_some() && (state.card.simulated() || b.pay_card);
     Ok(dom::options(b, pix, card))
@@ -417,7 +423,37 @@ pub async fn book(
         ));
     };
     // Cliente pelo celular.
-    let client = match repo::client_by_phone(&mut tx, &phone).await? {
+    let found = repo::client_by_phone(&mut tx, &phone).await?;
+    // Previsão de falta (AG-15): cliente com histórico de faltas paga sinal.
+    let mut b = b;
+    if let Some((id, false)) = found
+        && let Some(bp) = {
+            let (today, now_min) = agenda_repo::local_now(&mut tx, &tz).await?;
+            let lead = (i.date - today).whole_hours() + (i.start_min - i64::from(now_min)) / 60;
+            crate::routes::noshow::online_requirement(&mut tx, id, lead).await?
+        }
+        && opts.iter().any(|p| matches!(p, Pay::Pix | Pay::Card))
+    {
+        if i.pay == Pay::Local {
+            let total: i64 = pro.parts.iter().map(|x| x.price_cents).sum();
+            let how = if opts.contains(&Pay::Pix) && opts.contains(&Pay::Card) {
+                "por Pix ou cartão"
+            } else if opts.contains(&Pay::Pix) {
+                "por Pix"
+            } else {
+                "no cartão"
+            };
+            return Err(ApiError::invalid(
+                "deposit_required",
+                format!(
+                    "Para reservar este horário, o salão pede um sinal de {} {how}. Ele vira crédito para usar no dia.",
+                    brl(dom::deposit_cents(total, bp))
+                ),
+            ));
+        }
+        b.deposit_bp = b.deposit_bp.max(bp);
+    }
+    let client = match found {
         Some((_, true)) => {
             return Err(ApiError::rule(
                 "Não foi possível reservar online. Fale com o salão.",
@@ -590,7 +626,7 @@ async fn catalog_names(tx: &mut TenantTx, ids: &[Uuid]) -> ApiResult<String> {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn create_deposit(
+pub(crate) async fn create_deposit(
     state: &AppState,
     tx: &mut TenantTx,
     appt: Uuid,
@@ -622,6 +658,7 @@ async fn create_deposit(
                     key: &key,
                     merchant: &salon,
                     city: city.as_deref().unwrap_or("BRASIL"),
+                    expires_in_secs: i64::from(b.hold_min) * 60,
                 })
                 .await
                 .map_err(|e| ApiError::rule(format!("O banco não gerou o Pix: {e}")))?;
@@ -936,7 +973,11 @@ pub async fn expire_all(pool: &PgPool, domain: &str) -> Result<u64, DbError> {
 pub async fn expire(tx: &mut TenantTx, domain: &str) -> Result<u64, DbError> {
     let mut n = 0;
     let tz = agenda_repo::timezone(tx).await?;
-    for appt in repo::expire_due(tx).await? {
+    for (appt, release) in repo::expire_due(tx).await? {
+        if !release {
+            crate::routes::noshow::notify_expired(tx, appt).await?;
+            continue;
+        }
         let Some(a) = agenda_repo::appointment(tx, appt).await? else {
             continue;
         };

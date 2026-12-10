@@ -131,7 +131,16 @@ export type AgendaItem = {
 };
 export type AgendaBlock = { id: string; professional_id: string | null; day: string; start_min: number; end_min: number; reason: string; recurrence_id: string | null };
 export type AgendaPro = { id: string; display_name: string; color: string; agenda_group: string | null; days: { day: string; shifts: Interval[]; occupancy_bp: number }[] };
-export type AgendaView = { items: AgendaItem[]; blocks: AgendaBlock[]; professionals: AgendaPro[]; settings: AgendaSettings; today: string; now_min: number };
+export type AgendaView = { items: AgendaItem[]; blocks: AgendaBlock[]; professionals: AgendaPro[]; settings: AgendaSettings; today: string; now_min: number; risk: RiskMark[] };
+export type RiskBand = 'low' | 'medium' | 'high';
+export type RiskMark = { appointment_id: string; bp: number; band: RiskBand };
+export type NoShowSettings = { enabled: boolean; threshold_bp: number; deposit_bp: number; min_visits: number; auto_request: boolean };
+export type NoShowView = { settings: NoShowSettings; salon_bp: number; salon_total: number; pix_ready: boolean; card_ready: boolean };
+export type Deposit = { id: string; method: 'pix' | 'card'; amount_cents: number; status: 'pending' | 'paid' | 'expired'; expires_at: string; paid_at: string | null };
+export type AppointmentRisk = {
+	enabled: boolean; bp: number; band: RiskBand; reasons: string[]; history: { attended: number; no_show: number; late_cancel: number };
+	requires_deposit: boolean; deposit_cents: number; deposit: Deposit | null; pix_ready: boolean; card_ready: boolean;
+};
 export type Appointment = {
 	id: string; client_id: string | null; status: ApptStatus; origin: string; notes: string; recurrence_id: string | null; order_id: string | null;
 	cancel_reason: string | null; reschedule_requested_at: string | null; created_by: string | null; created_by_name: string | null; created_at: string; version: number;

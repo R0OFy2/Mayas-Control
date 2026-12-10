@@ -16,6 +16,7 @@
 	import BlockForm from '#lib/agenda/BlockForm.svelte';
 	import WaitPanel from '#lib/agenda/WaitPanel.svelte';
 	import SettingsForm from '#lib/agenda/SettingsForm.svelte';
+	import NoShowForm from '#lib/agenda/NoShowForm.svelte';
 	import ReceptionPanel from '#lib/agenda/ReceptionPanel.svelte';
 	import {
 		STATUS, addDays, addMonths, isClosed, isOff, lanes, longDay, monthName, monthStart, parseDay, shortDay, statusColor, weekStart
@@ -104,6 +105,8 @@
 	});
 
 	const settings = $derived(data?.settings);
+	// Previsão de falta (AG-15): risco médio/alto por agendamento.
+	const riskOf = $derived(new Map((data?.risk ?? []).map((r) => [r.appointment_id, r])));
 	const D0 = $derived(settings?.day_start_min ?? 480);
 	const D1 = $derived(settings?.day_end_min ?? 1260);
 	const groups = $derived([...new Set((data?.professionals ?? []).map((p) => p.agenda_group).filter(Boolean))] as string[]);
@@ -184,14 +187,14 @@
 		};
 		show('form');
 	}
-	function saved(d: AppointmentDetail, ids: string[]) {
+	function saved(d: AppointmentDetail, ids: string[], deposit?: number | null) {
 		const first = d.items[0];
 		const name = first?.client_name?.split(' ')[0] ?? 'Sem cliente';
 		const editing = !!draft?.id;
 		toasts.show(
 			editing
 				? `${name}: agendamento atualizado`
-				: `Agendado: ${name}, ${first ? hm(first.start_min) : ''} com ${pro(first?.professional_id ?? null)?.display_name ?? ''}${ids.length > 1 ? ` (+${ids.length - 1} repetições)` : ''}`,
+				: `Agendado: ${name}, ${first ? hm(first.start_min) : ''} com ${pro(first?.professional_id ?? null)?.display_name ?? ''}${ids.length > 1 ? ` (+${ids.length - 1} repetições)` : ''}${deposit ? `. Risco de falta alto: sinal de ${brl(deposit)} pedido pelo WhatsApp` : ''}`,
 			editing || !session.can('agenda', 'delete')
 				? undefined
 				: async () => {
@@ -324,7 +327,7 @@
 	const weekDays = $derived(range && view === 'week' ? Array.from({ length: 7 }, (_, k) => addDays(range.from, k)) : []);
 	const monthDays = $derived(range && view === 'month' ? Array.from({ length: 42 }, (_, k) => addDays(range.from, k)) : []);
 	const occ = (p: AgendaPro, day: string) => Math.round((p.days.find((d) => d.day === day)?.occupancy_bp ?? 0) / 100);
-	const label = (i: AgendaItem) => `${i.client_name ?? 'Sem cliente'}, ${i.service_name}, ${hm(i.start_min)} às ${hm(i.start_min + i.duration_min)}, ${STATUS[i.status].label}`;
+	const label = (i: AgendaItem) => `${i.client_name ?? 'Sem cliente'}, ${i.service_name}, ${hm(i.start_min)} às ${hm(i.start_min + i.duration_min)}, ${STATUS[i.status].label}${riskOf.get(i.appointment_id)?.band === 'high' ? ', risco de falta alto' : ''}`;
 	const isToday = $derived(!!data && date === data.today);
 
 	let scrolled = false;
@@ -459,7 +462,7 @@
 										onclick={() => { selected = b.appointment_id; show('appt'); }}
 									>
 										<span class="t">{hm(b.start_min)} – {hm(b.start_min + b.duration_min)}</span>
-										<span class="n">{b.client_name ?? 'Sem cliente'}</span>
+										<span class="n">{#if riskOf.get(b.appointment_id)?.band === 'high'}<span class="rk" title="Risco de falta alto ({Math.round((riskOf.get(b.appointment_id)?.bp ?? 0) / 100)}%)"><Icon name="alert" /></span>{/if}{b.client_name ?? 'Sem cliente'}</span>
 										<span class="s">{b.service_name} · {b.professional_name}</span>
 									</button>
 								{/each}
@@ -516,7 +519,7 @@
 										onclick={() => selectItem(i)}
 									>
 										<span class="t">{hm(i.start_min)} – {hm(i.start_min + i.duration_min)}{i.fit_in ? ' · encaixe' : ''}</span>
-										<span class="n">{i.client_name ?? 'Sem cliente'}</span>
+										<span class="n">{#if riskOf.get(i.appointment_id)?.band === 'high'}<span class="rk" title="Risco de falta alto ({Math.round((riskOf.get(i.appointment_id)?.bp ?? 0) / 100)}%)"><Icon name="alert" /></span>{/if}{i.client_name ?? 'Sem cliente'}</span>
 										<span class="s">{i.service_name}</span>
 										{#if i.duration_min >= 60 && (ln.get(i)?.of ?? 1) < 3}
 											<span class="tag"><i style="background:{statusColor(i.status, settings?.status_colors)}"></i>{STATUS[i.status].label}</span>
@@ -576,7 +579,7 @@
 										onclick={() => selectItem(i)}
 									>
 										<span class="t">{hm(i.start_min)}{proF === 'all' ? ` · ${pro(i.professional_id)?.display_name.split(' ')[0] ?? ''}` : ''}</span>
-										<span class="n">{i.client_name ?? 'Sem cliente'}</span>
+										<span class="n">{#if riskOf.get(i.appointment_id)?.band === 'high'}<span class="rk" title="Risco de falta alto ({Math.round((riskOf.get(i.appointment_id)?.bp ?? 0) / 100)}%)"><Icon name="alert" /></span>{/if}{i.client_name ?? 'Sem cliente'}</span>
 										<span class="s">{i.service_name}</span>
 									</button>
 								{/each}
@@ -631,6 +634,8 @@
 		<WaitPanel {services} pros={data?.professionals ?? []} today={data?.today ?? date} />
 	{:else if mode === 'settings' && settings}
 		<SettingsForm value={settings} onsaved={() => { closeInsp(); load(); }} />
+		<hr class="sep" />
+		<NoShowForm />
 	{:else if mode === 'reception'}
 		<ReceptionPanel />
 	{/if}

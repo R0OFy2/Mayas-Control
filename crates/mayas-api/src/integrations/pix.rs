@@ -18,6 +18,8 @@ pub struct ChargeRequest<'a> {
     pub key: &'a str,
     pub merchant: &'a str,
     pub city: &'a str,
+    /// Validade pedida para a cobrança (o provedor pode encurtar).
+    pub expires_in_secs: i64,
 }
 
 pub struct ChargeCreated {
@@ -54,7 +56,7 @@ impl PixProvider for SimulatedPix {
                     req.city,
                     req.txid,
                 ),
-                expires_in_secs: 15 * 60,
+                expires_in_secs: req.expires_in_secs,
             })
         })
     }

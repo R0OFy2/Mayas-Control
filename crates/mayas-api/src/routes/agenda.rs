@@ -292,6 +292,8 @@ pub struct AgendaView {
     #[schema(value_type = String, format = Date)]
     pub today: Date,
     pub now_min: i32,
+    /// Previsão de falta (AG-15): agendamentos em aberto com risco médio ou alto.
+    pub risk: Vec<crate::routes::noshow::RiskMark>,
 }
 
 /// Grade da agenda entre duas datas (dia, semana ou mês), já no fuso do salão.
@@ -371,7 +373,9 @@ pub async fn view(mut ctx: Ctx, Query(q): Query<AgendaQuery>) -> ApiResult<Json<
         });
     }
     let settings = repo::settings(&mut ctx.tx).await?;
+    let risk = crate::routes::noshow::marks(&mut ctx.tx, &items).await?;
     Ok(Json(AgendaView {
+        risk,
         items,
         blocks,
         professionals: out,
@@ -687,11 +691,14 @@ pub struct Created {
     /// Agendamentos criados (mais de um com recorrência).
     pub ids: Vec<Uuid>,
     pub appointment: AppointmentDetail,
+    /// Sinal cobrado automaticamente pelo risco de falta (centavos).
+    pub deposit_requested_cents: Option<i64>,
 }
 
 #[utoipa::path(post, path = "/api/agenda/appointments", tag = "agenda", request_body = AppointmentInput,
     responses((status = 201, body = Created), (status = 409, description = "Horário ocupado (error = clash)")))]
 pub async fn create(
+    axum::extract::State(state): axum::extract::State<crate::AppState>,
     mut ctx: Ctx,
     Json(i): Json<AppointmentInput>,
 ) -> ApiResult<(StatusCode, Json<Created>)> {
@@ -756,9 +763,23 @@ pub async fn create(
         ids.push(id);
     }
     mayas_db::repo::tenants::complete_onboarding_step(&mut ctx.tx, "first_appointment").await?;
+    // Previsão de falta: cobra o sinal sozinho se o salão pediu (AG-15).
+    let deposit_requested_cents = match i.client_id {
+        Some(c) if recurrence_id.is_none() => {
+            crate::routes::noshow::auto_request(&state, &mut ctx.tx, ids[0], c, by).await?
+        }
+        _ => None,
+    };
     let appointment = detail(&mut ctx, &tz, ids[0]).await?;
     ctx.commit().await?;
-    Ok((StatusCode::CREATED, Json(Created { ids, appointment })))
+    Ok((
+        StatusCode::CREATED,
+        Json(Created {
+            ids,
+            appointment,
+            deposit_requested_cents,
+        }),
+    ))
 }
 
 #[derive(Debug, Deserialize, ToSchema)]

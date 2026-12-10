@@ -1364,6 +1364,7 @@ pub async fn create_pix(
             key: &key,
             merchant: &salon,
             city: city.as_deref().unwrap_or("BRASIL"),
+            expires_in_secs: 15 * 60,
         })
         .await
         .map_err(|e| ApiError::rule(format!("O banco não gerou o Pix: {e}")))?;

@@ -19,6 +19,7 @@ pub mod health;
 pub mod inbox;
 pub mod integrations;
 pub mod me;
+pub mod noshow;
 pub mod orders;
 pub mod packages;
 pub mod partners;
@@ -215,6 +216,18 @@ pub fn router() -> Router<AppState> {
         .route(
             "/agenda/settings",
             get(agenda::get_settings).put(agenda::put_settings),
+        )
+        .route(
+            "/agenda/noshow",
+            get(noshow::get_settings).put(noshow::put_settings),
+        )
+        .route(
+            "/agenda/appointments/{id}/risk",
+            get(noshow::appointment_risk),
+        )
+        .route(
+            "/agenda/appointments/{id}/deposit",
+            post(noshow::post_deposit),
         )
         .route("/agenda/appointments", post(agenda::create))
         .route(

@@ -126,6 +126,8 @@ main{position:relative;overflow:auto;transition:margin-right var(--t-in) var(--s
 .ev.sel{box-shadow:0 0 0 2px var(--accent)}
 .ev.drag{cursor:grabbing;z-index:5;box-shadow:var(--shadow),0 0 0 2px var(--accent);opacity:.95;transition:none}
 .ev .t{font-size:11px;font-weight:500;color:var(--text2);font-variant-numeric:tabular-nums}
+.ev .rk{display:inline-flex;vertical-align:-2px;margin-right:4px;color:var(--danger)}
+.ev .rk svg{width:13px;height:13px}
 .ev .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ev .s{color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .ev .tag{margin-top:3px;background:var(--surface)}
@@ -428,3 +430,4 @@ button.kpi[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
 .nps-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--text2, #6e6e73);margin-top:6px}
 .btn.sm{min-height:28px;height:28px;padding:0 10px;font-size:13px;border-radius:8px}
 .li.hl{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+hr.sep{border:0;border-top:1px solid var(--sep);margin:20px 0 12px}

@@ -11,6 +11,7 @@
 	import type { OrderDetail } from '#lib/api/types.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Seg from '#lib/ui/Seg.svelte';
+	import RiskCard from './RiskCard.svelte';
 	import { ORIGIN, SETTABLE, STATUS, ddmm, isClosed, isOff, statusColor } from './status.ts';
 
 	let {
@@ -149,6 +150,12 @@
 			}
 			case 'appointment.reschedule_requested':
 				return 'A cliente pediu para remarcar pelo link do lembrete';
+			case 'appointment.deposit_requested':
+				return `Pediu sinal de ${brl(Number((a as { amount_cents?: number }).amount_cents ?? 0))}${(a as { reason?: string }).reason === 'risk' ? ' (automático, risco de falta)' : ''}`;
+			case 'appointment.deposit_expired':
+				return 'O sinal venceu sem pagamento';
+			case 'appointment.deposit_paid':
+				return 'Sinal pago';
 			case 'appointment.deleted':
 				return 'Excluiu o agendamento';
 			default:
@@ -216,6 +223,7 @@
 					<div class="li"><div class="grow"><b>Total</b></div><b class="v money">{brl(d.total_cents)}</b></div>
 				</div>
 			</div>
+			{#if d.client_id && !isClosed(d.status)}<RiskCard {id} onchanged={() => { onchanged(); load(); }} />{/if}
 			<div class="list card">
 				<div class="li"><div class="grow">Origem</div><span class="v">{ORIGIN[d.origin] ?? d.origin}</span></div>
 				<div class="li"><div class="grow">Criado por</div><span class="v">{d.created_by_name ?? (d.origin === 'waitlist' || d.origin === 'online' ? 'Cliente' : '—')}</span></div>

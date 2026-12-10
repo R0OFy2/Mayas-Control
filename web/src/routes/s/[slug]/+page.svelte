@@ -135,6 +135,8 @@
 			slots = [];
 		}
 	}
+	let depositRequired = $state(false);
+	const payOptions = $derived(s ? s.booking.options.filter((o) => !depositRequired || o !== 'local') : []);
 	async function confirm() {
 		if (start === null || !pay) return;
 		busy = true;
@@ -158,6 +160,11 @@
 		} catch (x) {
 			err = x instanceof ApiError ? x.message : 'Não foi possível reservar. Tente de novo.';
 			errField = x instanceof ApiError ? (x.field ?? '') : '';
+			// Previsão de falta: o salão pede sinal para este horário.
+			if (errField === 'deposit_required' && s) {
+				depositRequired = true;
+				pay = s.booking.options.find((o) => o !== 'local') ?? '';
+			}
 			if (x instanceof ApiError && x.status === 409) {
 				start = null;
 				fetchSlots();
@@ -273,8 +280,9 @@
 						<div class="field"><label for="b-notes">Observação (opcional)</label><textarea id="b-notes" class="inp" rows="2" maxlength="500" bind:value={f.notes}></textarea></div>
 						{#if s.booking.options.length > 1 || s.booking.deposit_bp > 0}
 							<fieldset class="sp-pay">
-								<legend>{s.booking.deposit_bp > 0 ? `Como pagar o sinal de ${brl(deposit)}` : 'Como prefere pagar'}</legend>
-								{#each s.booking.options as o (o)}
+								<legend>{s.booking.deposit_bp > 0 ? `Como pagar o sinal de ${brl(deposit)}` : depositRequired ? 'Como pagar o sinal' : 'Como prefere pagar'}</legend>
+								{#if errField === 'deposit_required'}<div class="banner warn" role="alert" style="border-radius:10px;margin-bottom:8px">{err}</div>{/if}
+								{#each payOptions as o (o)}
 									<label class="sp-radio"><input type="radio" name="pay" value={o} bind:group={pay} /> {PAY_LABEL[o]}</label>
 								{/each}
 								{#if errField === 'pay'}<span class="err" role="alert">{err}</span>{/if}
@@ -283,8 +291,8 @@
 						<label class="sp-check"><input type="checkbox" bind:checked={f.marketing_opt_in} /> Quero receber novidades e promoções do salão pelo WhatsApp.</label>
 						<label class="sp-check"><input type="checkbox" bind:checked={f.accept_terms} required /> Li e aceito a política de privacidade e posso cancelar pelo link até {s.booking.cancel_hours} horas antes.</label>
 						{#if s.booking.deposit_bp > 0}<p class="sec" style="font-size:13px;margin:0">O sinal vira crédito para usar no dia. Se você cancelar no prazo, o crédito continua seu.</p>{/if}
-						{#if err && !['name', 'phone', 'email', 'pay'].includes(errField)}<div class="banner err" role="alert">{err}</div>{/if}
-						<button class="btn pri lg" disabled={busy || !f.accept_terms}>{busy ? 'Reservando…' : s.booking.deposit_bp > 0 ? 'Reservar e pagar o sinal' : 'Confirmar reserva'}</button>
+						{#if err && !['name', 'phone', 'email', 'pay', 'deposit_required'].includes(errField)}<div class="banner err" role="alert">{err}</div>{/if}
+						<button class="btn pri lg" disabled={busy || !f.accept_terms}>{busy ? 'Reservando…' : s.booking.deposit_bp > 0 || depositRequired ? 'Reservar e pagar o sinal' : 'Confirmar reserva'}</button>
 					</form>
 				{/if}
 				{#if step !== 'details'}

@@ -218,14 +218,19 @@ pub async fn mark_deposit_paid(
     Ok(n == 1)
 }
 
-/// Sinais vencidos sem pagamento: marca e devolve os agendamentos.
-pub async fn expire_due(tx: &mut TenantTx) -> DbResult<Vec<Uuid>> {
-    Ok(sqlx::query_scalar!(
+/// Sinais vencidos sem pagamento: marca e devolve os agendamentos, com
+/// `true` quando o horário deve ser liberado (reserva online) e `false`
+/// quando o sinal foi pedido depois de marcar (a equipe decide).
+pub async fn expire_due(tx: &mut TenantTx) -> DbResult<Vec<(Uuid, bool)>> {
+    Ok(sqlx::query!(
         "UPDATE online_deposits SET status = 'expired'
-         WHERE status = 'pending' AND expires_at < now() RETURNING appointment_id"
+         WHERE status = 'pending' AND expires_at < now() RETURNING appointment_id, release_on_expiry"
     )
     .fetch_all(tx.conn())
-    .await?)
+    .await?
+    .into_iter()
+    .map(|r| (r.appointment_id, r.release_on_expiry))
+    .collect())
 }
 
 /// Fotos do salão (arquivos com dono `salon`).

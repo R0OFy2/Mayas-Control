@@ -26,6 +26,7 @@ pub mod integration;
 pub mod metrics;
 pub mod money;
 pub mod nfe;
+pub mod noshow;
 pub mod ops;
 pub mod package;
 pub mod partnership;

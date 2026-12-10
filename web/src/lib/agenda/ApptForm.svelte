@@ -32,7 +32,7 @@
 		draft: Draft;
 		services: Service[];
 		pros: AgendaPro[];
-		onsaved: (d: AppointmentDetail, ids: string[]) => void;
+		onsaved: (d: AppointmentDetail, ids: string[], deposit?: number | null) => void;
 		formId?: string;
 	} = $props();
 
@@ -134,8 +134,8 @@
 				onsaved(d, [d.id]);
 			} else {
 				const b = body(fit);
-				const r = await post<{ ids: string[]; appointment: AppointmentDetail }>('/agenda/appointments', b);
-				onsaved(r.appointment, r.ids);
+				const r = await post<{ ids: string[]; appointment: AppointmentDetail; deposit_requested_cents: number | null }>('/agenda/appointments', b);
+				onsaved(r.appointment, r.ids, r.deposit_requested_cents);
 			}
 		} catch (e) {
 			if (e instanceof ApiError && e.code === 'clash') clash = e.message;

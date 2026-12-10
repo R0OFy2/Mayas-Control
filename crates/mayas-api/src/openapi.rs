@@ -5,8 +5,8 @@ use utoipa::OpenApi;
 use crate::routes::{
     agenda, audit, auth, automations, booking, cash, cashback, catalog, clients, commissions,
     finance, finance_reports, fiscal, forms, gallery, goals, health, inbox, integrations, me,
-    orders, packages, partners, promotions, reception, reconcile, reports, reports_v15, reviews,
-    settings, status, stock, stock_ops, subscription, support, team,
+    noshow, orders, packages, partners, promotions, reception, reconcile, reports, reports_v15,
+    reviews, settings, status, stock, stock_ops, subscription, support, team,
 };
 
 #[derive(OpenApi)]
@@ -109,6 +109,10 @@ use crate::routes::{
         clients::import,
         agenda::view,
         agenda::get_settings,
+        noshow::get_settings,
+        noshow::put_settings,
+        noshow::appointment_risk,
+        noshow::post_deposit,
         agenda::put_settings,
         agenda::create,
         agenda::get,
