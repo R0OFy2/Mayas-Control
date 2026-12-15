@@ -1,0 +1,157 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.number, c.unit_id, un.name AS unit_name, c.status, c.notes,\n                  su.full_name AS \"started_by_name?\", cu.full_name AS \"closed_by_name?\", c.closed_at,\n                  (SELECT count(*) FROM inventory_count_items i WHERE i.count_id = c.id) AS \"counted!\",\n                  (SELECT count(*) FROM inventory_count_items i WHERE i.count_id = c.id AND i.counted_milli <> i.expected_milli) AS \"differences!\",\n                  COALESCE((SELECT sum((i.counted_milli - i.expected_milli) * p.cost_cents / p.content_milli)\n                            FROM inventory_count_items i JOIN products p ON p.id = i.product_id\n                            WHERE i.count_id = c.id), 0)::bigint AS \"difference_cents!\",\n                  c.created_at\n           FROM inventory_counts c\n           JOIN units un ON un.id = c.unit_id\n           LEFT JOIN users su ON su.id = c.started_by\n           LEFT JOIN users cu ON cu.id = c.closed_by\n           WHERE ($1::uuid IS NULL OR c.id = $1)\n           ORDER BY c.created_at DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "unit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "unit_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "started_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "closed_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "counted!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "differences!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "difference_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "inventory_counts",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "b8c6f4afaf0f8b2c3c11ba947e10cc93eef0993cae42e793474e22b63fd0f00e"
+}

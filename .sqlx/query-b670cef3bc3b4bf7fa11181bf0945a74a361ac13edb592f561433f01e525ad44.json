@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT business_type FROM tenants WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "business_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "business_type"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b670cef3bc3b4bf7fa11181bf0945a74a361ac13edb592f561433f01e525ad44"
+}

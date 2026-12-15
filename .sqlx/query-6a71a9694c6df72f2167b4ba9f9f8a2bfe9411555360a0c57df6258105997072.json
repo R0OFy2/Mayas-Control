@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE clients SET referral_code = $2\n            WHERE id = $1 AND referral_code IS NULL\n              AND NOT EXISTS (SELECT 1 FROM clients x WHERE x.referral_code = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a71a9694c6df72f2167b4ba9f9f8a2bfe9411555360a0c57df6258105997072"
+}

@@ -1,0 +1,30 @@
+[package]
+name = "mayas-devices"
+description = "Agente local do App Recepção: impressora térmica (ESC/POS), gaveta e maquininha."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mayas-agente"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+http-body-util = "0.1"
+
+[lints]
+workspace = true

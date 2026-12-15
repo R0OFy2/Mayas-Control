@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT trial_ends_at FROM tenants",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "trial_ends_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "trial_ends_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "5fa09a453f63d0930594b706467014a9649e2714ba9e292c0c1fa587403cdef4"
+}

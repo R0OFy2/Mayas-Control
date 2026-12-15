@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET quick_replies_seeded = true\n         WHERE id = current_setting('app.tenant_id', true)::uuid AND NOT quick_replies_seeded",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "019dd954d082e2d078fa94b488a8c839a429b2768961072956b96f869f79cab9"
+}

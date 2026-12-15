@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT professional_id FROM commission_entries WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_entries",
+            "name": "professional_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0468bf98da4201e9a14c02d34658f7c08097f3093c1599fab640be3c52959582"
+}

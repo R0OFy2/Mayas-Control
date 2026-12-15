@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE webhook_endpoints SET url = $2, description = $3, events = $4, active = $5,\n                disabled_reason = CASE WHEN $5 THEN NULL ELSE disabled_reason END\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "TextArray",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "65a45fbf1a26dbac717dde1d007d2940b14fbc68b8a0705cddee903b2312ef53"
+}

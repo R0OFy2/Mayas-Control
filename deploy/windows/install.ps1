@@ -102,6 +102,16 @@ if ($databaseUrl) {
     Write-Warning "Criei $envFile a partir do modelo. Edite DATABASE_URL antes de iniciar."
 }
 
+# Chave que cifra anamneses e documentos no banco (AN-01 a AN-03). Gerada uma
+# vez; sem ela os dados cifrados não abrem. Guarde uma cópia fora do servidor.
+if (-not (Select-String -Path $envFile -Pattern '^\s*DATA_KEY=' -Quiet)) {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $hex = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+    Add-Content -Path $envFile -Value "`r`n# Chave dos dados sensíveis (gerada na instalação). Faça cópia segura.`r`nDATA_KEY=$hex"
+    Write-Warning "Gerei DATA_KEY em $envFile. Guarde uma cópia dessa linha em local seguro: sem ela as anamneses não abrem."
+}
+
 # 4. Serviço, dependendo do serviço do PostgreSQL escolhido.
 & $exe service install --depends-on $pg.Servico
 if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar o serviço." }

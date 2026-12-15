@@ -1,0 +1,61 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.tenant_id, t.name AS tenant_name,\n                  count(*) FILTER (WHERE m.status = 'failed') AS \"failed!\", count(*) AS \"total!\",\n                  (array_agg(m.error ORDER BY m.created_at DESC) FILTER (WHERE m.error IS NOT NULL))[1] AS last_error\n             FROM outbound_messages m JOIN tenants t ON t.id = m.tenant_id\n            WHERE m.created_at > now() - make_interval(hours => $1)\n            GROUP BY m.tenant_id, t.name\n           HAVING count(*) FILTER (WHERE m.status = 'failed') > 0\n            ORDER BY 3 DESC LIMIT 20",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "outbound_messages",
+            "name": "tenant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tenant_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "last_error",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a998235d1940cbd416836f51078c92ffe81e419053cafdd8b720f9e78422842e"
+}

@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(i.net_cents), 0)::bigint AS \"sales_cents!\",\n                  coalesce(sum(i.net_cents) FILTER (WHERE i.kind = 'service'), 0)::bigint AS \"services_cents!\",\n                  coalesce(sum(i.net_cents) FILTER (WHERE i.kind = 'product'), 0)::bigint AS \"products_cents!\",\n                  count(DISTINCT o.id) AS \"orders!\",\n                  count(DISTINCT o.client_id) AS \"clients!\"\n           FROM orders o JOIN order_items i ON i.order_id = o.id\n           WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR i.professional_id = $4)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sales_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "services_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "products_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "orders!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "cc6a5696efb8104865bfa33462a8796536cc993f0313903b9d8066df3d0c719c"
+}

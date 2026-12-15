@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT wallet, expires_on, sum(amount_cents)::bigint AS \"total!\"\n           FROM client_ledger WHERE client_id = $1 GROUP BY wallet, expires_on\n           HAVING sum(amount_cents) <> 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "wallet",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_ledger",
+            "name": "wallet"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "client_ledger",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "2bc59d1bf89c3104c21adfea43b9ad099f90a0b5cd917f85cf8d7adad6ff9234"
+}

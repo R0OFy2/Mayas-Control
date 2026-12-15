@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE fiscal_documents SET status = 'cancelled', cancel_reason = $2, cancelled_at = now(), cancelled_by = $3\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24ffc57a7e8ca2878c8db0cfcf42f961a37ca2033c1488ea9ba8c51fd2ea00f8"
+}

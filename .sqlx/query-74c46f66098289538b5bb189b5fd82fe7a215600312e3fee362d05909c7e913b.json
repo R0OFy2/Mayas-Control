@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE a.status = 'no_show') AS \"no_show!\",\n                  count(*) FILTER (WHERE a.status IN ('billed', 'no_show')) AS \"total!\"\n           FROM appointments a\n           WHERE a.deleted_at IS NULL\n             AND EXISTS (SELECT 1 FROM appointment_items i WHERE i.appointment_id = a.id\n                         AND i.starts_at > now() - interval '12 months' AND i.starts_at < now())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "no_show!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "74c46f66098289538b5bb189b5fd82fe7a215600312e3fee362d05909c7e913b"
+}

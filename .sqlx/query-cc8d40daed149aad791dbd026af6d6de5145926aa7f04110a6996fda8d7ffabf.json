@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscriptions SET billing_day = $2, current_period_end = $3,\n                  adjustment_cents = adjustment_cents + $4 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cc8d40daed149aad791dbd026af6d6de5145926aa7f04110a6996fda8d7ffabf"
+}

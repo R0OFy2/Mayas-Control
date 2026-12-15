@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO assistant_sessions (tenant_id, id, conversation_id, paused, paused_reason)\n           VALUES ($1, $2, $3, $4, $5)\n           ON CONFLICT (tenant_id, conversation_id) DO UPDATE\n              SET paused = EXCLUDED.paused, paused_reason = EXCLUDED.paused_reason,\n                  state = '{\"step\":\"idle\"}', misses = 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1bc3b20ba24b59d2ed700ba67d1fccb7f38f67052f89b48455cadf94c9cbfa19"
+}

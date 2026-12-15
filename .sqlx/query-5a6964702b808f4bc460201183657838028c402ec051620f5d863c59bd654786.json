@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE order_payments SET voided_at = now() WHERE order_id = $1 AND voided_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5a6964702b808f4bc460201183657838028c402ec051620f5d863c59bd654786"
+}

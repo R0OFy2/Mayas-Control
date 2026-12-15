@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT mayas_seed_finance($1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "mayas_seed_finance",
+        "type_info": "Void",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ffb8031088d79d933dadd0fdbd5b06cbf957102678e35ace3735b97a0b1e97c3"
+}

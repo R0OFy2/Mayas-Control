@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id AS a_id, b.id AS b_id FROM clients a\n           JOIN clients b ON b.id > a.id AND b.deleted_at IS NULL AND b.anonymized_at IS NULL\n           WHERE a.deleted_at IS NULL AND a.anonymized_at IS NULL\n             AND ((a.phone IS NOT NULL AND a.phone = b.phone)\n               OR (a.document IS NOT NULL AND a.document = b.document)\n               OR (a.email IS NOT NULL AND lower(a.email) = lower(b.email))\n               OR similarity(split_part(a.search_text, ' ', 1) || split_part(a.search_text, ' ', 2),\n                             split_part(b.search_text, ' ', 1) || split_part(b.search_text, ' ', 2)) > 0.8)\n           LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "a_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "b_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "646fb7d865fc26b603f98273c384228119b6c6cfc2fc8e2a6622b6b1dc76c33c"
+}

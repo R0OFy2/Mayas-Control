@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO membership_invoices (tenant_id, id, membership_id, period_from, period_to,\n                amount_cents, method, next_attempt_at)\n         VALUES ($1, $2, $3, $4, $5, $6, $7, now())\n         ON CONFLICT (tenant_id, membership_id, period_from) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cd7cb7f2b604d234ee57e5f4d6add84fa8943e6b22c97103820321e7bfa73734"
+}

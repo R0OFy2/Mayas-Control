@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_conversations SET status = 'staff', staff_id = $2 WHERE id = $1 AND status IN ('waiting', 'staff')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "760f8841c3fcd12e4fa565501677b5d2243cdc0f0cec731b71914917fb2f9d12"
+}

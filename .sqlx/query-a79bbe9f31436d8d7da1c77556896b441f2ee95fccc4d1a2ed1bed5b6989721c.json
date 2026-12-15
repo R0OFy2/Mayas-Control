@@ -1,0 +1,57 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH a AS (\n               SELECT a.client_id, a.status, a.cancelled_at, a.cancel_reason,\n                      (SELECT min(i.starts_at) FROM appointment_items i WHERE i.appointment_id = a.id) AS starts_at\n               FROM appointments a\n               WHERE a.client_id = ANY($1) AND a.deleted_at IS NULL\n                 AND ($2::uuid IS NULL OR a.id <> $2)\n           )\n           SELECT client_id AS \"client_id!\",\n                  count(*) FILTER (WHERE status = 'billed') AS \"attended!\",\n                  count(*) FILTER (WHERE status = 'no_show') AS \"no_show!\",\n                  count(*) FILTER (WHERE status = 'cancelled' AND cancelled_at IS NOT NULL\n                                     AND cancelled_at > starts_at - interval '24 hours'\n                                     AND coalesce(cancel_reason, '') <> 'Sinal não pago no prazo') AS \"late!\",\n                  (current_date - max(starts_at) FILTER (WHERE status = 'billed')::date) AS days_since\n           FROM a\n           WHERE starts_at > now() - interval '2 years' AND starts_at < now()\n           GROUP BY client_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "client_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attended!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "no_show!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "late!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "days_since",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a79bbe9f31436d8d7da1c77556896b441f2ee95fccc4d1a2ed1bed5b6989721c"
+}

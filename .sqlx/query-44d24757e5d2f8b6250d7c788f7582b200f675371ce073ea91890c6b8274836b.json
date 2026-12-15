@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payouts SET status = 'failed', error = $2, attempts = attempts + 1\n          WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "44d24757e5d2f8b6250d7c788f7582b200f675371ce073ea91890c6b8274836b"
+}

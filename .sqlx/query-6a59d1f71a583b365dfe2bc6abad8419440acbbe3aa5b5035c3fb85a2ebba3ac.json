@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE clients SET referred_by_id = $2 WHERE id = $1 AND referred_by_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a59d1f71a583b365dfe2bc6abad8419440acbbe3aa5b5035c3fb85a2ebba3ac"
+}

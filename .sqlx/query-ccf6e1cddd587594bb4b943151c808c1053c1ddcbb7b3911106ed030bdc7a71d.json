@@ -1,0 +1,317 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.id, f.client_id, c.full_name AS client_name, f.template_id, f.kind, f.title,\n                  f.fields AS \"fields: Json<Vec<Field>>\", f.body_enc, f.answers_enc, f.alert_count, f.content_hash,\n                  f.appointment_id, f.status, f.sent_at, su.full_name AS \"sent_by_name?\", f.signer_name, f.signature_svg,\n                  f.ip, f.signed_at, f.cancelled_at, f.cancel_reason, f.erased_at, cu.full_name AS \"created_by_name?\",\n                  f.created_at, f.version\n           FROM client_forms f JOIN clients c ON c.id = f.client_id\n           LEFT JOIN users su ON su.id = f.sent_by\n           LEFT JOIN users cu ON cu.id = f.created_by\n           WHERE ($1::uuid IS NULL OR f.client_id = $1) AND ($2::uuid IS NULL OR f.id = $2)\n           ORDER BY f.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "template_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "template_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "fields: Json<Vec<Field>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "body_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "body_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "answers_enc",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "answers_enc"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "alert_count",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "alert_count"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "content_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "appointment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "appointment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "sent_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "sent_at"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "sent_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "signer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "signer_name"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "signature_svg",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "signature_svg"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "ip",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "ip"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "signed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "signed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "cancelled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "cancelled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "erased_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "erased_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_forms",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ccf6e1cddd587594bb4b943151c808c1053c1ddcbb7b3911106ed030bdc7a71d"
+}

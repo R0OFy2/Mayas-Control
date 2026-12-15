@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO status_incidents (id, title, impact, status, components, created_by, resolved_at)\n         VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $4 = 'resolved' THEN now() END)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "TextArray",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0b4e7493c94456f9bbec22807bf1625b94c7078df5e1abce678f4baf3ad29072"
+}

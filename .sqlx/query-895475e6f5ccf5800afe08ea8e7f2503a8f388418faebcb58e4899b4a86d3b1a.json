@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM client_rfm",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "895475e6f5ccf5800afe08ea8e7f2503a8f388418faebcb58e4899b4a86d3b1a"
+}

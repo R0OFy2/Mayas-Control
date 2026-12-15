@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE order_items SET general_discount_cents = $2, net_cents = $3, cost_cents = $4 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8d4ff7dba16149a944c4b1eea475d2c9b26a5da4123c2ee01e1cd789f42e8e9b"
+}

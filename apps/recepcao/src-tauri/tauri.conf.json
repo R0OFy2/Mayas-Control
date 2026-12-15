@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mayas Recepção",
+  "version": "0.1.0",
+  "identifier": "br.com.mayascontrol.recepcao",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "dmg", "appimage", "deb"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"],
+    "shortDescription": "Recepção do salão com impressora, gaveta e maquininha",
+    "category": "Business",
+    "windows": {
+      "nsis": { "languages": ["PortugueseBR"], "installMode": "perMachine" }
+    }
+  }
+}

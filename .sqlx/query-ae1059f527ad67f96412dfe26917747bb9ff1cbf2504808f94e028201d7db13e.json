@@ -1,0 +1,115 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS package_id, i.id AS package_item_id, p.name AS package_name, i.service_id,\n                  s.name AS service_name, (i.sessions - i.used) AS \"remaining!\", i.sessions, p.expires_on,\n                  (p.expires_on < $2) AS \"expired!\"\n           FROM client_package_items i\n           JOIN client_packages p ON p.id = i.package_id\n           JOIN services s ON s.id = i.service_id\n           WHERE p.client_id = $1 AND p.cancelled_at IS NULL AND i.used < i.sessions\n           ORDER BY (p.expires_on < $2), p.expires_on, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "package_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "package_item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "package_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "service_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "service_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "remaining!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "sessions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "sessions"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "expired!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ae1059f527ad67f96412dfe26917747bb9ff1cbf2504808f94e028201d7db13e"
+}

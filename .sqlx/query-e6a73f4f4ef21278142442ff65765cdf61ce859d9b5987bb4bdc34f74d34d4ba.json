@@ -1,0 +1,34 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO conversations (tenant_id, id, phone, contact_name, client_id, unread,\n                                      last_inbound_at, last_message_at, last_preview)\n           VALUES ($1, $2, $3, $4, $5, 1, $6, $6, $7)\n           ON CONFLICT (tenant_id, phone) DO UPDATE SET\n               contact_name = CASE WHEN EXCLUDED.contact_name <> '' THEN EXCLUDED.contact_name\n                                   ELSE conversations.contact_name END,\n               client_id = coalesce(conversations.client_id, EXCLUDED.client_id),\n               unread = conversations.unread + 1,\n               status = 'open', closed_at = NULL,\n               last_inbound_at = greatest(conversations.last_inbound_at, EXCLUDED.last_inbound_at),\n               last_message_at = greatest(conversations.last_message_at, EXCLUDED.last_message_at),\n               last_preview = EXCLUDED.last_preview\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e6a73f4f4ef21278142442ff65765cdf61ce859d9b5987bb4bdc34f74d34d4ba"
+}

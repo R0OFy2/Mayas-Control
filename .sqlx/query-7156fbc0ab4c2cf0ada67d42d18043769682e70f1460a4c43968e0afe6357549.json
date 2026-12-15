@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (p.applies_all OR EXISTS (SELECT 1 FROM promotion_targets t WHERE t.promotion_id = p.id\n                    AND (t.service_id = $2 OR t.product_id = $3))) AS \"x!\"\n           FROM promotions p WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "x!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7156fbc0ab4c2cf0ada67d42d18043769682e70f1460a4c43968e0afe6357549"
+}

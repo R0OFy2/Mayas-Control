@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_packages SET expires_on = $2, warned_at = NULL, version = version + 1, updated_at = now()\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "61c76c7a29c3983720e04a8a59993beaf896fd4bb610fe3cc38586c5be79c624"
+}

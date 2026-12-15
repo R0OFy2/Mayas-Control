@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pix_charges SET status = 'used' WHERE id = $1 AND status = 'paid'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "93022434283bfbc189b279599d665c037920b9f55e45a602f5912acc50728c6a"
+}

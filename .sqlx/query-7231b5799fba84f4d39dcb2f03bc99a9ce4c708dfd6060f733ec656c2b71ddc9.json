@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE purchases SET status = 'cancelled', cancel_reason = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7231b5799fba84f4d39dcb2f03bc99a9ce4c708dfd6060f733ec656c2b71ddc9"
+}

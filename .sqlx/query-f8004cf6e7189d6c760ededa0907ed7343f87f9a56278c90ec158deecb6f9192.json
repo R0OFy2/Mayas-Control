@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT origin AS \"origin!\", count(*) AS \"appointments!\",\n                  count(*) FILTER (WHERE status = 'cancelled') AS \"cancelled!\"\n           FROM appointments\n           WHERE deleted_at IS NULL AND origin IN ('online', 'google', 'instagram', 'whatsapp')\n             AND created_at > now() - interval '30 days'\n           GROUP BY origin ORDER BY origin",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "origin!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "appointments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cancelled!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "f8004cf6e7189d6c760ededa0907ed7343f87f9a56278c90ec158deecb6f9192"
+}

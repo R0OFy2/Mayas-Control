@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET status = 'cancelled', settled_on = NULL WHERE order_id = $1 AND status <> 'cancelled'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e6e8c4373edacf3bdbb48261abfedf6cea408c02d03159a9cd0df874d74be7f2"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE automation_sends SET message_id = $3 WHERE kind = $1 AND dedup_key = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eff30c7f8d94d7bd2d2d2397641c889b90552973380555cb6742324907b941f0"
+}

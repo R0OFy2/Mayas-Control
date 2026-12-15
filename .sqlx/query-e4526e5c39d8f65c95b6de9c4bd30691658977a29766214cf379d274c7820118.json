@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO partner_bookings (tenant_id, id, partner, idempotency_token, appointment_id) VALUES ($1, $2, 'google', $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e4526e5c39d8f65c95b6de9c4bd30691658977a29766214cf379d274c7820118"
+}

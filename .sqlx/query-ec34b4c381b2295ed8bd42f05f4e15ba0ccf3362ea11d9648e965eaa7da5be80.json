@@ -1,0 +1,95 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.name, r.points, r.credit_cents, r.active, r.version,\n                  (SELECT count(*) FROM loyalty_points p WHERE p.reward_id = r.id AND p.kind = 'redeem') AS \"redeemed!\"\n             FROM loyalty_rewards r WHERE r.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "points",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "points"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "credit_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "credit_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "loyalty_rewards",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "redeemed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "ec34b4c381b2295ed8bd42f05f4e15ba0ccf3362ea11d9648e965eaa7da5be80"
+}

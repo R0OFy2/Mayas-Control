@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE membership_invoices SET attempts = attempts + 1, last_error = $2, next_attempt_at = $3\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "68288bbc333151129c39936a2d859a860554a4fbac1715e1e1e9a18286bdb90d"
+}

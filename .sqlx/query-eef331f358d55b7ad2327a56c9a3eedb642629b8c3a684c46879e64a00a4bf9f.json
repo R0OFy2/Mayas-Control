@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conversations SET unread = 0 WHERE id = $1 AND unread > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eef331f358d55b7ad2327a56c9a3eedb642629b8c3a684c46879e64a00a4bf9f"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE clients SET tags = array_append(tags, $2)\n               WHERE id = ANY($1) AND deleted_at IS NULL AND NOT ($2 = ANY(tags))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7ac670a93d0efadcc21ec222339822d6f0adf1c0f6241563299550d470188c7d"
+}

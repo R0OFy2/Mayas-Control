@@ -1,0 +1,63 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH m AS (\n               SELECT g AS s FROM generate_series(date_trunc('month', now()) - interval '5 months', date_trunc('month', now()), interval '1 month') g\n           ), t AS (\n               SELECT t.id, date_trunc('month', t.created_at) AS cm, t.created_at,\n                      (SELECT min(a.created_at) FROM appointments a WHERE a.tenant_id = t.id) AS fa,\n                      (SELECT min(o.billed_at) FROM orders o WHERE o.tenant_id = t.id AND o.billed_at IS NOT NULL) AS fo,\n                      EXISTS (SELECT 1 FROM subscription_invoices i WHERE i.tenant_id = t.id AND i.status IN ('paid', 'refunded')) AS paid\n               FROM tenants t\n               WHERE t.deleted_at IS NULL AND t.created_at >= date_trunc('month', now()) - interval '5 months'\n           )\n           SELECT m.s::date AS \"month!\", count(t.id) AS \"signups!\", count(t.fa) AS \"first_appointment!\", count(t.fo) AS \"first_order!\",\n                  count(t.id) FILTER (WHERE t.fa IS NOT NULL AND t.fo IS NOT NULL) AS \"activated!\",\n                  count(t.id) FILTER (WHERE t.paid) AS \"paid!\",\n                  round(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM t.fo - t.created_at) / 86400))::bigint AS median_days_to_order\n           FROM m LEFT JOIN t ON t.cm = m.s\n           GROUP BY m.s ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "month!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "signups!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "first_appointment!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "first_order!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "activated!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "paid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "median_days_to_order",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "04aa7ac90fbfd56292204134fcf9720cbf3ca59c7b81c0a3a52fe1085f6db552"
+}

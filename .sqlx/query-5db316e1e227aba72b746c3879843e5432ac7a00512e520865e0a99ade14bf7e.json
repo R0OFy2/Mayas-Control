@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM public_tokens WHERE tenant_id = $1 AND kind IN ($2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5db316e1e227aba72b746c3879843e5432ac7a00512e520865e0a99ade14bf7e"
+}

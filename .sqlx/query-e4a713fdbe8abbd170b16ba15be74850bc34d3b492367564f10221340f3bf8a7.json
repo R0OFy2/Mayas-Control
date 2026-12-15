@@ -1,0 +1,153 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id AS line_id, a.name AS account_name, l.posted_on, l.brand, l.installment, l.installments,\n                  m.name AS \"method_name?\", coalesce(l.gross_cents, 0) AS \"gross_cents!\", coalesce(l.fee_cents, 0) AS \"fee_cents!\",\n                  coalesce(l.expected_fee_cents, 0) AS \"expected_fee_cents!\",\n                  (coalesce(l.fee_cents, 0) - coalesce(l.expected_fee_cents, 0)) AS \"diff_cents!\",\n                  o.number::bigint AS \"order_number?\", l.ref AS reference\n           FROM statement_lines l\n           JOIN finance_accounts a ON a.id = l.account_id\n           JOIN transactions t ON t.id = l.transaction_id\n           LEFT JOIN payment_methods m ON m.id = t.method_id\n           LEFT JOIN orders o ON o.id = t.order_id\n           WHERE l.kind = 'acquirer' AND l.status = 'matched' AND l.posted_on BETWEEN $1 AND $2\n             AND coalesce(l.fee_cents, 0) <> coalesce(l.expected_fee_cents, 0)\n           ORDER BY l.posted_on, l.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "line_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "account_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "posted_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "posted_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "brand",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "brand"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "installment",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "installment"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "installments",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "installments"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "method_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "gross_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "fee_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "expected_fee_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "diff_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "ref"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "e4a713fdbe8abbd170b16ba15be74850bc34d3b492367564f10221340f3bf8a7"
+}

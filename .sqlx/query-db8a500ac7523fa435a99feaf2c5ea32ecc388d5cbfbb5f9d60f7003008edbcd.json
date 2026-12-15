@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (coalesce(max(number), 0) + 1)::int AS \"n!\" FROM fiscal_documents\n           WHERE kind = $1 AND series = $2 AND environment = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "db8a500ac7523fa435a99feaf2c5ea32ecc388d5cbfbb5f9d60f7003008edbcd"
+}

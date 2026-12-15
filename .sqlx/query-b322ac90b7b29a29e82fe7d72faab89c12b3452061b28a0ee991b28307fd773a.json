@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO partner_contracts (tenant_id, id, number, professional_id, data, starts_on, ends_on, salon_share_bp,\n                  renewed_from, created_by)\n           VALUES ($1, $2, (SELECT coalesce(max(number), 0) + 1 FROM partner_contracts), $3, $4, $5, $6, $7, $8, $9)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Date",
+        "Date",
+        "Int4",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b322ac90b7b29a29e82fe7d72faab89c12b3452061b28a0ee991b28307fd773a"
+}

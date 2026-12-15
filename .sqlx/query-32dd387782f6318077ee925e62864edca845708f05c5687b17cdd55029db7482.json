@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO appointment_items (tenant_id, id, appointment_id, service_id, professional_id, starts_at, ends_at,\n               processing_offset_min, processing_min, price_cents, fit_in, sort_order)\n           VALUES ($1, $2, $3, $4, $5,\n                   ($6::date + make_interval(mins => $7)) AT TIME ZONE $12,\n                   ($6::date + make_interval(mins => $7 + $8)) AT TIME ZONE $12,\n                   $9, $10, $11, $13, $14)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Text",
+        "Bool",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "32dd387782f6318077ee925e62864edca845708f05c5687b17cdd55029db7482"
+}

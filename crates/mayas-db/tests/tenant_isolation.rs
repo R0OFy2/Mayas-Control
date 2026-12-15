@@ -324,3 +324,74 @@ async fn mesmo_email_pode_existir_em_saloes_diferentes(pool: PgPool) {
     let b = seed(&pool, "salao-b", "ana@gmail.com").await;
     assert_ne!(a.tenant, b.tenant);
 }
+
+/// Tabelas sem RLS de propósito: índices globais que descobrem o salão
+/// (login, sessão, página pública). Qualquer outra tabela com `tenant_id`
+/// precisa de RLS forçada e política de isolamento.
+const GLOBAL_TABLES: &[&str] = &[
+    "login_index",
+    "tenant_directory",
+    "sessions",
+    "public_tokens",
+    // Webhook Pix chega sem sessão: txid → salão.
+    "pix_directory",
+    // Aviso de status do WhatsApp/SMS chega sem sessão: id do provedor → salão.
+    "message_directory",
+    // Retorno do gateway de cobrança da assinatura: referência → salão.
+    "billing_directory",
+    // Chave de API chega sem sessão: hash da chave → salão.
+    "api_key_directory",
+    // Backoffice da equipe Mayas: ajuste de flag por salão e log da equipe.
+    "tenant_feature_flags",
+    "staff_audit",
+    // Mensagem recebida no WhatsApp chega sem sessão: id do número → salão.
+    "whatsapp_directory",
+];
+
+#[sqlx::test(migrator = "mayas_db::MIGRATOR")]
+async fn toda_tabela_com_tenant_tem_rls_forcada(pool: PgPool) {
+    let rows: Vec<(String, bool, bool, i64)> = sqlx::query_as(
+        r#"SELECT c.relname::text, c.relrowsecurity, c.relforcerowsecurity,
+                  (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid)
+           FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+           WHERE c.relkind = 'r'
+             AND EXISTS (SELECT 1 FROM pg_attribute a
+                         WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)"#,
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert!(rows.len() >= 8);
+    for (table, rls, force, policies) in rows {
+        if GLOBAL_TABLES.contains(&table.as_str()) {
+            continue;
+        }
+        assert!(rls && force, "{table} sem RLS forçada");
+        assert!(policies >= 1, "{table} sem política");
+    }
+}
+
+#[sqlx::test(migrator = "mayas_db::MIGRATOR")]
+async fn todas_as_tabelas_isoladas_mesmo_com_sql_cru(pool: PgPool) {
+    let (a, _b) = two_tenants(&pool).await;
+    let tables: Vec<String> = sqlx::query_scalar(
+        r#"SELECT c.relname::text FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+           WHERE c.relkind = 'r' AND c.relrowsecurity
+             AND EXISTS (SELECT 1 FROM pg_attribute x WHERE x.attrelid = c.oid AND x.attname = 'tenant_id')"#,
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let mut tx = TenantTx::begin(&pool, a.tenant).await.unwrap();
+    for table in tables {
+        let sql = format!("SELECT count(*) FROM {table} WHERE tenant_id <> $1");
+        let leaked: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .bind(a.tenant.into_uuid())
+            .fetch_one(tx.conn())
+            .await
+            .unwrap();
+        assert_eq!(leaked, 0, "vazamento em {table}");
+    }
+}

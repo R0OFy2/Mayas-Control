@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE clients SET full_name = 'Cliente anonimizado', nickname = NULL, phone = NULL,\n                  phone2 = NULL, email = NULL, birthday = NULL, gender = NULL, document = NULL,\n                  rg = NULL, address = '{}', instagram = NULL, facebook = NULL, profession = NULL,\n                  tags = '{}', notes = '', search_text = '', anonymized_at = now()\n           WHERE id = $1 AND deleted_at IS NULL AND anonymized_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b3e0d6e6fef36b4313250a6223e22ee80b1c322a6b454c17f6651bb388637312"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE status = 'active') AS \"active!\",\n                  count(*) FILTER (WHERE status = 'past_due') AS \"past_due!\",\n                  coalesce(sum(price_cents) FILTER (WHERE status = 'active'), 0)::bigint AS \"mrr!\",\n                  (SELECT coalesce(sum(amount_cents), 0)::bigint FROM membership_invoices\n                    WHERE status = 'paid' AND paid_at >= $1::date) AS \"paid!\"\n           FROM memberships",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "active!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "past_due!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "mrr!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "paid!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "428b484d7d766c2ad245917a9e5f2ec0957ceac0884704137485c6d520fbe708"
+}

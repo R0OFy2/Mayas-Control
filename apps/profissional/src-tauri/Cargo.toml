@@ -1,0 +1,31 @@
+[package]
+name = "mayas-profissional"
+description = "App Profissional do Mayas Control: a agenda da profissional no celular, com avisos push."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "UNLICENSED"
+publish = false
+
+# Fora do workspace principal: precisa do WebView do sistema (e, no celular, do
+# SDK Android ou do Xcode) para compilar.
+[workspace]
+
+[lib]
+name = "mayas_profissional_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+url = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+opt-level = "s"

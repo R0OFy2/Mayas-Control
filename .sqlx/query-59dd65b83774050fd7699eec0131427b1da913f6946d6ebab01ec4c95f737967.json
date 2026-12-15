@@ -1,0 +1,178 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS product_id, p.name, b.name AS \"brand_name?\", p.measure, p.content_milli, p.cost_cents,\n                  p.sale_price_cents, p.min_stock_milli, p.sellable, p.for_use, p.barcode,\n                  COALESCE(sb.qty, 0)::bigint AS \"qty_milli!\",\n                  (greatest(COALESCE(sb.qty, 0), 0) * p.cost_cents / p.content_milli)::bigint AS \"value_cents!\",\n                  (SELECT max(m.created_at) FROM stock_movements m WHERE m.product_id = p.id AND m.reason = 'purchase'\n                     AND ($1::uuid IS NULL OR m.unit_id = $1)) AS last_purchase_at,\n                  COALESCE((SELECT -sum(m.qty_milli) FROM stock_movements m WHERE m.product_id = p.id\n                     AND m.reason IN ('sale', 'consumption', 'internal_sale') AND m.created_at > now() - interval '30 days'\n                     AND ($1::uuid IS NULL OR m.unit_id = $1)), 0)::bigint AS \"out_30d_milli!\"\n           FROM products p\n           LEFT JOIN brands b ON b.id = p.brand_id\n           LEFT JOIN (SELECT product_id, sum(qty_milli) AS qty FROM stock_balances\n                      WHERE $1::uuid IS NULL OR unit_id = $1 GROUP BY product_id) sb ON sb.product_id = p.id\n           WHERE p.deleted_at IS NULL AND p.active\n             AND ($2::text IS NULL OR p.name ILIKE $2 OR p.barcode = trim(both '%' from $2)\n                  OR p.sku ILIKE $2 OR b.name ILIKE $2)\n             AND (CASE $3::text\n                    WHEN 'low' THEN COALESCE(sb.qty, 0) < p.min_stock_milli\n                    WHEN 'out' THEN COALESCE(sb.qty, 0) <= 0\n                    WHEN 'use' THEN p.for_use\n                    WHEN 'sale' THEN p.sellable\n                    ELSE true END)\n           ORDER BY p.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "brand_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brands",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "content_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sale_price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "sale_price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "min_stock_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "min_stock_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "sellable",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "sellable"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "for_use",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "for_use"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "barcode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "barcode"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "qty_milli!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "value_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "last_purchase_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "out_30d_milli!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "59dd65b83774050fd7699eec0131427b1da913f6946d6ebab01ec4c95f737967"
+}

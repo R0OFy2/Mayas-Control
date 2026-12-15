@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT commission_settings AS \"s: Json<Overrides>\" FROM professionals WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s: Json<Overrides>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "commission_settings"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e62b04d28842adc869543b705797b915e82a5881871633fb17a416e720cc3a82"
+}

@@ -1,0 +1,157 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.account_id, a.name AS account_name, i.kind, i.format, i.file_name, i.first_on, i.last_on,\n                  (SELECT count(*) FROM statement_lines l WHERE l.import_id = i.id) AS \"lines!\",\n                  (SELECT count(*) FROM statement_lines l WHERE l.import_id = i.id AND l.status = 'pending') AS \"pending!\",\n                  (SELECT count(*) FROM statement_lines l WHERE l.import_id = i.id AND l.status IN ('matched', 'created')) AS \"matched!\",\n                  u.full_name AS \"created_by_name?\", i.created_at\n           FROM statement_imports i\n           JOIN finance_accounts a ON a.id = i.account_id\n           LEFT JOIN users u ON u.id = i.created_by\n           WHERE ($1::uuid IS NULL OR i.id = $1)\n           ORDER BY i.created_at DESC LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "format",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "file_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "file_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "first_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "first_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "last_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "last_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "lines!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "pending!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "matched!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "statement_imports",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "4df4d78241405ae706f25c463741cb38f4c504676bd4f3af7e64fa390a2fff21"
+}

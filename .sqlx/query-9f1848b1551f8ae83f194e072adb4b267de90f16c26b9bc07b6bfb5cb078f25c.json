@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT noshow_settings AS \"c: Json<serde_json::Value>\" FROM tenants\n           WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "c: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "noshow_settings"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9f1848b1551f8ae83f194e072adb4b267de90f16c26b9bc07b6bfb5cb078f25c"
+}

@@ -1,0 +1,221 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.settled_on AS \"settled_on!\", t.competence_on, t.direction, t.kind, t.description,\n                  t.document, t.counterparty, t.gross_cents, t.fee_cents, t.net_cents,\n                  a.name AS \"account_name?\", a.ledger_code AS \"account_code?\", c.name AS \"category_name?\",\n                  c.ledger_code AS \"category_code?\", m.name AS \"method_name?\", o.number::bigint AS \"order_number?\"\n           FROM transactions t\n           LEFT JOIN finance_accounts a ON a.id = t.account_id\n           LEFT JOIN finance_categories c ON c.id = t.category_id\n           LEFT JOIN payment_methods m ON m.id = t.method_id\n           LEFT JOIN orders o ON o.id = t.order_id\n           WHERE t.status = 'settled' AND t.settled_on BETWEEN $1 AND $2\n           ORDER BY t.settled_on, t.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "settled_on!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "settled_on"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "competence_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "competence_on"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "direction",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "counterparty",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "counterparty"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "gross_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "gross_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "fee_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "fee_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "net_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "net_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "account_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "account_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "ledger_code"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "category_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_categories",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "category_code?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_categories",
+            "name": "ledger_code"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "method_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "cfb273f39e0330ecbee3a645dd0ee6f3dbc13de1b27c1424fc42c71a3409be8c"
+}

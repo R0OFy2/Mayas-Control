@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE orders SET status = 'open', billed_at = NULL, billed_by = NULL, change_cents = 0, debt_cents = 0, tip_cents = 0\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c17d31c2aed50f9795ff83506bfaba99eb98bd74121b6a3cafecbdca942ca352"
+}

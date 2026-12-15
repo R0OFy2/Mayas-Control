@@ -1,0 +1,128 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, a.name AS \"account!\", u.full_name AS \"operator!\", s.status, s.opened_at, s.closed_at,\n                  s.opening_cents,\n                  coalesce((SELECT sum((l->>'expected_cents')::bigint) FROM jsonb_array_elements(s.lines) l), 0)::bigint AS \"expected_cents!\",\n                  s.diff_cents, s.checked_at IS NOT NULL AS \"checked!\"\n           FROM cash_sessions s\n           JOIN finance_accounts a ON a.id = s.account_id\n           JOIN users u ON u.id = s.operator_id\n           WHERE (s.opened_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n           ORDER BY s.opened_at DESC LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "account!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "operator!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "opened_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "opened_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "closed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "closed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "opening_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "opening_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "expected_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "diff_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "cash_sessions",
+            "name": "diff_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "checked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "b14e628bf4e74eb9eb0d710e8e994100441b2ddb392a3005c16d4d0492c22a58"
+}

@@ -1,0 +1,177 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.phone, c.contact_name, c.client_id, cl.full_name AS \"client_name?\",\n                  c.status, c.assigned_to, u.full_name AS \"assigned_name?\", c.unread,\n                  c.last_inbound_at, c.last_message_at, c.last_preview, c.version\n           FROM conversations c\n           LEFT JOIN clients cl ON cl.id = c.client_id\n           LEFT JOIN users u ON u.id = c.assigned_to\n           WHERE c.status = $1\n             AND ($2::uuid IS NULL OR c.assigned_to IS NULL OR c.assigned_to = $2)\n             AND ($3::text IS NULL\n                  OR ($3 = 'mine' AND c.assigned_to = $4)\n                  OR ($3 = 'unassigned' AND c.assigned_to IS NULL)\n                  OR ($3 = 'unread' AND c.unread > 0))\n             AND ($5::text IS NULL OR c.contact_name ILIKE $5 OR cl.full_name ILIKE $5\n                  OR c.last_preview ILIKE $5 OR ($6::text IS NOT NULL AND c.phone LIKE $6))\n           ORDER BY c.last_message_at DESC\n           LIMIT 200",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "contact_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "contact_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "assigned_to",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "assigned_to"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "assigned_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "unread",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "unread"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "last_inbound_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "last_inbound_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "last_message_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "last_message_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "last_preview",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "last_preview"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "conversations",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "7f23c5d22b0c5a55d5ea8a05becf5f363700091611b16aced153894806af2dae"
+}

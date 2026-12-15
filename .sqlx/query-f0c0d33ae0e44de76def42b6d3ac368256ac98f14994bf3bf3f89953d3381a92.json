@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w2.id FROM waitlist w JOIN waitlist w2\n             ON w2.offer_professional_id = w.offer_professional_id AND w2.offer_starts_at = w.offer_starts_at\n           WHERE w.id = $1 AND w2.id <> w.id AND w2.status = 'offered'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "waitlist",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f0c0d33ae0e44de76def42b6d3ac368256ac98f14994bf3bf3f89953d3381a92"
+}

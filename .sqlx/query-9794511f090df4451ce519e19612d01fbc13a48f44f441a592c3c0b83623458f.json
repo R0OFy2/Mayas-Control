@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(c.name, 'Sem categoria') AS \"name!\", sum(t.gross_cents)::bigint AS \"gross_cents!\",\n                  sum(t.fee_cents)::bigint AS \"fee_cents!\", sum(t.net_cents)::bigint AS \"net_cents!\", count(*) AS \"count!\"\n           FROM transactions t LEFT JOIN finance_categories c ON c.id = t.category_id\n           WHERE t.direction = 'out' AND t.status = 'settled' AND t.kind NOT IN ('transfer', 'supply', 'bleed')\n             AND t.settled_on BETWEEN $1 AND $2\n           GROUP BY 1 ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "gross_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "fee_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "net_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "9794511f090df4451ce519e19612d01fbc13a48f44f441a592c3c0b83623458f"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT a.id FROM appointments a JOIN appointment_items i ON i.appointment_id = a.id\n           WHERE a.recurrence_id = $1 AND a.deleted_at IS NULL AND a.status NOT IN ('billed')\n             AND (i.starts_at AT TIME ZONE $2)::date >= $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a4481fa47ca98f4382573a7d57a17bff362cb1de498611cd20b9aa4ccd07efb3"
+}

@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH used AS (\n               SELECT m.professional_id, m.product_id, sum(-m.qty_milli)::bigint AS qty\n                 FROM stock_movements m\n                WHERE m.professional_id IS NOT NULL AND m.reason IN ('consumption', 'reversal')\n                  AND (m.created_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n                GROUP BY 1, 2),\n           done AS (\n               SELECT oi.professional_id, oi.service_id, count(*)::bigint AS n\n                 FROM order_items oi JOIN orders o ON o.id = oi.order_id\n                WHERE o.status = 'billed' AND oi.kind = 'service' AND oi.professional_id IS NOT NULL\n                  AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n                GROUP BY 1, 2)\n           SELECT u.professional_id AS \"pid!\", pr.display_name AS \"pname!\", u.product_id AS \"product!\",\n                  u.qty AS \"qty!\",\n                  CASE WHEN EXISTS (SELECT 1 FROM service_products sp WHERE sp.product_id = u.product_id)\n                       THEN COALESCE((SELECT sum(d.n) FROM done d JOIN service_products sp\n                                        ON sp.service_id = d.service_id AND sp.product_id = u.product_id\n                                       WHERE d.professional_id = u.professional_id), 0)\n                       ELSE COALESCE((SELECT sum(d.n) FROM done d WHERE d.professional_id = u.professional_id), 0)\n                  END::bigint AS \"services!\"\n             FROM used u JOIN professionals pr ON pr.id = u.professional_id\n            WHERE u.qty > 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "pid!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "pname!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "product!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "qty!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "services!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "aafbd97d734a49a719d20ba0d8778a1c81c7f9286643dcf982d543f2d1d9cbe9"
+}

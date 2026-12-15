@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO commission_closings (tenant_id, id, number, professional_id, period_from, period_to,\n               commissions_cents, total_cents, rules, created_by)\n           VALUES ($1, $2, (SELECT COALESCE(max(number), 0) + 1 FROM commission_closings), $3, $4, $5, 0, 0, $6, $7)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Date",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "723b2b82b0800965d251f8313610def78e96d86aff766f511265ca358a1f0fcd"
+}

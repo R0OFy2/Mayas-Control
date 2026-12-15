@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO technical_sheets (tenant_id, id, client_id, professional_id, title, formula,\n                       products, processing_minutes, notes, applied_on)\n                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Int4",
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "abc63a59d5febe3db872b17f5084447a2b56cd95df2fa78bb5d2c7de63254e6a"
+}

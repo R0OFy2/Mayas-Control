@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.relname::text AS \"table!\",\n                  array_agg(a.attname::text ORDER BY a.attnum) AS \"columns!\"\n             FROM pg_class c\n             JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'\n             JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped\n            WHERE c.relkind = 'r' AND c.relrowsecurity AND c.relforcerowsecurity\n            GROUP BY c.relname ORDER BY c.relname",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "table!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "columns!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "d16f1d2c5a8b0286c2c96944cda1b1c0cdcda10c1431f1793751717eecce3786"
+}

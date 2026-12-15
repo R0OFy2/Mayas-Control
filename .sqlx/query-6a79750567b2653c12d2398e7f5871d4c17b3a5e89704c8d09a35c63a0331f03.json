@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE partner_contracts SET status = 'sent', data = $2, body = $3, body_hash = $4, sent_at = now(), sent_by = $5\n           WHERE id = $1 AND status = 'draft'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6a79750567b2653c12d2398e7f5871d4c17b3a5e89704c8d09a35c63a0331f03"
+}

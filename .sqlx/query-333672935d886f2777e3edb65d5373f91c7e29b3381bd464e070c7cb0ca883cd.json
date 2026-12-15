@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appointments SET status = $2,\n                  cancel_reason = CASE WHEN $2 IN ('cancelled', 'no_show') THEN $3 ELSE NULL END,\n                  cancelled_at = CASE WHEN $2 IN ('cancelled', 'no_show') THEN now() ELSE NULL END,\n                  confirmed_at = CASE WHEN $2 = 'confirmed' THEN coalesce(confirmed_at, now()) ELSE confirmed_at END,\n                  arrived_at = CASE WHEN $2 IN ('unconfirmed', 'confirmed') THEN NULL\n                                    WHEN $2 = 'waiting' THEN coalesce(arrived_at, now()) ELSE arrived_at END,\n                  arrived_via = CASE WHEN $2 IN ('unconfirmed', 'confirmed') THEN NULL\n                                     WHEN $2 = 'waiting' THEN coalesce(arrived_via, 'reception') ELSE arrived_via END\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "333672935d886f2777e3edb65d5373f91c7e29b3381bd464e070c7cb0ca883cd"
+}

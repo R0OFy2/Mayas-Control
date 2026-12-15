@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO commission_entries (tenant_id, id, professional_id, order_id, order_item_id, kind, base_cents,\n               rate_bp, amount_cents, competence_on, detail)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int8",
+        "Int4",
+        "Int8",
+        "Date",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ecd87480c80ef5094d4e1615b11d1aa5b7716904b180483c0940d3e51205adbc"
+}

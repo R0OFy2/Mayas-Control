@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH inb AS (\n               SELECT i.conversation_id, i.received_at, c.phone\n               FROM inbound_messages i JOIN conversations c ON c.id = i.conversation_id\n               WHERE (i.received_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n           ), firsts AS (\n               SELECT (SELECT min(o.created_at) FROM outbound_messages o\n                       WHERE o.kind = 'inbox_reply' AND o.recipient = inb.phone AND o.created_at >= inb.received_at)\n                      - inb.received_at AS wait\n               FROM inb\n               WHERE NOT EXISTS (SELECT 1 FROM inbound_messages p\n                                 WHERE p.conversation_id = inb.conversation_id\n                                   AND p.received_at < inb.received_at\n                                   AND p.received_at > coalesce((SELECT max(o2.created_at) FROM outbound_messages o2\n                                                                 WHERE o2.kind = 'inbox_reply' AND o2.recipient = inb.phone\n                                                                   AND o2.created_at < inb.received_at), '-infinity'))\n           )\n           SELECT (SELECT count(DISTINCT conversation_id) FROM inb) AS \"conversations!\",\n                  (SELECT count(*) FROM inb) AS \"received!\",\n                  (SELECT count(*) FROM outbound_messages WHERE kind = 'inbox_reply'\n                     AND (created_at AT TIME ZONE $1)::date BETWEEN $2 AND $3) AS \"replies!\",\n                  (SELECT (extract(epoch FROM avg(wait)) / 60)::bigint FROM firsts WHERE wait IS NOT NULL) AS avg_min",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conversations!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "received!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "replies!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "avg_min",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "bfd11daa5ab915ececd9de660258065e4a82a884144a3226a8af486e77a3f354"
+}

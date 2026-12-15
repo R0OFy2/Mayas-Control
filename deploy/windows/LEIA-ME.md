@@ -64,6 +64,11 @@ A aplicação usa o usuário `mayas`, que **não** é superusuário. É isso que
 o isolamento entre salões (RLS) valer mesmo se houver bug no código. Nunca
 aponte o Mayas para o usuário `postgres`.
 
+Na primeira instalação o `install.ps1` também grava uma `DATA_KEY` nova no
+`mayas.env` (chave que cifra as anamneses e os termos). **Guarde uma cópia
+dessa linha fora do servidor**: sem ela, as fichas já preenchidas não podem
+ser lidas, e o servidor não sobe em produção sem `DATA_KEY`.
+
 ## Operação
 
 | Ação | Como |

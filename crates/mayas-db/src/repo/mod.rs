@@ -1,7 +1,55 @@
-//! Repositórios por domínio. Todos exigem uma [`crate::TenantTx`].
+//! Repositórios por domínio. Todos exigem uma [`crate::TenantTx`], exceto
+//! [`sessions`], que resolve o salão da requisição.
 
+pub mod access_profiles;
+pub mod agenda;
 pub mod audit;
+pub mod automations;
+pub mod booking;
+pub mod cash;
+pub mod cashback;
+pub mod catalog;
+pub mod clients;
+pub mod commissions;
+pub mod concierge;
+pub mod finance;
+pub mod fiscal;
+pub mod forms;
+pub mod gallery;
+pub mod goals;
+pub mod inbox;
+pub mod integrations;
+pub mod listing;
+pub mod loyalty;
+pub mod memberships;
+pub mod metrics;
+pub mod noshow;
+pub mod notifications;
+pub mod ops;
+pub mod orders;
+pub mod packages;
+pub mod partners;
+pub mod payouts;
+pub mod pix;
 pub mod professionals;
+pub mod promotions;
+pub mod purchases;
+pub mod push;
+pub mod ranking;
+pub mod reception;
+pub mod reconcile;
+pub mod reports;
+pub mod reports_v15;
+pub mod restock;
+pub mod retro;
+pub mod reviews;
+pub mod rfm;
+pub mod sessions;
+pub mod stock;
+pub mod stock_ops;
+pub mod subscriptions;
+pub mod support;
+pub mod sync;
 pub mod tenants;
 pub mod units;
 pub mod users;

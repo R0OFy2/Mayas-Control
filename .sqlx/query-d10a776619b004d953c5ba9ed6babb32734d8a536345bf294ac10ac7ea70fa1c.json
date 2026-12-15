@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE order_items SET cashback_cents = 0 WHERE order_id = $1 AND cashback_cents <> 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d10a776619b004d953c5ba9ed6babb32734d8a536345bf294ac10ac7ea70fa1c"
+}

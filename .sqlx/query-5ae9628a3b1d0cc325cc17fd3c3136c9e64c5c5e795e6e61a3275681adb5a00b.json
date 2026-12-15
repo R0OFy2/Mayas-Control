@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE push_outbox SET attempts = attempts + 1, last_error = $2,\n              status = CASE WHEN attempts + 1 >= $3 THEN 'failed' ELSE 'pending' END\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5ae9628a3b1d0cc325cc17fd3c3136c9e64c5c5e795e6e61a3275681adb5a00b"
+}

@@ -1,0 +1,114 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.unit_id, un.name AS unit_name, m.product_id, p.name AS product_name, p.measure, m.lot, m.expires_on,\n                  sum(m.qty_milli)::bigint AS \"qty_milli!\",\n                  (greatest(sum(m.qty_milli), 0) * max(p.cost_cents) / max(p.content_milli))::bigint AS \"value_cents!\"\n           FROM stock_movements m\n           JOIN products p ON p.id = m.product_id AND p.deleted_at IS NULL\n           JOIN units un ON un.id = m.unit_id\n           WHERE (m.lot <> '' OR m.expires_on IS NOT NULL) AND ($1::uuid IS NULL OR m.unit_id = $1)\n           GROUP BY m.unit_id, un.name, m.product_id, p.name, p.measure, m.lot, m.expires_on\n           HAVING sum(m.qty_milli) > 0\n           ORDER BY m.expires_on NULLS LAST, p.name, m.lot",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "unit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "unit_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "product_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "lot",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "lot"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "qty_milli!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "value_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null
+    ]
+  },
+  "hash": "fa68280918171b376b80e912f6f5989dee3fd6532552ce63c67f0c1fcbc44832"
+}

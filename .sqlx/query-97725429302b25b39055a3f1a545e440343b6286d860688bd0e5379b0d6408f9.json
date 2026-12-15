@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE technical_sheets SET deleted_at = now(), formula = '', notes = '', products = '[]' WHERE client_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97725429302b25b39055a3f1a545e440343b6286d860688bd0e5379b0d6408f9"
+}

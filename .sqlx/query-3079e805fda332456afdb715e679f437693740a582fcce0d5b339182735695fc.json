@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE membership_invoices SET status = 'void', next_attempt_at = NULL\n         WHERE membership_id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3079e805fda332456afdb715e679f437693740a582fcce0d5b339182735695fc"
+}

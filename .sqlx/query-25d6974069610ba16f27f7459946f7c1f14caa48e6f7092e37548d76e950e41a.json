@@ -1,0 +1,180 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS product_id, p.name, b.name AS \"brand_name?\", p.barcode, p.measure, p.content_milli, p.cost_cents,\n                  COALESCE(sb.qty_milli, 0)::bigint AS \"stock_milli!\",\n                  i.expected_milli AS \"expected_milli?\", i.counted_milli AS \"counted_milli?\", i.reason AS \"reason?\",\n                  i.reason_notes AS \"reason_notes?\", u.full_name AS \"counted_by_name?\", i.counted_at AS \"counted_at?\"\n           FROM products p\n           LEFT JOIN brands b ON b.id = p.brand_id\n           LEFT JOIN stock_balances sb ON sb.product_id = p.id AND sb.unit_id = $2\n           LEFT JOIN inventory_count_items i ON i.product_id = p.id AND i.count_id = $1\n           LEFT JOIN users u ON u.id = i.counted_by\n           WHERE p.deleted_at IS NULL AND (p.active OR i.id IS NOT NULL)\n           ORDER BY p.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "brand_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "brands",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "barcode",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "barcode"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "content_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "stock_milli!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "expected_milli?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "inventory_count_items",
+            "name": "expected_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "counted_milli?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "inventory_count_items",
+            "name": "counted_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "reason?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory_count_items",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "reason_notes?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inventory_count_items",
+            "name": "reason_notes"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "counted_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "counted_at?",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "inventory_count_items",
+            "name": "counted_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "25d6974069610ba16f27f7459946f7c1f14caa48e6f7092e37548d76e950e41a"
+}

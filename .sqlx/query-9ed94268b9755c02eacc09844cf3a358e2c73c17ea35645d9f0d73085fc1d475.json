@@ -1,0 +1,304 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, full_name, nickname, phone, phone2, email, birthday, gender, document, rg,\n                  address AS \"address: Json<serde_json::Value>\", instagram, facebook, profession,\n                  referred_by_id, guardian_id, tags, default_discount_bp, notes, origin, blocked,\n                  anonymized_at, created_at, version\n           FROM clients WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "nickname",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "nickname"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "phone2",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone2"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "birthday",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "birthday"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "gender",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "gender"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "document",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "document"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "rg",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "rg"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "address: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "address"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "instagram",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "instagram"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "facebook",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "facebook"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "profession",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "profession"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "referred_by_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "referred_by_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "guardian_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "guardian_id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "tags",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "tags"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "default_discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "default_discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "blocked",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "blocked"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "anonymized_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "anonymized_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "9ed94268b9755c02eacc09844cf3a358e2c73c17ea35645d9f0d73085fc1d475"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE conversations SET last_message_at = now(), last_preview = $2, unread = 0,\n                assigned_to = coalesce(assigned_to, $3)\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "10ca4eed393bb6f6e4f07391c3f3ee4c7dc30a7cb44675e09d814b67448fe4d2"
+}

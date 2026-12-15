@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT p.user_id AS \"user_id!\" FROM appointment_items i\n           JOIN professionals p ON p.id = i.professional_id\n           WHERE i.appointment_id = $1 AND p.user_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "user_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "user_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "0bba5815dcece65cdacf9b6d8921eb49868c02ef96ee9c77ade7952f0aa0468a"
+}

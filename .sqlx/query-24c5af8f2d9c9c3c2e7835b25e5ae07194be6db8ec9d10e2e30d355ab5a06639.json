@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE subscriptions SET status = 'active', grace_until = NULL, current_period_start = $2,\n                  current_period_end = $3, plan = $4, price_cents = $5, pending_plan = NULL, adjustment_cents = 0\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Timestamptz",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24c5af8f2d9c9c3c2e7835b25e5ae07194be6db8ec9d10e2e30d355ab5a06639"
+}

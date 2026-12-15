@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT max(expires_on) FROM client_ledger\n         WHERE client_id = $1 AND wallet = 'cashback' AND amount_cents > 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "max",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "538b5ff390f5fac76d9024aad2f644301718fc426fca037d78dc63ee2de36471"
+}

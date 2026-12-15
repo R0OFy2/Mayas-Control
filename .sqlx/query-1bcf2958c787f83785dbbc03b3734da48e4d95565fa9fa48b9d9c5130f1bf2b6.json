@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE fiscal_documents SET status = 'authorized', number = $2, access_key = $3, protocol = $4,\n                verify_code = $5, xml = $6, error = NULL, issued_at = now(), attempts = attempts + 1\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1bcf2958c787f83785dbbc03b3734da48e4d95565fa9fa48b9d9c5130f1bf2b6"
+}

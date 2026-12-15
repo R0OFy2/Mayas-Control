@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET commission_closing_id = $1\n         WHERE id = ANY($2) AND kind = 'advance' AND commission_closing_id IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bffb3c9e2977d4b16f5331267c09a2323359425309bd30c81273fcc01d1d4781"
+}

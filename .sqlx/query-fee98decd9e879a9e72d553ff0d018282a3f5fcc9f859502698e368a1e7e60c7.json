@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE automations SET enabled = $3, template = $4, offset_value = $5, send_hour = $6\n         WHERE kind = $1 AND version = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Bool",
+        "Text",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fee98decd9e879a9e72d553ff0d018282a3f5fcc9f859502698e368a1e7e60c7"
+}
