@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT month AS \"m!\" FROM goals WHERE month >= $1 ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "m!",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "goals",
+            "name": "month"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "324fbf6693394cbce59062a6df52cf9d08ddd7383202726c7f83aa3b3c28ebac"
+}

@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT qty_milli FROM stock_balances WHERE unit_id = $1 AND product_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "stock_balances",
+            "name": "qty_milli"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "38db8004ed6fce8aaf4e1aea7ada2f6a967f5c9756e7d0f477c11e9df5e32938"
+}

@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_grants SET revoked_at = now() WHERE revoked_at IS NULL AND expires_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "23744accefa842216c67a031bae7c7aad8eb081291f8706be0462f60fc846c03"
+}

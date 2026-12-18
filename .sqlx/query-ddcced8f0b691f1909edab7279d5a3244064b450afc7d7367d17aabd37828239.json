@@ -1,0 +1,101 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, s.full_name AS \"staff_name?\", a.action, a.tenant_id, d.name AS \"tenant_name?\",\n                  a.detail, a.occurred_at\n             FROM staff_audit a\n             LEFT JOIN staff_users s ON s.id = a.staff_id\n             LEFT JOIN tenant_directory d ON d.tenant_id = a.tenant_id\n            WHERE ($1::uuid IS NULL OR a.tenant_id = $1)\n            ORDER BY a.occurred_at DESC LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff_audit",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "staff_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "action",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "staff_audit",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tenant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "staff_audit",
+            "name": "tenant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "tenant_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenant_directory",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "detail",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "staff_audit",
+            "name": "detail"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "occurred_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "staff_audit",
+            "name": "occurred_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "ddcced8f0b691f1909edab7279d5a3244064b450afc7d7367d17aabd37828239"
+}

@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT b.id, b.professional_id, d::date AS \"day!\",\n                  greatest(0, (extract(epoch FROM (b.starts_at AT TIME ZONE $1) - d) / 60))::int AS \"start_min!\",\n                  least(1440, (extract(epoch FROM (b.ends_at AT TIME ZONE $1) - d) / 60))::int AS \"end_min!\",\n                  b.reason, b.recurrence_id\n           FROM agenda_blocks b\n           CROSS JOIN generate_series($2::date::timestamp, $3::date::timestamp, interval '1 day') d\n           WHERE b.deleted_at IS NULL\n             AND b.starts_at < ((d + interval '1 day') AT TIME ZONE $1)\n             AND b.ends_at > (d AT TIME ZONE $1)\n             AND ($4::uuid IS NULL OR b.professional_id IS NULL OR b.professional_id = $4)\n           ORDER BY d, b.starts_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "agenda_blocks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "agenda_blocks",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "start_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "end_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "agenda_blocks",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "recurrence_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "agenda_blocks",
+            "name": "recurrence_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null,
+      false,
+      true
+    ]
+  },
+  "hash": "befadf042f0fa7b254c09b0429771b9c210a541c882f3379c5df53b42199ef77"
+}

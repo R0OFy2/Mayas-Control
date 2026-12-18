@@ -1,0 +1,106 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.full_name, c.phone, c.birthday,\n                  v.last AS last_visit, v.first AS first_visit, coalesce(v.n, 0)::bigint AS \"visits!\",\n                  coalesce(v.spent, 0)::bigint AS \"spent_cents!\", 0::bigint AS \"debt_cents!\",\n                  mayas_can_message(c, true) AS \"marketing!\"\n           FROM clients c\n           LEFT JOIN LATERAL (SELECT max(visited_at) AS last, min(visited_at) AS first, count(DISTINCT order_id) AS n, sum(amount_cents) AS spent\n                              FROM client_visits WHERE client_id = c.id) v ON true\n           WHERE c.anonymized_at IS NULL AND c.birthday IS NOT NULL AND extract(month FROM c.birthday)::int = $1\n           ORDER BY extract(day FROM c.birthday), c.full_name LIMIT 2000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "full_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "birthday",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "birthday"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "last_visit",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "first_visit",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "visits!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "spent_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "debt_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "marketing!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "24fa5dc5b8ac4c75cc0039fe62c1ea561497092e827ca3637694948a0ab935a3"
+}

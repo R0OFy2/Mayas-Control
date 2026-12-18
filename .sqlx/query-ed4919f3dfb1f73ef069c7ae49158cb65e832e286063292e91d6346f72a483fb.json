@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id FROM membership_invoices i JOIN memberships m ON m.id = i.membership_id\n         WHERE i.status = 'pending' AND i.method = 'card' AND i.next_attempt_at <= now()\n           AND m.status <> 'cancelled' AND m.card_token IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "membership_invoices",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ed4919f3dfb1f73ef069c7ae49158cb65e832e286063292e91d6346f72a483fb"
+}

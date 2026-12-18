@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT kind, description, qty_milli, net_cents FROM order_items\n         WHERE order_id = $1 AND net_cents > 0 ORDER BY sort_order, created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "net_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "net_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "0c9222734aac227db13d65b31f957883b186a5a7207ef3499ded2a052ad7e165"
+}

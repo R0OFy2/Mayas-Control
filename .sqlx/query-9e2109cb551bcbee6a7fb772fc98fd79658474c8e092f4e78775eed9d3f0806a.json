@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE cash_sessions SET checked_at = now(), checked_by = $2 WHERE id = $1 AND status = 'closed' AND checked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e2109cb551bcbee6a7fb772fc98fd79658474c8e092f4e78775eed9d3f0806a"
+}

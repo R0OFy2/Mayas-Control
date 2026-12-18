@@ -1,0 +1,184 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id, s.user_id, u.full_name AS user_name, s.report, s.name, s.period, s.frequency, s.day, s.hour,\n                  s.recipients, s.active, s.next_run_at, s.last_sent_at, s.version\n           FROM report_schedules s JOIN users u ON u.id = s.user_id\n           WHERE ($1::uuid IS NULL OR s.user_id = $1)\n           ORDER BY s.active DESC, s.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "user_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "report",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "report"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "period",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "period"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "frequency",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "frequency"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "day",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "day"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "hour",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "hour"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "recipients",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "recipients"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "next_run_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "next_run_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "last_sent_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "last_sent_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "report_schedules",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "b838cefecbc86a7e1ace7a35a7f7f30ef6377f40ca4b550d654d3c5b5f273084"
+}

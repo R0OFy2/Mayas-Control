@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET full_name = $3, phone = $4, role = $5, access_profile_id = $6,\n                  permissions_override = $7, active = $8\n           WHERE id = $1 AND version = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e671b8410e137ef8e8367ba3dfff4883705c957ed8de7552ed2e44013fd3b012"
+}

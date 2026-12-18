@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE promotions SET name = $2, code = $3, discount_kind = $4, discount_bp = $5, discount_cents = $6,\n                  starts_on = $7, ends_on = $8, weekdays = $9, applies_all = $10, commission_full_price = $11,\n                  max_uses = $12, max_per_client = $13, min_order_cents = $14, active = $15,\n                  version = version + 1, updated_at = now()\n           WHERE id = $1 AND ($16::bigint IS NULL OR version = $16)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Int4",
+        "Int8",
+        "Date",
+        "Date",
+        "Int4",
+        "Bool",
+        "Bool",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a2ebb9a0f2eadafe53fc4cd20fd4ea9f5e1835a54e6b9060273493ac4b21825e"
+}

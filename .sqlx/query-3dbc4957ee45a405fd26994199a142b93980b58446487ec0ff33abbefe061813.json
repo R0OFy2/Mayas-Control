@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outbound_messages SET status = $2, error = coalesce($3, error),\n                delivered_at = CASE WHEN $2 IN ('delivered', 'read') THEN coalesce(delivered_at, now()) ELSE delivered_at END,\n                read_at = CASE WHEN $2 = 'read' THEN now() ELSE read_at END,\n                failed_at = CASE WHEN $2 = 'failed' THEN now() ELSE failed_at END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3dbc4957ee45a405fd26994199a142b93980b58446487ec0ff33abbefe061813"
+}

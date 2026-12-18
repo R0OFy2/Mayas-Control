@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO agenda_blocks (tenant_id, id, professional_id, starts_at, ends_at, reason, recurrence_id, created_by)\n           VALUES ($1, $2, $3, ($4::date + make_interval(mins => $5)) AT TIME ZONE $7,\n                   ($4::date + make_interval(mins => $6)) AT TIME ZONE $7, $8, $9, $10)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Int4",
+        "Int4",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4151d0aa9f3bf7a37cf63f632f2ce12d503bffab0b7c60bc623f87feadac600f"
+}

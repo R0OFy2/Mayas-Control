@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE finance_categories SET name = $2, parent_id = $3, active = $4, dre_group = coalesce($5, dre_group),\n                fixed = coalesce($6, fixed), ledger_code = coalesce($7, ledger_code)\n         WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8ab9868eddde625a93f531467f2ffd9f62405bb3a6f63b77aa01a733e2959336"
+}

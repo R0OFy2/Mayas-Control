@@ -1,0 +1,127 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.name AS salon, t.status, t.trial_ends_at,\n                  (SELECT s.plan FROM subscriptions s WHERE s.tenant_id = t.id AND s.status <> 'cancelled' LIMIT 1) AS plan,\n                  (SELECT count(*) FROM professionals p WHERE p.tenant_id = t.id AND p.active AND p.deleted_at IS NULL) AS \"professionals!\",\n                  (SELECT count(*) FROM services s WHERE s.tenant_id = t.id AND s.active AND s.deleted_at IS NULL) AS \"services!\",\n                  (SELECT count(*) FROM clients c WHERE c.tenant_id = t.id AND c.deleted_at IS NULL) AS \"clients!\",\n                  (SELECT count(DISTINCT i.appointment_id) FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id\n                    WHERE i.tenant_id = t.id AND a.deleted_at IS NULL AND a.status NOT IN ('cancelled', 'no_show')\n                      AND (i.starts_at AT TIME ZONE t.timezone)::date = (now() AT TIME ZONE t.timezone)::date) AS \"appointments_today!\",\n                  (SELECT count(*) FROM subscription_invoices v WHERE v.tenant_id = t.id AND v.status = 'open') AS \"open_invoices!\",\n                  (SELECT count(*) FROM outbound_messages m WHERE m.tenant_id = t.id AND m.status = 'failed'\n                      AND m.created_at > now() - interval '24 hours') AS \"messages_failed_24h!\",\n                  (t.whatsapp_phone_number_id IS NOT NULL) AS \"whatsapp_number!\",\n                  coalesce((t.booking_settings->>'enabled')::boolean, false) AS \"online_booking!\",\n                  t.onboarding AS \"onboarding: Json<serde_json::Value>\"\n           FROM tenants t WHERE t.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "salon",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "trial_ends_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "trial_ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "plan",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "professionals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "services!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "appointments_today!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "open_invoices!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "messages_failed_24h!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "whatsapp_number!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "online_booking!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "onboarding: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "onboarding"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "73b7b09cc9508f309b53b0a333a3b72932112d2db91d96232cdc9e1283536bf0"
+}

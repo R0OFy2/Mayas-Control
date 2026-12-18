@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE reviews SET followup = $2, followup_notes = $3, followup_by = $4, followup_at = now(),\n                  version = version + 1, updated_at = now()\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "85734ad06095dad772d5343e503a9c5a3367fba1f20a175583c9e6aafdd12ab7"
+}

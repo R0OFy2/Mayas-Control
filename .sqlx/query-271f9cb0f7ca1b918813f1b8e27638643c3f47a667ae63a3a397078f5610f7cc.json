@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, base_role, matrix AS \"matrix: Json<PermissionMatrix>\",\n                  is_system, created_at, version\n           FROM access_profiles WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "base_role",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "base_role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "matrix: Json<PermissionMatrix>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "matrix"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "is_system",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "is_system"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "access_profiles",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "271f9cb0f7ca1b918813f1b8e27638643c3f47a667ae63a3a397078f5610f7cc"
+}

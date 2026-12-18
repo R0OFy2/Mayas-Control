@@ -1,0 +1,155 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, txid, order_id, method_id, amount_cents,\n                  CASE WHEN status = 'pending' AND expires_at < now() THEN 'expired' ELSE status END AS \"status!\",\n                  payload, provider, expires_at, paid_at, end_to_end_id, payer_name\n           FROM pix_charges WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "txid",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "txid"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "method_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "method_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "amount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "status!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "payload",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "payload"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "provider"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "expires_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "paid_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "paid_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "end_to_end_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "end_to_end_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "payer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "payer_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "97aa23f3daf26614aae5006ea5782841f4590b5bb6820a48b8c0a382a9273e62"
+}

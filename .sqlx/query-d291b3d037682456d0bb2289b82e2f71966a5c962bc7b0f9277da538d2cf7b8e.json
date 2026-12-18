@@ -1,0 +1,187 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.direction, t.status, t.description, t.gross_cents, t.fee_cents, t.net_cents, t.installment,\n                  t.installments, t.due_on, t.settled_on, m.kind AS \"method_kind?\", m.name AS \"method_name?\",\n                  o.number::bigint AS \"order_number?\"\n           FROM transactions t\n           LEFT JOIN payment_methods m ON m.id = t.method_id\n           LEFT JOIN orders o ON o.id = t.order_id\n           WHERE t.account_id = $1 AND t.status <> 'cancelled'\n             AND coalesce(t.settled_on, t.due_on) BETWEEN $2 AND $3\n             AND (NOT $4 OR m.kind IN ('debit', 'credit'))\n             AND NOT EXISTS (SELECT 1 FROM statement_lines l WHERE l.transaction_id = t.id)\n           ORDER BY coalesce(t.settled_on, t.due_on), t.created_at\n           LIMIT 5000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "direction",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "gross_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "gross_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "fee_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "fee_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "net_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "net_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "installment",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "installment"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "installments",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "installments"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "due_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "settled_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "settled_on"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "method_kind?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "method_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "d291b3d037682456d0bb2289b82e2f71966a5c962bc7b0f9277da538d2cf7b8e"
+}

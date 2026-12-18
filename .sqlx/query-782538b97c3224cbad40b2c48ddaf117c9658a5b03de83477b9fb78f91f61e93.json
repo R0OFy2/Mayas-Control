@@ -1,0 +1,244 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.batch_id, b.number AS batch_number, b.account_id, p.closing_id, c.number AS closing_number,\n                  p.professional_id, pr.display_name AS professional_name, pr.phone AS professional_phone,\n                  p.key_type, p.key, p.amount_cents, p.status, p.provider_id, p.end_to_end_id, p.error,\n                  p.attempts, p.sent_at, p.created_at\n             FROM payouts p\n             JOIN payout_batches b ON b.id = p.batch_id\n             JOIN commission_closings c ON c.id = p.closing_id\n             JOIN professionals pr ON pr.id = p.professional_id\n            WHERE p.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "batch_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "batch_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "batch_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payout_batches",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "closing_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "closing_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "closing_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "professional_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "key_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "key_type"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "amount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "amount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "provider_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "provider_id"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "end_to_end_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "end_to_end_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "sent_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "sent_at"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "782538b97c3224cbad40b2c48ddaf117c9658a5b03de83477b9fb78f91f61e93"
+}

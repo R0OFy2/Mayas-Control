@@ -1,0 +1,127 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id AS appointment_id, a.status, c.full_name AS \"client_name?\",\n                  p.id AS professional_id, p.display_name AS professional_name, p.color AS professional_color,\n                  s.name AS service_name,\n                  (extract(epoch FROM (i.starts_at AT TIME ZONE $1)::time) / 60)::int AS \"start_min!\",\n                  (extract(epoch FROM i.ends_at - i.starts_at) / 60)::int AS \"duration_min!\",\n                  a.arrived_at\n           FROM appointment_items i JOIN appointments a ON a.id = i.appointment_id\n                JOIN services s ON s.id = i.service_id\n                JOIN professionals p ON p.id = i.professional_id\n                LEFT JOIN clients c ON c.id = a.client_id\n           WHERE a.deleted_at IS NULL\n             AND i.starts_at >= ($2::date::timestamp AT TIME ZONE $1)\n             AND i.starts_at < (($2::date + 1)::timestamp AT TIME ZONE $1)\n           ORDER BY i.starts_at, p.display_name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "appointment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "professional_color",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "color"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "start_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "duration_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "arrived_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "arrived_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "1db987ebdbeac55e7b88140bc1374b4ae8f0c31f4a48416c7dc769e0f6581c04"
+}

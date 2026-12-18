@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(sum(amount_cents - refunded_cents), 0)::bigint AS \"s!\" FROM subscription_invoices\n           WHERE subscription_id = $1 AND status = 'paid' AND period_start <= $2 AND period_end > $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "4eb2ea280f658dad3863072fb15a687f3751ed4cb4ab35d13015e7ba3cabf2ba"
+}

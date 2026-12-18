@@ -1,0 +1,225 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.order_id, o.number AS order_number, r.client_id, c.full_name AS \"client_name?\",\n                  r.professional_id, p.display_name AS \"professional_name?\", r.score, r.comment, r.allow_public,\n                  r.hidden, r.followup, r.followup_notes, u.full_name AS \"followup_by_name?\", r.followup_at,\n                  r.created_at, r.version\n           FROM reviews r\n           JOIN orders o ON o.id = r.order_id\n           LEFT JOIN clients c ON c.id = r.client_id\n           LEFT JOIN professionals p ON p.id = r.professional_id\n           LEFT JOIN users u ON u.id = r.followup_by\n           WHERE ($1::date IS NULL OR r.created_at >= ($1::date::timestamp AT TIME ZONE $5))\n             AND ($2::date IS NULL OR r.created_at < (($2::date + 1)::timestamp AT TIME ZONE $5))\n             AND ($3::uuid IS NULL OR r.professional_id = $3)\n             AND (NOT $4 OR r.followup = 'open')\n             AND ($6::uuid IS NULL OR r.professional_id = $6)\n           ORDER BY r.created_at DESC\n           LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_number",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "score",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "comment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "comment"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "allow_public",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "allow_public"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "hidden",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "hidden"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "followup",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "followup"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "followup_notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "followup_notes"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "followup_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "followup_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "followup_at"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "reviews",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "9834605d92b753a8fb7a43262eceba226d4d43f4fb9c2e185a2b861eac8d450d"
+}

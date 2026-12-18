@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appointment_items SET professional_id = $2,\n                  starts_at = ($3::date + make_interval(mins => $4)) AT TIME ZONE $6,\n                  ends_at = ($3::date + make_interval(mins => $4 + $5)) AT TIME ZONE $6,\n                  fit_in = $7\n           WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Date",
+        "Int4",
+        "Int4",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3fc5dea07466dfbd9ecf6d44796f972b22b447e0d65905438ae3a37fb51cf91e"
+}

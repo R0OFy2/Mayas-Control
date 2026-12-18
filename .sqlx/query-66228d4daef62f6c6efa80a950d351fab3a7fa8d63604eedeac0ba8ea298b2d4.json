@@ -1,0 +1,174 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.name, t.slug::text AS \"slug!\", t.status, s.plan AS \"plan?\", s.price_cents AS \"price_cents?\",\n                  t.business_type, t.created_at, t.trial_ends_at,\n                  (SELECT count(*) FROM professionals p WHERE p.tenant_id = t.id AND p.active AND p.deleted_at IS NULL) AS \"professionals!\",\n                  (SELECT count(*) FROM appointments a WHERE a.tenant_id = t.id AND a.created_at > now() - interval '30 days' AND a.deleted_at IS NULL) AS \"appointments_30d!\",\n                  (SELECT count(*) FROM orders o WHERE o.tenant_id = t.id AND o.billed_at > now() - interval '30 days') AS \"orders_30d!\",\n                  EXISTS (SELECT 1 FROM appointments a WHERE a.tenant_id = t.id) AS \"first_appointment!\",\n                  EXISTS (SELECT 1 FROM orders o WHERE o.tenant_id = t.id AND o.billed_at IS NOT NULL) AS \"first_order!\",\n                  (SELECT max(e.occurred_at) FROM audit_events e WHERE e.tenant_id = t.id) AS last_activity_at,\n                  (SELECT u.email FROM users u WHERE u.tenant_id = t.id AND u.role = 'owner' AND u.deleted_at IS NULL ORDER BY u.created_at LIMIT 1) AS owner_email\n             FROM tenants t\n             LEFT JOIN LATERAL (SELECT plan, price_cents FROM subscriptions s WHERE s.tenant_id = t.id\n                                 ORDER BY s.created_at DESC LIMIT 1) s ON true\n            WHERE t.deleted_at IS NULL\n              AND ($1::text IS NULL OR t.name ILIKE $1 OR t.slug::text ILIKE $1\n                   OR EXISTS (SELECT 1 FROM users u WHERE u.tenant_id = t.id AND u.email ILIKE $1))\n              AND ($2::text IS NULL OR t.status = $2)\n            ORDER BY t.created_at DESC LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "slug!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "plan?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "plan"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "price_cents?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "subscriptions",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "business_type",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "business_type"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "trial_ends_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "trial_ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "professionals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "appointments_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "orders_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "first_appointment!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "first_order!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "last_activity_at",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 15,
+        "name": "owner_email",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "66228d4daef62f6c6efa80a950d351fab3a7fa8d63604eedeac0ba8ea298b2d4"
+}

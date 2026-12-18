@@ -1,0 +1,336 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.number, c.professional_id, p.display_name AS professional_name, p.phone AS professional_phone,\n                  p.user_id AS professional_user_id, c.status, c.data AS \"data: Json<ContractData>\", c.starts_on, c.ends_on,\n                  c.salon_share_bp, c.body, c.body_hash, c.sent_at, su.full_name AS \"sent_by_name?\", c.signed_at, c.signer_name,\n                  c.signature_svg, c.ip, c.terminated_at, c.terminated_on, c.termination_reason, c.renewed_from,\n                  (SELECT n.id FROM partner_contracts n WHERE n.renewed_from = c.id ORDER BY n.created_at DESC LIMIT 1) AS \"renewed_by?\",\n                  cu.full_name AS \"created_by_name?\", c.created_at, c.version\n           FROM partner_contracts c JOIN professionals p ON p.id = c.professional_id\n           LEFT JOIN users su ON su.id = c.sent_by\n           LEFT JOIN users cu ON cu.id = c.created_by\n           WHERE ($1::uuid IS NULL OR c.professional_id = $1) AND ($2::uuid IS NULL OR c.id = $2)\n           ORDER BY c.starts_on DESC, c.number DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "professional_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "professional_user_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "data: Json<ContractData>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "data"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "starts_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "starts_on"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "ends_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "ends_on"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "salon_share_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "salon_share_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "body",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "body"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "body_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "body_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "sent_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "sent_at"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "sent_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "signed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "signed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "signer_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "signer_name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "signature_svg",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "signature_svg"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "ip",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "ip"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "terminated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "terminated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "terminated_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "terminated_on"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "termination_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "termination_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "renewed_from",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "renewed_from"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "renewed_by?",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 24,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "partner_contracts",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5edf65730a1df8eafbdfe5b0fe1c17020184cbdfb988f0ac0f674480817a6b1e"
+}

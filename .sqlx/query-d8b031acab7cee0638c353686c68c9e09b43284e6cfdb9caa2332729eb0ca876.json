@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE online_deposits SET reason = $2, release_on_expiry = false, requested_by = $3 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d8b031acab7cee0638c353686c68c9e09b43284e6cfdb9caa2332729eb0ca876"
+}

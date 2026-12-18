@@ -1,0 +1,148 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, name, kind, fees AS \"fees: Json<Vec<(u8, i32)>>\", settle_days, max_installments, auto_settle,\n                  account_id, active, sort_order, version\n           FROM payment_methods WHERE id = $1 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "fees: Json<Vec<(u8, i32)>>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "fees"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "settle_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "settle_days"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "max_installments",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "max_installments"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "auto_settle",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "auto_settle"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "sort_order",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_methods",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "e2460177be1aff7c72b2b6f1c0f542e90565f4f4e2ad4815c1b66359327fa80c"
+}

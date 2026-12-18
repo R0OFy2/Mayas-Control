@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO finance_categories (tenant_id, id, direction, name, parent_id, active, dre_group, fixed, ledger_code)\n         VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, 'expense'), coalesce($8, false), coalesce($9, ''))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Bool",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "af17326d187908775d240bdc07864b8220c18f4cc0743e816dbbc28fc39dcf0a"
+}

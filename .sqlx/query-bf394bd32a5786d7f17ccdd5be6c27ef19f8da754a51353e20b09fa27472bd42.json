@@ -1,0 +1,154 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, (x.s AT TIME ZONE $1)::date AS \"day!\",\n                  (extract(epoch FROM (x.s AT TIME ZONE $1)::time) / 60)::int AS \"start_min!\",\n                  c.full_name AS \"client_name?\", x.services AS \"services!\", x.pros AS \"professionals!\",\n                  a.status, a.origin, u.full_name AS \"created_by?\", a.created_at, a.cancel_reason, a.deleted_at,\n                  x.price AS \"price_cents!\"\n           FROM appointments a\n           JOIN LATERAL (\n               SELECT min(i.starts_at) AS s, string_agg(sv.name, ' + ' ORDER BY i.starts_at) AS services,\n                      string_agg(DISTINCT p.display_name, ', ') AS pros, sum(i.price_cents)::bigint AS price\n               FROM appointment_items i JOIN services sv ON sv.id = i.service_id JOIN professionals p ON p.id = i.professional_id\n               WHERE i.appointment_id = a.id\n           ) x ON x.s IS NOT NULL\n           LEFT JOIN clients c ON c.id = a.client_id\n           LEFT JOIN users u ON u.id = a.created_by\n           WHERE (x.s AT TIME ZONE $1)::date BETWEEN $2 AND $3\n             AND ($4::text IS NULL OR a.status = $4)\n             AND ($5::text IS NULL OR a.origin = $5)\n             AND ($6::uuid IS NULL OR a.created_by = $6)\n             AND (a.deleted_at IS NOT NULL) = $7\n             AND ($8::uuid IS NULL OR EXISTS (SELECT 1 FROM appointment_items y WHERE y.appointment_id = a.id AND y.professional_id = $8))\n           ORDER BY x.s DESC LIMIT 2000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "start_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "services!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "professionals!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "created_by?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "deleted_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "deleted_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "price_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Text",
+        "Text",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      false,
+      null,
+      null,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "bf394bd32a5786d7f17ccdd5be6c27ef19f8da754a51353e20b09fa27472bd42"
+}

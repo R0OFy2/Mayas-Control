@@ -1,0 +1,259 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.appointment_id, i.service_id, s.name AS service_name, i.professional_id,\n                  a.client_id, c.full_name AS \"client_name?\", c.phone AS \"client_phone?\", a.status, a.origin,\n                  (i.starts_at AT TIME ZONE $1)::date AS \"day!\",\n                  (extract(epoch FROM (i.starts_at AT TIME ZONE $1)::time) / 60)::int AS \"start_min!\",\n                  (extract(epoch FROM i.ends_at - i.starts_at) / 60)::int AS \"duration_min!\",\n                  i.processing_offset_min, i.processing_min, i.price_cents, i.fit_in, a.notes,\n                  a.recurrence_id, a.order_id, a.version AS appointment_version\n           FROM appointment_items i\n           JOIN appointments a ON a.id = i.appointment_id\n           JOIN services s ON s.id = i.service_id\n           LEFT JOIN clients c ON c.id = a.client_id\n           WHERE a.deleted_at IS NULL\n             AND ($7::uuid IS NOT NULL OR (\n                    i.starts_at >= ($2::date::timestamp AT TIME ZONE $1)\n                AND i.starts_at < (($3::date + 1)::timestamp AT TIME ZONE $1)))\n             AND ($4::uuid IS NULL OR i.professional_id = $4)\n             AND ($5::text IS NULL OR a.status = $5)\n             AND ($6::uuid IS NULL OR a.client_id = $6)\n             AND ($7::uuid IS NULL OR a.id = $7)\n           ORDER BY i.starts_at, i.sort_order",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "appointment_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "appointment_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "service_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "service_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "client_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "client_phone?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "origin",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "origin"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "day!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "start_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "duration_min!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 13,
+        "name": "processing_offset_min",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "processing_offset_min"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "processing_min",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "processing_min"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "fit_in",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "appointment_items",
+            "name": "fit_in"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "recurrence_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "recurrence_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "appointment_version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "404861149d82427e18aa481d6933224abf130cc9dafbe59f5c9e46fcb582c953"
+}

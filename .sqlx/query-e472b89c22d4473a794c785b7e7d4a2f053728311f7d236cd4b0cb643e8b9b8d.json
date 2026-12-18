@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO supplier_product_codes (tenant_id, supplier_id, code, product_id, factor_milli) VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e472b89c22d4473a794c785b7e7d4a2f053728311f7d236cd4b0cb643e8b9b8d"
+}

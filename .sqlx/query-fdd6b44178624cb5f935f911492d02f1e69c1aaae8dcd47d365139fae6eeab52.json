@@ -1,0 +1,73 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\", direction AS \"direction!\", kind AS \"kind!\", body AS \"body!\",\n                  status, author_name, error, at AS \"at!\"\n           FROM (\n               SELECT i.id, 'in' AS direction, i.kind, i.body, NULL::text AS status,\n                      NULL::text AS author_name, NULL::text AS error, i.received_at AS at\n               FROM inbound_messages i WHERE i.conversation_id = $1\n               UNION ALL\n               SELECT o.id, 'out', o.kind, o.body, o.status, u.full_name, o.error, o.created_at\n               FROM outbound_messages o LEFT JOIN users u ON u.id = o.created_by\n               WHERE o.channel = 'whatsapp' AND o.recipient = $2\n           ) t\n           ORDER BY at, id\n           LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "direction!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "kind!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "body!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "status",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "author_name",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "error",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "fdd6b44178624cb5f935f911492d02f1e69c1aaae8dcd47d365139fae6eeab52"
+}

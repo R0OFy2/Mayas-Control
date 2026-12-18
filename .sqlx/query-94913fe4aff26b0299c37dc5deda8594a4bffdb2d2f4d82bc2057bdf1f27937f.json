@@ -1,0 +1,331 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.number, c.professional_id, p.display_name AS professional_name, p.phone AS professional_phone,\n                  c.period_from, c.period_to, c.status, c.commissions_cents, c.bonus_cents, c.deduction_cents,\n                  c.advances_cents, c.total_cents, c.rules AS \"rules: Json<serde_json::Value>\", c.paid_on, c.account_id,\n                  a.name AS \"account_name?\", c.transaction_id, c.cancel_reason, c.signed_at, c.signed_name, c.signed_ip,\n                  c.signature_svg, c.content_hash, c.created_at, c.version\n           FROM commission_closings c\n           JOIN professionals p ON p.id = c.professional_id\n           LEFT JOIN finance_accounts a ON a.id = c.account_id\n           WHERE ($1::uuid IS NULL OR c.professional_id = $1)\n             AND (CASE WHEN $2::text IS NULL THEN c.status <> 'cancelled' ELSE c.status = $2 END)\n             AND ($3::date IS NULL OR c.period_to >= $3)\n             AND ($4::date IS NULL OR c.period_from <= $4)\n           ORDER BY c.number DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "professional_phone",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "period_from",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "period_from"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "period_to",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "period_to"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "commissions_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "commissions_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "bonus_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "bonus_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "deduction_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "deduction_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "advances_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "advances_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "total_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "total_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "rules: Json<serde_json::Value>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "rules"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "paid_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "paid_on"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "account_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "finance_accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "transaction_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "transaction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "signed_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "signed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "signed_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "signed_name"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "signed_ip",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "signed_ip"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "signature_svg",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "signature_svg"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "content_hash",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "content_hash"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "94913fe4aff26b0299c37dc5deda8594a4bffdb2d2f4d82bc2057bdf1f27937f"
+}

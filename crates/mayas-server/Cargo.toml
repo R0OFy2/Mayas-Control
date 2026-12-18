@@ -1,0 +1,32 @@
+[package]
+name = "mayas-server"
+description = "Binário do Mayas Control: junta API, SPA e (no futuro) tempo real e jobs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+hex.workspace = true
+anyhow.workspace = true
+axum.workspace = true
+dotenvy.workspace = true
+mayas-api.workspace = true
+mayas-db.workspace = true
+mime_guess.workspace = true
+rust-embed.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-service.workspace = true
+
+[dev-dependencies]
+tower.workspace = true
+
+[lints]
+workspace = true

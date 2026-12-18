@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET cashback_settings = $1 WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2828ef5311954c3cfbdef06b421190e4318b576e30fc84d63a2a3e56d8998bc8"
+}

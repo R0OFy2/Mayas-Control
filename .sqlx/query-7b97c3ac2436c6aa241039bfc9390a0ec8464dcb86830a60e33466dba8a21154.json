@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT whatsapp_phone_number_id FROM tenants WHERE id = current_setting('app.tenant_id', true)::uuid",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "whatsapp_phone_number_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tenants",
+            "name": "whatsapp_phone_number_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "7b97c3ac2436c6aa241039bfc9390a0ec8464dcb86830a60e33466dba8a21154"
+}

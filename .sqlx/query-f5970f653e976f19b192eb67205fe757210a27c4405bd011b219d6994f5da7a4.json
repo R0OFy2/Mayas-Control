@@ -1,0 +1,305 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT l.id, l.import_id, l.account_id, l.kind, l.posted_on, l.amount_cents, l.description,\n                  l.ref AS reference, l.gross_cents, l.fee_cents, l.brand, l.installment, l.installments, l.status,\n                  l.transaction_id, l.expected_fee_cents,\n                  t.description AS \"tx_description?\", t.direction AS \"tx_direction?\", t.gross_cents AS \"tx_gross_cents?\",\n                  t.net_cents AS \"tx_net_cents?\", t.due_on AS \"tx_due_on?\", o.number::bigint AS \"tx_order_number?\",\n                  u.full_name AS \"matched_by_name?\", l.version\n           FROM statement_lines l\n           LEFT JOIN transactions t ON t.id = l.transaction_id\n           LEFT JOIN orders o ON o.id = t.order_id\n           LEFT JOIN users u ON u.id = l.matched_by\n           WHERE ($1::uuid IS NULL OR l.import_id = $1) AND ($2::uuid IS NULL OR l.id = $2)\n           ORDER BY l.posted_on, l.amount_cents DESC\n           LIMIT 5000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "import_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "import_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "posted_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "posted_on"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "amount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "amount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "ref"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "gross_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "gross_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "fee_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "fee_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "brand",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "brand"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "installment",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "installment"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "installments",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "installments"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "transaction_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "transaction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "expected_fee_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "expected_fee_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "tx_description?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "tx_direction?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "direction"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "tx_gross_cents?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "gross_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "tx_net_cents?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "net_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "tx_due_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "transactions",
+            "name": "due_on"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "tx_order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "matched_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "statement_lines",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f5970f653e976f19b192eb67205fe757210a27c4405bd011b219d6994f5da7a4"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT closing_id FROM payouts WHERE closing_id = ANY($1) AND status <> 'failed'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "closing_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "payouts",
+            "name": "closing_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "b7c6bb48d5c983d4a42d25fc10b1e81a2c51b6a609c89c1dc9f5d3bef37a9745"
+}

@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE package_templates SET name = $2, description = $3, price_cents = $4, validity_days = $5,\n                  seller_commission_bp = $6, active = $7, version = version + 1, updated_at = now()\n           WHERE id = $1 AND ($8::bigint IS NULL OR version = $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Int4",
+        "Int4",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "abd37de4d63489aae1f88b1d0098a46d3fbe05b4375a2fcd876d991a06ccdfa1"
+}

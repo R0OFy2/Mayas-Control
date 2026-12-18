@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_notes SET deleted_at = now() WHERE id = $1 AND client_id = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8f03faa5b63ae044c66053d9bdfcbdabbe88ca563d4676bf4bfdea59a7ba9902"
+}

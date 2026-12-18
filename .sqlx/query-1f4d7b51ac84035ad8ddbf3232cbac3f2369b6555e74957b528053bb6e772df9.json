@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE appointments SET status = 'waiting', arrived_at = now(), arrived_via = $2,\n                updated_at = now(), version = version + 1\n         WHERE id = $1 AND deleted_at IS NULL AND status IN ('unconfirmed', 'confirmed')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1f4d7b51ac84035ad8ddbf3232cbac3f2369b6555e74957b528053bb6e772df9"
+}

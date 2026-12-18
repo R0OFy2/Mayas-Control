@@ -1,0 +1,238 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.client_id, c.full_name AS client_name, p.template_id, p.name, p.price_cents, p.sold_on,\n                  p.expires_on, p.seller_id, s.display_name AS \"seller_name?\", p.order_id, o.number AS \"order_number?\",\n                  p.cancelled_at, p.cancel_reason, p.refund_cents, p.warned_at,\n                  coalesce(b.sessions, 0)::bigint AS \"sessions!\", coalesce(b.used, 0)::bigint AS \"used!\", p.version\n           FROM client_packages p\n           JOIN clients c ON c.id = p.client_id\n           LEFT JOIN professionals s ON s.id = p.seller_id\n           LEFT JOIN orders o ON o.id = p.order_id\n           LEFT JOIN LATERAL (SELECT sum(sessions) AS sessions, sum(used) AS used\n                              FROM client_package_items WHERE package_id = p.id) b ON true\n           WHERE ($1::uuid IS NULL OR p.client_id = $1)\n             AND ($2::text IS NULL OR c.full_name ILIKE $2 OR p.name ILIKE $2)\n             AND (CASE $3::text\n                    WHEN 'active' THEN p.cancelled_at IS NULL AND p.expires_on >= $4 AND coalesce(b.used, 0) < coalesce(b.sessions, 0)\n                    WHEN 'expiring' THEN p.cancelled_at IS NULL AND p.expires_on BETWEEN $4 AND $4 + $5::int\n                                         AND coalesce(b.used, 0) < coalesce(b.sessions, 0)\n                    WHEN 'expired' THEN p.cancelled_at IS NULL AND p.expires_on < $4 AND coalesce(b.used, 0) < coalesce(b.sessions, 0)\n                    WHEN 'exhausted' THEN p.cancelled_at IS NULL AND coalesce(b.used, 0) >= coalesce(b.sessions, 0)\n                    WHEN 'cancelled' THEN p.cancelled_at IS NOT NULL\n                    ELSE true END)\n           ORDER BY p.sold_on DESC, p.created_at DESC\n           LIMIT 500",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "client_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "template_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "template_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sold_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "sold_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "expires_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "expires_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "seller_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "seller_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "seller_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "cancelled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "cancelled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "refund_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "refund_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "warned_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "warned_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "sessions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 18,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "62bef7a34c37287e7d65372f577f0a1ff1ce7798e3e63c11202dae5ef3f95da3"
+}

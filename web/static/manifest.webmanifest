@@ -1,0 +1,15 @@
+{
+  "name": "Mayas Control",
+  "short_name": "Mayas",
+  "description": "Gestão para salões: agenda, comandas, caixa e comissões.",
+  "lang": "pt-BR",
+  "start_url": "/agenda",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#8E3B8A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT recency_days, frequency, monetary_cents, r, f, m, segment FROM client_rfm WHERE client_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "recency_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "recency_days"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "frequency",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "frequency"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "monetary_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "monetary_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "r",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "r"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "f",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "f"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "m",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "m"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "segment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "segment"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "45abfca857f3fa2108bbb9915f61768c45cdc0b189357bbd21fb452269ce237e"
+}

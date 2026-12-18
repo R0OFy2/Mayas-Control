@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE push_outbox SET status = 'failed', last_error = 'token inválido' WHERE device_id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "46a65d565745beea3057140901735d96035bb636ec13f7989e06effcb3aa0718"
+}

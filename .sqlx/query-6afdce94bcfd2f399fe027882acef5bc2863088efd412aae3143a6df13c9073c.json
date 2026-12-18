@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT u.id AS unit_id,\n                  (SELECT count(*) FROM professionals p WHERE p.unit_id = u.id AND p.deleted_at IS NULL AND p.active) AS \"professionals!\",\n                  (SELECT count(*) FROM cash_sessions c WHERE c.unit_id = u.id AND c.status = 'open') AS \"open_cash!\",\n                  (SELECT count(*) FROM stock_balances b WHERE b.unit_id = u.id AND b.qty_milli <> 0) AS \"stock_items!\"\n           FROM units u WHERE u.deleted_at IS NULL ORDER BY u.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professionals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "open_cash!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "stock_items!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "6afdce94bcfd2f399fe027882acef5bc2863088efd412aae3143a6df13c9073c"
+}

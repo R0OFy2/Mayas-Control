@@ -1,0 +1,69 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.client_id, string_agg(s.name, ', ' ORDER BY i.sort_order, i.starts_at) AS \"services!\",\n                  string_agg(DISTINCT p.display_name, ', ') AS \"professionals!\", sum(i.price_cents)::bigint AS \"total_cents!\",\n                  min(i.starts_at) AS \"starts_at!\"\n           FROM appointments a\n           JOIN appointment_items i ON i.appointment_id = a.id\n           JOIN services s ON s.id = i.service_id\n           JOIN professionals p ON p.id = i.professional_id\n           WHERE a.client_id = $1 AND a.status NOT IN ('cancelled', 'no_show')\n             AND ($2::uuid IS NULL OR a.id = $2)\n           GROUP BY a.id\n           HAVING $2::uuid IS NOT NULL OR min(i.starts_at) > now() - interval '60 days'\n           ORDER BY min(i.starts_at) DESC\n           LIMIT 20",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "services!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "professionals!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "total_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "starts_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "007e0c2c65cbc90186131e620c5389a9970fffb3b8c9500c4418a9601fbeb193"
+}

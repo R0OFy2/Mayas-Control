@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT f.key, f.description, f.enabled, f.plans, f.rollout_pct,\n                  (SELECT count(*) FROM tenant_feature_flags o WHERE o.key = f.key AND o.enabled) AS \"overrides_on!\",\n                  (SELECT count(*) FROM tenant_feature_flags o WHERE o.key = f.key AND NOT o.enabled) AS \"overrides_off!\"\n             FROM feature_flags f ORDER BY f.key",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feature_flags",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "feature_flags",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "feature_flags",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "plans",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "feature_flags",
+            "name": "plans"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "rollout_pct",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "feature_flags",
+            "name": "rollout_pct"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "overrides_on!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "overrides_off!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "f170eedbbba3a63ee7263eb7d9b68475c7c21beeb83a02044fa268d0b0764f1f"
+}

@@ -1,0 +1,98 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH o AS (\n               SELECT unit_id, sum(total_cents)::bigint AS revenue, count(*) AS n, count(DISTINCT client_id) AS clients\n               FROM orders\n               WHERE status = 'billed'\n                 AND billed_at >= ($2::date::timestamp AT TIME ZONE $1)\n                 AND billed_at < (($3::date + 1)::timestamp AT TIME ZONE $1)\n               GROUP BY unit_id),\n           a AS (\n               SELECT ap.unit_id, count(*) FILTER (WHERE ap.status <> 'cancelled') AS n,\n                      count(*) FILTER (WHERE ap.status = 'no_show') AS ns\n               FROM appointments ap\n               WHERE EXISTS (SELECT 1 FROM appointment_items i WHERE i.appointment_id = ap.id\n                     AND i.starts_at >= ($2::date::timestamp AT TIME ZONE $1)\n                     AND i.starts_at < (($3::date + 1)::timestamp AT TIME ZONE $1))\n               GROUP BY ap.unit_id),\n           s AS (\n               SELECT sb.unit_id,\n                      sum(greatest(sb.qty_milli, 0) * p.cost_cents / p.content_milli)::bigint AS value,\n                      count(*) FILTER (WHERE sb.qty_milli < p.min_stock_milli) AS low\n               FROM stock_balances sb JOIN products p ON p.id = sb.product_id\n               WHERE p.deleted_at IS NULL AND p.active\n               GROUP BY sb.unit_id)\n           SELECT u.id AS unit_id, u.name,\n                  coalesce(o.revenue, 0)::bigint AS \"revenue_cents!\",\n                  coalesce(o.n, 0)::bigint AS \"orders!\",\n                  coalesce(o.clients, 0)::bigint AS \"clients!\",\n                  coalesce(a.n, 0)::bigint AS \"appointments!\",\n                  coalesce(a.ns, 0)::bigint AS \"no_shows!\",\n                  coalesce(s.value, 0)::bigint AS \"stock_value_cents!\",\n                  coalesce(s.low, 0)::bigint AS \"low_stock!\",\n                  (SELECT count(*) FROM professionals p WHERE p.unit_id = u.id AND p.deleted_at IS NULL AND p.active) AS \"professionals!\"\n           FROM units u\n           LEFT JOIN o ON o.unit_id = u.id\n           LEFT JOIN a ON a.unit_id = u.id\n           LEFT JOIN s ON s.unit_id = u.id\n           WHERE u.deleted_at IS NULL\n           ORDER BY u.created_at, u.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "revenue_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "orders!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "appointments!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "no_shows!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "stock_value_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "low_stock!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "professionals!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8282a8f04c14bd1232b0552de7b11b60013190da8d397633988576fc656cf8d3"
+}

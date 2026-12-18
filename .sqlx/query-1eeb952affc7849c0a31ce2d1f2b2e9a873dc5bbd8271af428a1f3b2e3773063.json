@@ -1,0 +1,352 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.order_id, i.kind, i.service_id, i.product_id, i.description, i.professional_id,\n                  p.display_name AS \"professional_name?\", i.assistant_id, a.display_name AS \"assistant_name?\",\n                  i.qty_milli, i.unit_price_cents, i.discount_cents, i.courtesy, i.appointment_item_id,\n                  i.package_template_id, i.package_item_id, cp.name AS \"package_name?\",\n                  mu.membership_id AS \"membership_id?\", ms.name AS \"membership_name?\",\n                  i.promotion_id, pr.name AS \"promotion_name?\", i.sort_order,\n                  i.general_discount_cents, i.net_cents, i.cost_cents, i.cashback_cents, i.version\n           FROM order_items i\n           LEFT JOIN professionals p ON p.id = i.professional_id\n           LEFT JOIN professionals a ON a.id = i.assistant_id\n           LEFT JOIN client_package_items cpi ON cpi.id = i.package_item_id\n           LEFT JOIN client_packages cp ON cp.id = cpi.package_id\n           LEFT JOIN promotions pr ON pr.id = i.promotion_id\n           LEFT JOIN membership_uses mu ON mu.order_item_id = i.id\n           LEFT JOIN memberships ms ON ms.id = mu.membership_id\n           WHERE i.order_id = $1 ORDER BY i.sort_order, i.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "service_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "service_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "assistant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "assistant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "assistant_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "unit_price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "unit_price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "discount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "discount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "courtesy",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "courtesy"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "appointment_item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "appointment_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "package_template_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "package_template_id"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "package_item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "package_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "package_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_packages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "membership_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "membership_uses",
+            "name": "membership_id"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "membership_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "memberships",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "promotion_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "promotion_id"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "promotion_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "sort_order",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "sort_order"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "general_discount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "general_discount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "net_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "net_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "cashback_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "cashback_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_items",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1eeb952affc7849c0a31ce2d1f2b2e9a873dc5bbd8271af428a1f3b2e3773063"
+}

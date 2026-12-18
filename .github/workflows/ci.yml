@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: -D warnings
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, testes, Postgres ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # O servidor de produção (Windows Server 2016) tem as instâncias 16 e 18.
+        postgres: ["16", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}-alpine
+        env:
+          POSTGRES_USER: mayas
+          POSTGRES_PASSWORD: mayas
+          POSTGRES_DB: mayas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mayas"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      # Os testes de isolamento criam um banco por teste a partir desta URL.
+      DATABASE_URL: postgres://mayas:mayas@localhost:5432/mayas
+      # Compilação usa os metadados versionados em .sqlx (sem banco).
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo test --workspace --locked
+      - name: Metadados SQLx em dia com o código
+        run: |
+          cargo install sqlx-cli --no-default-features --features postgres,rustls --locked
+          cargo sqlx migrate run --source crates/mayas-db/migrations
+          cargo sqlx prepare --workspace --check
+        env:
+          SQLX_OFFLINE: "false"
+
+  security:
+    name: Dependências (cargo audit, cargo deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit,cargo-deny
+      - run: cargo audit --deny warnings
+      - run: cargo deny --locked check
+
+  web:
+    name: Web (tipos, build, orçamento de 150 KB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Orçamento de JS inicial (seção 8.1)
+        run: npm run size
+
+  windows:
+    name: Windows (binário e pacote de instalação)
+    runs-on: windows-latest
+    env:
+      SQLX_OFFLINE: "true"
+      # RUSTFLAGS do ambiente substitui o .cargo/config.toml, então repete o CRT estático.
+      RUSTFLAGS: -D warnings -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build da SPA (embutida no binário)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Validar scripts PowerShell (Windows PowerShell 5.1, o do Server 2016)
+        shell: powershell
+        run: |
+          $erros = 0
+          foreach ($f in Get-ChildItem deploy/windows/*.ps1) {
+            $tokens = $null; $falhas = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$falhas) | Out-Null
+            foreach ($e in $falhas) { Write-Host "::error file=$($f.Name)::$($e.Message)"; $erros++ }
+          }
+          . ./deploy/windows/postgres.ps1
+          Get-PostgresInstances | Format-Table | Out-String | Write-Host
+          if ($erros -gt 0) { exit 1 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --locked
+      - name: Testes sem banco
+        run: cargo test --locked -p mayas-domain -p mayas-api
+      - name: Build release
+        run: cargo build --release --locked -p mayas-server --target x86_64-pc-windows-msvc
+      - name: Montar pacote
+        shell: pwsh
+        run: |
+          $pkg = "mayas-control-windows-x64"
+          New-Item -ItemType Directory -Force $pkg | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/mayas-server.exe $pkg/
+          Copy-Item deploy/windows/* $pkg/
+          & "$pkg/mayas-server.exe" --version
+          $mb = [math]::Round((Get-Item "$pkg/mayas-server.exe").Length / 1MB, 1)
+          Write-Host "mayas-server.exe: $mb MB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mayas-control-windows-x64
+          path: mayas-control-windows-x64/
+          retention-days: 30
+
+  image:
+    name: Imagem do contêiner (até 40 MB)
+    runs-on: ubuntu-latest
+    needs: [rust, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: mayas-control:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verificar tamanho
+        run: |
+          bytes=$(docker image inspect mayas-control:ci --format '{{.Size}}')
+          mb=$((bytes / 1024 / 1024))
+          echo "Imagem: ${mb} MB"
+          if [ "$mb" -gt 40 ]; then echo "::error::Imagem de ${mb} MB passa do limite de 40 MB"; exit 1; fi

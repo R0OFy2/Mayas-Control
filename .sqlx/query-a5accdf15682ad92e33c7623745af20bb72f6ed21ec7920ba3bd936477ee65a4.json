@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE partner_contracts SET data = $3, starts_on = $4, ends_on = $5, salon_share_bp = $6\n           WHERE id = $1 AND version = $2 AND status = 'draft'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Jsonb",
+        "Date",
+        "Date",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a5accdf15682ad92e33c7623745af20bb72f6ed21ec7920ba3bd936477ee65a4"
+}

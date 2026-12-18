@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_forms SET body_enc = NULL, answers_enc = NULL, signature_svg = NULL, signer_name = NULL,\n                  ip = NULL, user_agent = NULL, alert_count = 0, erased_at = now()\n           WHERE client_id = $1 AND erased_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7e4d40d3d4e413215477e9c61685dff2399063095991c8a8f842fbd625a00ad9"
+}

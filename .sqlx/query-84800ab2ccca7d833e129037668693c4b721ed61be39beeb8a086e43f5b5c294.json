@@ -1,0 +1,160 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id, m.package_item_id, s.name AS service_name, m.kind, m.sessions, m.value_cents, m.order_id,\n                  o.number AS \"order_number?\", p.display_name AS \"professional_name?\", m.notes,\n                  u.full_name AS \"created_by_name?\", m.created_at\n           FROM package_movements m\n           JOIN client_package_items i ON i.id = m.package_item_id\n           JOIN services s ON s.id = i.service_id\n           LEFT JOIN orders o ON o.id = m.order_id\n           LEFT JOIN professionals p ON p.id = m.professional_id\n           LEFT JOIN users u ON u.id = m.created_by\n           WHERE m.package_id = $1\n           ORDER BY m.created_at, m.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "package_item_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "package_item_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "sessions"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "value_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "value_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "package_movements",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "84800ab2ccca7d833e129037668693c4b721ed61be39beeb8a086e43f5b5c294"
+}

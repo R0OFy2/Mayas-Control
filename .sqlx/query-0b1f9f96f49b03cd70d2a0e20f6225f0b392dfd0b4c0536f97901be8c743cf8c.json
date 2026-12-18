@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE clients SET full_name = $3, nickname = $4, phone = $5, phone2 = $6, email = $7,\n                  birthday = $8, gender = $9, document = $10, rg = $11, address = $12, instagram = $13,\n                  facebook = $14, profession = $15, referred_by_id = $16, guardian_id = $17, tags = $18,\n                  default_discount_bp = $19, notes = $20, blocked = $21, search_text = $22\n           WHERE id = $1 AND version = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Date",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "TextArray",
+        "Int4",
+        "Text",
+        "Bool",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0b1f9f96f49b03cd70d2a0e20f6225f0b392dfd0b4c0536f97901be8c743cf8c"
+}

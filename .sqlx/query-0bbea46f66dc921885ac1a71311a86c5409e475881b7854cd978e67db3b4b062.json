@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_forms SET status = 'cancelled', cancelled_at = now(), cancelled_by = $3, cancel_reason = $2\n           WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0bbea46f66dc921885ac1a71311a86c5409e475881b7854cd978e67db3b4b062"
+}

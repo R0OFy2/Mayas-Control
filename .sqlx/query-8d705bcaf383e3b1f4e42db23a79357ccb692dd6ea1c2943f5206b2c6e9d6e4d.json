@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(i.service_id, i.product_id) AS id, min(i.description) AS \"name!\",\n                  sum(i.net_cents)::bigint AS \"cents!\", (sum(i.qty_milli) / 1000)::bigint AS \"count!\"\n           FROM orders o JOIN order_items i ON i.order_id = o.id\n           WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n             AND ($4::uuid IS NULL OR i.professional_id = $4) AND i.kind = $5\n           GROUP BY 1 ORDER BY 3 DESC, 2 LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date",
+        "Uuid",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "8d705bcaf383e3b1f4e42db23a79357ccb692dd6ea1c2943f5206b2c6e9d6e4d"
+}

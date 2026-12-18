@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE partner_contracts SET status = 'terminated', terminated_at = now(), terminated_on = $2,\n                  termination_reason = $3, terminated_by = $4\n           WHERE id = $1 AND status IN ('draft', 'sent', 'signed')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4fdb3558c0e445a962bf132f4589ec742e28f11fdecdb8dbf428e1603f8cc87f"
+}

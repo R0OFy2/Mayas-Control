@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT uu.unit_id FROM user_units uu JOIN units u ON u.id = uu.unit_id\n         WHERE uu.user_id = $1 AND u.deleted_at IS NULL ORDER BY uu.unit_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "user_units",
+            "name": "unit_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c50bdaa9f493f1579cb489405af2c5ae98c23610eab14947abd17b01da313098"
+}

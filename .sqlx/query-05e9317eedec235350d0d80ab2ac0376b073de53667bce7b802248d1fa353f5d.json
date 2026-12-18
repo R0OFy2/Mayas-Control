@@ -1,0 +1,86 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n            (SELECT count(*) FROM clients WHERE tenant_id = $1 AND deleted_at IS NULL) AS \"clients!\",\n            (SELECT count(*) FROM users WHERE tenant_id = $1 AND deleted_at IS NULL AND active) AS \"users!\",\n            (SELECT count(*) FROM appointments WHERE tenant_id = $1 AND created_at > now() - interval '30 days' AND deleted_at IS NULL) AS \"appointments_30d!\",\n            (SELECT count(*) FROM appointments WHERE tenant_id = $1 AND origin = 'online' AND created_at > now() - interval '30 days') AS \"online_bookings_30d!\",\n            (SELECT count(*) FROM orders WHERE tenant_id = $1 AND billed_at > now() - interval '30 days') AS \"orders_30d!\",\n            (SELECT COALESCE(sum(total_cents), 0)::bigint FROM orders WHERE tenant_id = $1 AND billed_at > now() - interval '30 days' AND status = 'billed') AS \"sales_30d_cents!\",\n            (SELECT count(*) FROM outbound_messages WHERE tenant_id = $1 AND created_at > now() - interval '30 days') AS \"messages_30d!\",\n            (SELECT count(*) FROM outbound_messages WHERE tenant_id = $1 AND created_at > now() - interval '30 days' AND status = 'failed') AS \"messages_failed_30d!\",\n            (SELECT count(*) FROM webhook_endpoints WHERE tenant_id = $1 AND active) AS \"webhooks!\",\n            (SELECT count(*) FROM api_keys WHERE tenant_id = $1 AND revoked_at IS NULL) AS \"api_keys!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "clients!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "users!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "appointments_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "online_bookings_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "orders_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "sales_30d_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "messages_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "messages_failed_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "webhooks!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "api_keys!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "05e9317eedec235350d0d80ab2ac0376b073de53667bce7b802248d1fa353f5d"
+}

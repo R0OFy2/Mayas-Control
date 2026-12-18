@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET status = 'open', settled_on = NULL, checked_at = NULL, checked_by = NULL\n         WHERE id = $1 AND status = 'settled'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec10ee1161a2045f4088217412dd9794f0a2fee3f02a2b22b065a4d61a9e4951"
+}

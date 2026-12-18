@@ -1,0 +1,11 @@
+/target
+/web/node_modules
+/web/build
+/web/.svelte-kit
+.env
+*.log
+.DS_Store
+/apps/recepcao/src-tauri/target
+/apps/recepcao/src-tauri/gen
+/apps/profissional/src-tauri/target
+/apps/profissional/src-tauri/gen

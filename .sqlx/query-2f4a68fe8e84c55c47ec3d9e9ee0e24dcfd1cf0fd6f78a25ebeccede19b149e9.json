@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT o.client_id AS \"client_id!\",\n                  (current_date - max(o.billed_at)::date) AS \"recency!\",\n                  count(*) AS \"frequency!\",\n                  sum(o.total_cents)::bigint AS \"monetary!\"\n           FROM orders o\n           WHERE o.status = 'billed' AND o.client_id IS NOT NULL\n             AND o.billed_at > now() - interval '365 days'\n           GROUP BY o.client_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "client_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "recency!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "frequency!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "monetary!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2f4a68fe8e84c55c47ec3d9e9ee0e24dcfd1cf0fd6f78a25ebeccede19b149e9"
+}

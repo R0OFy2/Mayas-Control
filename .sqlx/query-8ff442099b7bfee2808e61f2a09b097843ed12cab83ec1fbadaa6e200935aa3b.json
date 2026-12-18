@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_closings c SET status = 'closed', paid_on = NULL, paid_by = NULL, transaction_id = NULL\n         FROM (SELECT id, transaction_id FROM commission_closings WHERE id = $1 FOR UPDATE) old\n         WHERE c.id = old.id AND c.status = 'paid'\n         RETURNING old.transaction_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "transaction_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "transaction_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "8ff442099b7bfee2808e61f2a09b097843ed12cab83ec1fbadaa6e200935aa3b"
+}

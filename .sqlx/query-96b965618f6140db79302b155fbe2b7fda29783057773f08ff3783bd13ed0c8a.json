@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO assistant_sessions (tenant_id, id, conversation_id) VALUES ($1, $2, $3)\n           ON CONFLICT (tenant_id, conversation_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "96b965618f6140db79302b155fbe2b7fda29783057773f08ff3783bd13ed0c8a"
+}

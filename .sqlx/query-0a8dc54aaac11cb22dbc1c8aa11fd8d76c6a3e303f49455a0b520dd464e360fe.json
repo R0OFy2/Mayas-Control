@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             (SELECT count(*) FROM assistant_sessions WHERE updated_at > now() - interval '30 days' AND handled > 0) AS \"conv!\",\n             count(*) FILTER (WHERE action = 'assistant.booked') AS \"booked!\",\n             count(*) FILTER (WHERE action = 'assistant.rescheduled') AS \"resch!\",\n             count(*) FILTER (WHERE action = 'assistant.cancelled') AS \"canc!\",\n             count(*) FILTER (WHERE action = 'assistant.handoff') AS \"hand!\"\n           FROM audit_events WHERE action LIKE 'assistant.%' AND occurred_at > now() - interval '30 days'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "conv!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "booked!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "resch!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "canc!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "hand!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0a8dc54aaac11cb22dbc1c8aa11fd8d76c6a3e303f49455a0b520dd464e360fe"
+}

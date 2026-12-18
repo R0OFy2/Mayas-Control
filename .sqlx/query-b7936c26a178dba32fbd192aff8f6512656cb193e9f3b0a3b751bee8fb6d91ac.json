@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO support_grants (tenant_id, id, granted_by, note, expires_at)\n         VALUES ($1, $2, $3, $4, now() + make_interval(hours => $5::int))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b7936c26a178dba32fbd192aff8f6512656cb193e9f3b0a3b751bee8fb6d91ac"
+}

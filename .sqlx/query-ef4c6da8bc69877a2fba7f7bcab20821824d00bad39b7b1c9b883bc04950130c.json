@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.service_id, s.name AS service_name, s.price_cents AS list_price_cents, i.sessions\n           FROM package_template_items i JOIN services s ON s.id = i.service_id\n           WHERE i.template_id = $1 ORDER BY i.sort_order, s.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "service_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "package_template_items",
+            "name": "service_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "list_price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sessions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "package_template_items",
+            "name": "sessions"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ef4c6da8bc69877a2fba7f7bcab20821824d00bad39b7b1c9b883bc04950130c"
+}

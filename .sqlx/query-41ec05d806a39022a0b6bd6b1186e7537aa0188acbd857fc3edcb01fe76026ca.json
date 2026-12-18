@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE client_forms SET sent_at = now(), sent_by = coalesce($2, sent_by) WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "41ec05d806a39022a0b6bd6b1186e7537aa0188acbd857fc3edcb01fe76026ca"
+}

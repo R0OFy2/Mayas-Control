@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id AS \"id!\", c.id AS \"client_id!\", c.full_name AS \"name!\", c.phone AS \"phone!\",\n                  min(i.starts_at) AS \"starts_at!\", min(i.starts_at AT TIME ZONE $2) AS \"local!\",\n                  string_agg(s.name, ' + ' ORDER BY i.starts_at) AS \"services!\",\n                  string_agg(DISTINCT p.display_name, ', ') AS \"pros!\"\n           FROM appointments a\n           JOIN clients c ON c.id = a.client_id\n           JOIN appointment_items i ON i.appointment_id = a.id\n           JOIN services s ON s.id = i.service_id\n           JOIN professionals p ON p.id = i.professional_id\n           WHERE a.deleted_at IS NULL AND a.status IN ('unconfirmed', 'confirmed')\n             AND a.created_at < now() - interval '5 minutes'\n             AND mayas_can_message(c, false)\n           GROUP BY a.id, c.id\n           HAVING min(i.starts_at) > now() AND min(i.starts_at) <= now() + make_interval(hours => $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "appointments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "client_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "phone!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "clients",
+            "name": "phone"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "starts_at!",
+        "type_info": "Timestamptz",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "local!",
+        "type_info": "Timestamp",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "services!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "pros!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "dd7c07fccb3ba20373483983840795162199ce37c780e0c4ad58613261166d05"
+}

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE pix_charges SET status = 'paid', paid_at = $4, end_to_end_id = $3, payer_name = $5\n           WHERE txid = $1 AND amount_cents = $2 AND status IN ('pending', 'expired')\n           RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pix_charges",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5cadead1a036be50165c02863285ed7814eac56e2d4eb625dccd42b74befe18b"
+}

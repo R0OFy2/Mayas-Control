@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT extract(epoch FROM ($1::date + make_interval(mins => $2::int)) AT TIME ZONE $3)::bigint AS \"s!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "s!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "750ee1ce746452554d662ea21e67b16e31be0bc5e54b16f8a79ecd36ceb2c675"
+}

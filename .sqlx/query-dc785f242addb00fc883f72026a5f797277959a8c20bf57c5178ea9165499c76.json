@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT segment, count(*) AS \"n!\", coalesce(sum(monetary_cents), 0)::bigint AS \"total!\"\n           FROM client_rfm c\n           WHERE EXISTS (SELECT 1 FROM clients x WHERE x.id = c.client_id AND x.deleted_at IS NULL)\n           GROUP BY segment",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "segment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "client_rfm",
+            "name": "segment"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "dc785f242addb00fc883f72026a5f797277959a8c20bf57c5178ea9165499c76"
+}

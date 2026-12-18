@@ -1,0 +1,220 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.name, p.code, p.discount_kind, p.discount_bp, p.discount_cents, p.starts_on, p.ends_on,\n                  p.weekdays, p.applies_all, p.commission_full_price, p.max_uses, p.max_per_client, p.min_order_cents,\n                  p.active,\n                  (CASE WHEN p.code IS NULL\n                        THEN (SELECT count(*) FROM order_items i JOIN orders o ON o.id = i.order_id\n                              WHERE i.promotion_id = p.id AND o.status = 'billed')\n                        ELSE (SELECT count(*) FROM orders o WHERE o.coupon_id = p.id AND o.status = 'billed') END) AS \"uses!\",\n                  (CASE WHEN p.code IS NULL\n                        THEN (SELECT coalesce(sum(i.discount_cents), 0) FROM order_items i JOIN orders o ON o.id = i.order_id\n                              WHERE i.promotion_id = p.id AND o.status = 'billed')\n                        ELSE (SELECT coalesce(sum(o.coupon_cents), 0) FROM orders o\n                              WHERE o.coupon_id = p.id AND o.status = 'billed') END)::bigint AS \"discount_given_cents!\",\n                  p.version\n           FROM promotions p\n           ORDER BY p.active DESC, p.created_at DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "discount_kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "discount_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "discount_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "discount_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "discount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "discount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "starts_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "starts_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "ends_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "ends_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "weekdays",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "weekdays"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "applies_all",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "applies_all"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "commission_full_price",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "commission_full_price"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "max_uses",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "max_uses"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "max_per_client",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "max_per_client"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "min_order_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "min_order_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "uses!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 16,
+        "name": "discount_given_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 17,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "promotions",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "974e771c90e3130fc8a836c7d27b8fe70c7576c1f83bfdd5cf38a1a432b74be4"
+}

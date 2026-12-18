@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO outbound_messages (tenant_id, id, channel, recipient, client_id, kind, body,\n                                          ref_type, ref_id, created_by)\n           VALUES ($1, $2, 'whatsapp', $3, $4, $5, $6, 'conversation', $7, $8)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3ab0a114edd912b4d464fddbe5bc4611be924b97026596d3d065f291119768b1"
+}

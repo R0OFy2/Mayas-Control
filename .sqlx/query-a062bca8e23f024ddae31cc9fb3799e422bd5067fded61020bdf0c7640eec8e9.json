@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT channel, count(*) AS \"total!\",\n                  count(*) FILTER (WHERE status IN ('sent', 'delivered', 'read')) AS \"sent!\",\n                  count(*) FILTER (WHERE status IN ('delivered', 'read')) AS \"delivered!\",\n                  count(*) FILTER (WHERE status = 'failed') AS \"failed!\",\n                  count(*) FILTER (WHERE status = 'queued') AS \"queued!\",\n                  count(*) FILTER (WHERE status = 'simulated') AS \"simulated!\"\n             FROM outbound_messages\n            WHERE created_at > now() - make_interval(hours => $1)\n            GROUP BY channel ORDER BY channel",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "channel",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "outbound_messages",
+            "name": "channel"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "sent!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "delivered!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "failed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "queued!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "simulated!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "a062bca8e23f024ddae31cc9fb3799e422bd5067fded61020bdf0c7640eec8e9"
+}

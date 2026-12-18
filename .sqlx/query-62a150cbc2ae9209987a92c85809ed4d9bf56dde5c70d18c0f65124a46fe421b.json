@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE purchases SET nfe_key = $2, nfe_dues = $3 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62a150cbc2ae9209987a92c85809ed4d9bf56dde5c70d18c0f65124a46fe421b"
+}

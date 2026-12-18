@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT client_id, sum(points)::bigint AS \"points!\", referral_id\n             FROM loyalty_points WHERE order_id = $1\n            GROUP BY client_id, referral_id HAVING sum(points) <> 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "client_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "points!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "referral_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "loyalty_points",
+            "name": "referral_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      true
+    ]
+  },
+  "hash": "8acf8dd3959a7ddc47a3b7ce2fe59538e25244ed1ad6ab631ec0ca6c40c64710"
+}

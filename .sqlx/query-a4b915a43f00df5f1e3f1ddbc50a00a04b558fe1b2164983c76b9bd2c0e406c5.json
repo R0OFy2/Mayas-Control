@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.code, c.product_id, c.factor_milli FROM supplier_product_codes c\n           JOIN products p ON p.id = c.product_id AND p.deleted_at IS NULL\n           WHERE c.supplier_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "supplier_product_codes",
+            "name": "code"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "supplier_product_codes",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "factor_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "supplier_product_codes",
+            "name": "factor_milli"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a4b915a43f00df5f1e3f1ddbc50a00a04b558fe1b2164983c76b9bd2c0e406c5"
+}

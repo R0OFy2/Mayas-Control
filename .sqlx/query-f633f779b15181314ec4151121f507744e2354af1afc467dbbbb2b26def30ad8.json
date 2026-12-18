@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions t SET status = 'settled', settled_on = t.due_on\n           FROM payment_methods m\n           WHERE m.id = t.method_id AND m.auto_settle AND t.status = 'open' AND t.due_on <= $1 AND t.direction = 'in'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f633f779b15181314ec4151121f507744e2354af1afc467dbbbb2b26def30ad8"
+}

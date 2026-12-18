@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products SET category_id = $3, brand_id = $4, name = $5, description = $6,\n                  sale_price_cents = $7, cost_cents = $8, professional_price_cents = $9, measure = $10,\n                  content_milli = $11, min_stock_milli = $12, barcode = $13, sku = $14, sellable = $15,\n                  for_use = $16, commission_bp = $17, photo_file_id = $18, fiscal = $19, active = $20\n           WHERE id = $1 AND version = $2 AND deleted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
+        "Text",
+        "Text",
+        "Bool",
+        "Bool",
+        "Int4",
+        "Uuid",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "37c33cead61f256ce11bbfdbfa2b0ae45a71c7811c7654f46a1145e650b1c66d"
+}

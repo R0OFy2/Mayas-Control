@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.number FROM transactions t JOIN commission_closings c ON c.id = t.commission_closing_id\n           WHERE t.id = $1 AND c.status <> 'cancelled'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "commission_closings",
+            "name": "number"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "85ede56902f1fa5db23e777a083ab2ddbc859d37358b785c28e594f40da9625c"
+}

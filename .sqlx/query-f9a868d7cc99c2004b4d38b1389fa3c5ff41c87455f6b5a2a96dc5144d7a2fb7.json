@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id, a.kind, a.enabled, a.template,\n                  CASE WHEN a.kind = 'package_expiring' THEN t.package_warn_days ELSE a.offset_value END AS \"offset_value!\",\n                  a.send_hour, a.updated_at, a.version,\n                  (SELECT count(*) FROM automation_sends s WHERE s.kind = a.kind AND s.message_id IS NOT NULL\n                     AND s.created_at > now() - interval '30 days') AS \"sent_30d!\"\n           FROM automations a CROSS JOIN tenants t ORDER BY a.kind",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "template",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "template"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "offset_value!",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "send_hour",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "send_hour"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "updated_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "automations",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "sent_30d!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "f9a868d7cc99c2004b4d38b1389fa3c5ff41c87455f6b5a2a96dc5144d7a2fb7"
+}

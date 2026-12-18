@@ -1,0 +1,107 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS professional_id, p.display_name AS \"professional_name?\",\n                  COALESCE(x.enabled, true) AS \"enabled!\", x.price_cents AS \"price_cents?\",\n                  x.duration_min AS \"duration_min?\", x.additional_cost_cents AS \"additional_cost_cents?\",\n                  x.commission_bp AS \"commission_bp?\", x.bookable_online AS \"bookable_online?\"\n           FROM professionals p\n           LEFT JOIN service_professionals x ON x.professional_id = p.id AND x.service_id = $1\n           WHERE p.deleted_at IS NULL AND p.active AND p.takes_appointments\n           ORDER BY p.sort_order, lower(p.display_name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "enabled!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "price_cents?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "service_professionals",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "duration_min?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "service_professionals",
+            "name": "duration_min"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "additional_cost_cents?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "service_professionals",
+            "name": "additional_cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "commission_bp?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "service_professionals",
+            "name": "commission_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "bookable_online?",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "service_professionals",
+            "name": "bookable_online"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "f5bf820f84482beda6952c906b946f7288c4ec5cc4f5e8a21e43b71396aa0c0e"
+}

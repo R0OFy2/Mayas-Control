@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE commission_entries SET status = 'reversed' WHERE order_id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bd0e5189215ecdc42fd89a867c43b8862629c375bf8fb4bac6e89327b682ae48"
+}

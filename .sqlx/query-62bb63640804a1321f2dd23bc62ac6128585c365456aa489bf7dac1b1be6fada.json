@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id AS professional_id, p.display_name AS professional_name,\n                  COALESCE(sum(e.amount_cents) FILTER (WHERE e.kind NOT IN ('bonus', 'deduction')), 0)::bigint AS \"commissions_cents!\",\n                  COALESCE(sum(e.amount_cents) FILTER (WHERE e.kind = 'bonus'), 0)::bigint AS \"bonus_cents!\",\n                  COALESCE(sum(e.amount_cents) FILTER (WHERE e.kind = 'deduction'), 0)::bigint AS \"deduction_cents!\",\n                  count(e.id) AS \"lines!\"\n           FROM professionals p\n           LEFT JOIN commission_entries e ON e.professional_id = p.id AND e.status = 'pending'\n                AND e.competence_on BETWEEN $1 AND $2\n           WHERE p.deleted_at IS NULL AND ($3::uuid IS NULL OR p.id = $3)\n             AND (p.receives_commission OR e.id IS NOT NULL)\n           GROUP BY p.id, p.display_name, p.sort_order\n           ORDER BY p.sort_order, p.display_name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "commissions_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "bonus_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "deduction_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "lines!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "62bb63640804a1321f2dd23bc62ac6128585c365456aa489bf7dac1b1be6fada"
+}

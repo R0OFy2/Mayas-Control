@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE files SET deleted_at = now() WHERE owner_type = 'client' AND owner_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1a2cc88b45b3bab7ac79b800359c0276b9f6846e9075d59f73d7e0d7893d3181"
+}

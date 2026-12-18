@@ -1,0 +1,133 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.name, p.measure, p.content_milli, p.min_stock_milli, p.cost_cents,\n                  COALESCE((SELECT sum(b.qty_milli) FROM stock_balances b WHERE b.product_id = p.id), 0)::bigint AS \"balance!\",\n                  COALESCE((SELECT sum(-m.qty_milli) FROM stock_movements m\n                             WHERE m.product_id = p.id AND m.created_at >= $1::date\n                               AND m.reason IN ('sale', 'consumption', 'internal_sale', 'reversal')), 0)::bigint AS \"out!\",\n                  COALESCE((SELECT sum(i.qty_milli * p.content_milli / 1000) FROM purchase_items i\n                             JOIN purchases pu ON pu.id = i.purchase_id\n                             WHERE i.product_id = p.id AND pu.status = 'draft'), 0)::bigint AS \"incoming!\",\n                  ls.supplier_id AS \"supplier_id?\", ls.name AS \"supplier_name?\"\n             FROM products p\n             LEFT JOIN LATERAL (\n                  SELECT pu.supplier_id, s.name FROM purchase_items i\n                    JOIN purchases pu ON pu.id = i.purchase_id\n                    JOIN suppliers s ON s.id = pu.supplier_id AND s.active\n                   WHERE i.product_id = p.id AND pu.status <> 'cancelled'\n                   ORDER BY pu.issued_on DESC, pu.created_at DESC LIMIT 1) ls ON true\n            WHERE p.deleted_at IS NULL AND p.active\n            ORDER BY p.name",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "content_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "content_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "min_stock_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "min_stock_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "cost_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "cost_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "balance!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "out!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "incoming!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "supplier_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "purchases",
+            "name": "supplier_id"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "supplier_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "suppliers",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      true,
+      false
+    ]
+  },
+  "hash": "1bfdc3459ffad82bf76d17fd12b8dd8cd1bf71575b2ec2fbcb34c685506fcd9c"
+}

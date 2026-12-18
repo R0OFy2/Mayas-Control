@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id, t.name, t.description, t.price_cents, t.validity_days, t.seller_commission_bp, t.active,\n                  coalesce((SELECT sum(s.price_cents * i.sessions) FROM package_template_items i\n                            JOIN services s ON s.id = i.service_id WHERE i.template_id = t.id), 0)::bigint AS \"list_cents!\",\n                  (SELECT count(*) FROM client_packages c WHERE c.template_id = t.id AND c.cancelled_at IS NULL) AS \"sold!\",\n                  t.version\n           FROM package_templates t WHERE t.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "description",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "price_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "price_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "validity_days",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "validity_days"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "seller_commission_bp",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "seller_commission_bp"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "active",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "list_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "sold!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "package_templates",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "a9e2c328eda94b0b0f8c90c2f33ebfd59ee2603bfb0c024b7b8f3e325c5cc534"
+}

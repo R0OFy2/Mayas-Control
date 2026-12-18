@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET form_templates_seeded = true WHERE id = current_setting('app.tenant_id', true)::uuid AND NOT form_templates_seeded",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "f327564267d630b80aae292aedb828321aaa1bc1a57e9a8167d9e6365a943bb9"
+}

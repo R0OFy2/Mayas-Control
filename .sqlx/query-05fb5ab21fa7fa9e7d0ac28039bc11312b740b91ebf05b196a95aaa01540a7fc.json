@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO loyalty_rewards (tenant_id, id, name, points, credit_cents) VALUES ($1, $2, $3, $4, $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "05fb5ab21fa7fa9e7d0ac28039bc11312b740b91ebf05b196a95aaa01540a7fc"
+}

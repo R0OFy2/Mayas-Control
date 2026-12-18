@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE support_conversations SET status = 'closed', closed_at = now(), unread_user = false WHERE id = $1 AND status <> 'closed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3694cb2215eebe987ff174af2416edd58c29e0423cd6bd19145a933d7742cf6e"
+}

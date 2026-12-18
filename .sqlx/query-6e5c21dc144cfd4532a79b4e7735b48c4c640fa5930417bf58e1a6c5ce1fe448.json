@@ -1,0 +1,297 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT d.id, d.kind, d.order_id, o.number::bigint AS \"order_number?\", d.series, d.number, d.status,\n                  d.amount_cents, d.tax_cents, d.payload, d.access_key, d.protocol, d.verify_code, d.error,\n                  d.cancel_reason, d.reissue_of, d.environment, d.attempts, u.full_name AS \"created_by_name?\",\n                  d.issued_at, d.cancelled_at, d.created_at, d.version\n           FROM fiscal_documents d\n           LEFT JOIN orders o ON o.id = d.order_id\n           LEFT JOIN users u ON u.id = d.created_by\n           WHERE ($1::uuid IS NULL OR d.id = $1) AND ($2::uuid IS NULL OR d.order_id = $2)\n             AND ($3::text IS NULL OR d.status = $3) AND ($4::text IS NULL OR d.kind = $4)\n             AND ($5::date IS NULL OR d.created_at >= $5::date)\n             AND ($6::date IS NULL OR d.created_at < $6::date + 1)\n           ORDER BY d.created_at DESC\n           LIMIT 1000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "order_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "order_number?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "series",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "series"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "amount_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "amount_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "tax_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "tax_cents"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "payload",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "payload"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "access_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "access_key"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "protocol",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "protocol"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "verify_code",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "verify_code"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "reissue_of",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "reissue_of"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "environment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "environment"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "created_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "issued_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "issued_at"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "cancelled_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "cancelled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "version",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "fiscal_documents",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "6e5c21dc144cfd4532a79b4e7735b48c4c640fa5930417bf58e1a6c5ce1fe448"
+}

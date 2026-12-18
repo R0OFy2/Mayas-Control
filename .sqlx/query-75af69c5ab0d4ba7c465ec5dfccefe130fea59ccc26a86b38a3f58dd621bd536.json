@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE transactions SET checked_at = NULL, checked_by = NULL WHERE cash_session_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75af69c5ab0d4ba7c465ec5dfccefe130fea59ccc26a86b38a3f58dd621bd536"
+}

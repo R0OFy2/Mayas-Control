@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE online_deposits SET status = 'paid', paid_at = now(), ledger_id = $2, transaction_id = $3\n         WHERE id = $1 AND status IN ('pending', 'expired')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ad607365c4f046cb9f4af15fc355613c69fc48bfcba0249a05a9fe8c644e5dc4"
+}

@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.reason AS \"key!\",\n                  sum(abs(m.qty_milli) * m.unit_cost_cents / greatest(p.content_milli, 1))::bigint AS \"cents!\",\n                  count(*) AS \"count!\"\n           FROM stock_movements m JOIN products p ON p.id = m.product_id\n           WHERE (m.created_at AT TIME ZONE $1)::date BETWEEN $2 AND $3\n           GROUP BY 1 ORDER BY 2 DESC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stock_movements",
+            "name": "reason"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "340e8d3675437c85836a94cc1e824fc187d35b65f7be0f7e265216e4d88df97b"
+}

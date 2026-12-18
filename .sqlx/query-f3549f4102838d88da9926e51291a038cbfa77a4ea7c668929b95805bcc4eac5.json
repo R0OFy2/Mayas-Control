@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE status_incidents SET status = $2,\n                resolved_at = CASE WHEN $2 = 'resolved' THEN COALESCE(resolved_at, now()) END\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f3549f4102838d88da9926e51291a038cbfa77a4ea7c668929b95805bcc4eac5"
+}

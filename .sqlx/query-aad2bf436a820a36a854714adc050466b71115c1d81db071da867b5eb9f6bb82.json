@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             coalesce((SELECT sum(e.amount_cents) FROM commission_entries e\n                       WHERE e.kind <> 'tip' AND e.status <> 'reversed' AND e.competence_on BETWEEN $1 AND $2), 0)::bigint AS \"commissions!\",\n             coalesce((SELECT sum(i.cost_cents) FROM order_items i JOIN orders o ON o.id = i.order_id\n                       JOIN tenants t ON t.id = o.tenant_id\n                       WHERE o.status = 'billed' AND (o.billed_at AT TIME ZONE t.timezone)::date BETWEEN $1 AND $2), 0)::bigint AS \"cogs!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "commissions!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "cogs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "aad2bf436a820a36a854714adc050466b71115c1d81db071da867b5eb9f6bb82"
+}

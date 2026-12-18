@@ -1,0 +1,253 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.number, r.unit_id, r.professional_id, pr.display_name AS professional_name, r.product_id,\n                  p.name AS product_name, p.measure, r.qty_milli,\n                  COALESCE((SELECT qty_milli FROM stock_balances b WHERE b.unit_id = r.unit_id AND b.product_id = r.product_id), 0)::bigint AS \"stock_milli!\",\n                  r.notes, r.status, r.requested_by, ru.full_name AS \"requested_by_name?\", pu.full_name AS \"picked_by_name?\",\n                  r.picked_at, du.full_name AS \"done_by_name?\", r.done_at, r.cancel_reason, r.created_at\n           FROM product_requests r\n           JOIN professionals pr ON pr.id = r.professional_id\n           JOIN products p ON p.id = r.product_id\n           LEFT JOIN users ru ON ru.id = r.requested_by\n           LEFT JOIN users pu ON pu.id = r.picked_by\n           LEFT JOIN users du ON du.id = r.done_by\n           WHERE ($1::text IS NULL OR r.status = $1)\n             AND ($2::uuid IS NULL OR r.professional_id = $2)\n             AND ($3::uuid IS NULL OR r.id = $3)\n           ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'picked' THEN 1 ELSE 2 END, r.created_at DESC\n           LIMIT 300",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "unit_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "professional_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "professional_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "professional_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "professionals",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "product_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "stock_milli!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "notes",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "requested_by",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "requested_by"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "requested_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "picked_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "picked_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "picked_at"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "done_by_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "full_name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "done_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "done_at"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "cancel_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "cancel_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "product_requests",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "efcaf30b89a06feee4a390bea076f8d344f72ee6db7b77ecf66e9dcfe3e3ed19"
+}

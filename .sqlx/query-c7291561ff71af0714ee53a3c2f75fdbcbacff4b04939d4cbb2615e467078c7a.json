@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sp.product_id, p.name, p.measure, sp.qty_milli,\n                  round(p.cost_cents::numeric * sp.qty_milli / p.content_milli)::bigint AS \"cost_cents!\"\n           FROM service_products sp JOIN products p ON p.id = sp.product_id\n           WHERE sp.service_id = $1 ORDER BY lower(p.name)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "service_products",
+            "name": "product_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "measure",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "measure"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "qty_milli",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "service_products",
+            "name": "qty_milli"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "cost_cents!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "c7291561ff71af0714ee53a3c2f75fdbcbacff4b04939d4cbb2615e467078c7a"
+}

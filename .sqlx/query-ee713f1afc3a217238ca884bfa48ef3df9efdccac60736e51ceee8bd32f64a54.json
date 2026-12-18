@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) FILTER (WHERE expires_on >= $1 AND expires_on <= $1 + 30) AS \"soon!\",\n                  count(*) FILTER (WHERE expires_on < $1) AS \"expired!\"\n           FROM (SELECT product_id, lot, expires_on FROM stock_movements\n                 WHERE expires_on IS NOT NULL GROUP BY unit_id, product_id, lot, expires_on\n                 HAVING sum(qty_milli) > 0) l",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "soon!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "expired!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "ee713f1afc3a217238ca884bfa48ef3df9efdccac60736e51ceee8bd32f64a54"
+}

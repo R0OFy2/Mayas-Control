@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id, i.package_id, i.service_id, s.name AS service_name, i.sessions, i.used, i.value_cents\n           FROM client_package_items i JOIN services s ON s.id = i.service_id\n           WHERE i.package_id = $1 ORDER BY i.sort_order",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "package_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "package_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "service_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "service_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "service_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "services",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "sessions",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "sessions"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "used",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "used"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "value_cents",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "client_package_items",
+            "name": "value_cents"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c7502579721fdeb2dedc47390789431cd539be03d65a726dfff0465ce3c69f4b"
+}

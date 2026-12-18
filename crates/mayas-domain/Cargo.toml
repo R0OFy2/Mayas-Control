@@ -1,0 +1,19 @@
+[package]
+name = "mayas-domain"
+description = "Entidades, regras e cálculos puros do Mayas Control. Sem banco, sem rede."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+roxmltree.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true
