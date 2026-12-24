@@ -235,7 +235,7 @@ fn parse_time(t: &str) -> Option<i64> {
         let (h, m) = if let Some((h, m)) = w.split_once('h') {
             (h, if m.is_empty() { "0" } else { m })
         } else if let Some((h, m)) = w.split_once(':') {
-            (*w, m).0.split_once(':').map_or((h, m), |x| x)
+            (*w, m).0.split_once(':').unwrap_or((h, m))
         } else if i > 0 && (ws[i - 1] == "as" || ws[i - 1] == "a") {
             (*w, "0")
         } else {

@@ -139,10 +139,10 @@ pub fn rank(rows: &[Input], s: &Settings) -> Vec<Ranked> {
                 part(w.occupancy, r.occupancy_bp.map(|b| b as f64 / 10_000.0)),
                 part(
                     w.ticket,
-                    (max_ticket > 0).then(|| r.ticket_cents as f64 / max_ticket as f64),
+                    (max_ticket > 0).then_some(r.ticket_cents as f64 / max_ticket as f64),
                 ),
                 part(w.retention, Some(r.retention_bp as f64 / 10_000.0)),
-                part(w.rating, rated(r).then(|| r.rating_x100 as f64 / 1000.0)),
+                part(w.rating, rated(r).then_some(r.rating_x100 as f64 / 1000.0)),
             ];
             let (num, den) = parts.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0, a.1 + p.1));
             let score = if den > 0.0 {
