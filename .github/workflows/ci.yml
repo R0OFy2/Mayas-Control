@@ -124,7 +124,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets --locked
       - name: Testes sem banco
-        run: cargo test --locked -p mayas-domain -p mayas-api
+        run: cargo test --locked -p mayas-domain -p mayas-api --lib --test router
       - name: Build release
         run: cargo build --release --locked -p mayas-server --target x86_64-pc-windows-msvc
       - name: Montar pacote
